@@ -1232,6 +1232,124 @@ export function drawRoomRail(
         ctx.textAlign = 'center';
         ctx.fillText(label, tx + 59, fy + 15);
       });
+    } else if (family === 'ledgerroom') {
+      // S12 — THE MATH CHAPTER'S OWN WALL: a ledger rule with two ruled
+      // columns and an ink sum line (the chapter is the arithmetic of the bill).
+      ctx.strokeStyle = rgba(PALETTE.ink, 0.30);
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(W * 0.17, fy + 18);
+      ctx.lineTo(W * 0.62, fy + 18);
+      ctx.stroke();
+      ctx.lineWidth = 2;
+      ctx.strokeStyle = rgba(PALETTE.gold, 0.5);
+      for (let i = 0; i < 4; i++) {
+        ctx.beginPath();
+        ctx.moveTo(W * (0.19 + i * 0.11), fy + 2);
+        ctx.lineTo(W * (0.19 + i * 0.11), fy + 18);
+        ctx.stroke();
+      }
+    } else if (family === 'plan') {
+      // S12 — EXIT 1 (10b5-1): a cooling-off calendar rail — date ticks with
+      // one gold "trade day" chip (the plan's own rhythm as architecture).
+      ctx.strokeStyle = rgba(PALETTE.ink, 0.30);
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(W * 0.17, fy + 14);
+      ctx.lineTo(W * 0.62, fy + 14);
+      ctx.stroke();
+      for (let i = 0; i < 9; i++) {
+        const tx = W * (0.18 + i * 0.055);
+        ctx.strokeStyle = rgba(PALETTE.ink, 0.34);
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.moveTo(tx, fy + 6);
+        ctx.lineTo(tx, fy + 22);
+        ctx.stroke();
+      }
+      ctx.fillStyle = rgba(PALETTE.gold, 0.55);
+      roundRect(ctx, W * 0.40, fy - 8, 52, 26, 7);
+      ctx.fill();
+    } else if (family === 'pool') {
+      // S12 — EXIT 2 (exchange funds): the pool-dot rail — twelve pooled
+      // dots with ONE ringed (your contribution) as the room's motif.
+      for (let i = 0; i < 12; i++) {
+        const dx = W * (0.18 + i * 0.038);
+        ctx.fillStyle = rgba(i === 4 ? PALETTE.gold : PALETTE.up, 0.5);
+        ctx.beginPath();
+        ctx.arc(dx, fy + 10, 7, 0, Math.PI * 2);
+        ctx.fill();
+        if (i === 4) {
+          ctx.strokeStyle = rgba(PALETTE.goldDeep, 0.6);
+          ctx.lineWidth = 2.5;
+          ctx.beginPath();
+          ctx.arc(dx, fy + 10, 11, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+      }
+    } else if (family === 'grid') {
+      // S12 — EXIT 3 (direct indexing): a 10-cell micro grid, 3 harvested
+      // (coral) — the loss-harvest motif as the room's architecture.
+      for (let i = 0; i < 10; i++) {
+        const gx = W * (0.18 + i * 0.044);
+        ctx.fillStyle = rgba([2, 5, 8].includes(i) ? PALETTE.down : PALETTE.up, 0.42);
+        roundRect(ctx, gx, fy - 2, 26, 26, 4);
+        ctx.fill();
+      }
+    } else if (family === 'collar') {
+      // S12 — EXIT 4 (collars): the floor/ceiling band glyph with tick labels
+      // (the collar's own shape as the room's architecture).
+      ctx.fillStyle = rgba(PALETTE.gold, 0.30);
+      ctx.fillRect(W * 0.17, fy - 14, W * 0.45, 10);
+      ctx.fillStyle = rgba(PALETTE.up, 0.30);
+      ctx.fillRect(W * 0.17, fy + 26, W * 0.45, 10);
+      ctx.strokeStyle = rgba(PALETTE.ink, 0.32);
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.moveTo(W * 0.17, fy + 16);
+      ctx.lineTo(W * 0.62, fy + 16);
+      ctx.stroke();
+      ctx.font = '700 16px Inter, sans-serif';
+      ctx.fillStyle = rgba(PALETTE.ink, 0.5);
+      ctx.textAlign = 'left';
+      ctx.fillText('$205', W * 0.625, fy - 4);
+      ctx.fillText('$85', W * 0.625, fy + 38);
+    } else if (family === 'flow') {
+      // S12 — EXIT 5 (charitable): stock → vehicle → portfolio node glyph.
+      ctx.strokeStyle = rgba(PALETTE.ink, 0.32);
+      ctx.lineWidth = 3;
+      const ny = fy + 10;
+      ctx.beginPath();
+      ctx.moveTo(W * 0.19, ny);
+      ctx.lineTo(W * 0.36, ny);
+      ctx.lineTo(W * 0.42, ny);
+      ctx.stroke();
+      for (const nx of [W * 0.175, W * 0.39, W * 0.60]) {
+        ctx.strokeRect(nx, ny - 12, 34, 24);
+      }
+    } else if (family === 'leverage') {
+      // S12 — EXIT 6 (levered L/S): the 130/30 bar — a long block with a
+      // short block below, the structure's own glyph.
+      ctx.fillStyle = rgba(PALETTE.up, 0.44);
+      roundRect(ctx, W * 0.18, fy - 4, 210, 22, 5);
+      ctx.fill();
+      ctx.fillStyle = rgba(PALETTE.down, 0.44);
+      roundRect(ctx, W * 0.18, fy + 24, 70, 18, 5);
+      ctx.fill();
+      ctx.font = '700 16px Inter, sans-serif';
+      ctx.fillStyle = rgba(PALETTE.ink, 0.5);
+      ctx.textAlign = 'left';
+      ctx.fillText('130', W * 0.18 + 216, fy + 12);
+      ctx.fillText('30', W * 0.18 + 78, fy + 38);
+    } else if (family === 'framework') {
+      // S12 — THE FRAMEWORK: a six-cell table glyph (the save artifact).
+      for (let r = 0; r < 2; r++) {
+        for (let c = 0; c < 3; c++) {
+          ctx.strokeStyle = rgba(PALETTE.ink, 0.30);
+          ctx.lineWidth = 2.5;
+          ctx.strokeRect(W * (0.18 + c * 0.052), fy - 10 + r * 22, 34, 16);
+        }
+      }
     }
 
   // P0 defect sweep: the rail's guard envelope ran y 10..80 — 26px of air
@@ -1260,20 +1378,25 @@ export function getRoomFamily(): string | null { return roomFamily; }
 let washChapter = -1;
 export function setWashChapter(i: number): void { washChapter = i; }
 
-/** PHASE 4: the chapter index -> its room-architecture family. The film's
- *  nine chapters map to eight families; close/end keep the clean stage
- *  (their frames are full-bleed compositions that own the wall already). */
+/** PHASE 4 + S12 FIX (Visual QA report — THE OLD FILM'S FURNITURE): the
+ *  chapter index -> its room-architecture family. The previous mapping put
+ *  the old film's families (ticker chips, odds board, coin stacks, rack
+ *  cells) over THIS film's chapters — "72 ODDS" riding the charity chapter
+ *  was the re-skin tell at its purest. This film's nine chapters now map to
+ *  their OWN motifs; the old families remain available for the previous
+ *  film's beats. close/end keep the clean stage (their frames are full-bleed
+ *  compositions that own the wall already). */
 export function chapterFamily(chapterIdx: number): string | null {
   return ([
-    'market',   // c1 — the market split
-    'charts',   // c3 — the charts chapter
-    'survey',   // c4 — the survey chapter
-    'machines', // c5 — pump / gauge / the machine room
-    'data',     // c6 — the datacenter / margins
-    'debt',     // c7 — the debt / paradox chapter
-    'odds',     // c8 — fund / odds
-    null,       // c9 — takeaways / the close: clean stage
-    null,       // c10 — the end screen: clean stage
+    'market',     // c1 — the cold open (two fortunes): the ticker stays
+    'ledgerroom', // c2 — the math chapter: the ledger/abacus wall
+    'plan',       // c3 — exit 1 (10b5-1 plans): cooling-off calendar rail
+    'pool',       // c4 — exit 2 (exchange funds): the pool-dot rail
+    'grid',       // c5 — exit 3 (direct indexing): the harvest grid rail
+    'collar',     // c6 — exit 4 (collars): floor/ceiling band rail
+    'flow',       // c7 — exit 5 (charitable): stock→vehicle→portfolio rail
+    'leverage',   // c8 — exit 6 (levered L/S): long/short bar rail
+    'framework',  // c9 — the framework: six-cell table rail
   ] as (string | null)[])[chapterIdx] ?? null;
 }
 

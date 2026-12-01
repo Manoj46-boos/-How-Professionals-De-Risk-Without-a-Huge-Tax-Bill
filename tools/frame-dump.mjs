@@ -110,10 +110,15 @@ SCRIPT_SOURCE.forEach((chapter, ci) => {
   });
 });
 const tl = buildTimeline(manifest, 30);
+// U8 (Visual QA report — THUMBNAIL-FIRST FRAMES): --nocaps renders the
+// frame WITHOUT the karaoke pill / watermark / progress bar — the clean
+// plate the thumbnail variants are judged from.
 const OPTS = {
-  captions: 'karaoke', channelName: 'The Data Desk',
+  captions: flag('nocaps') ? 'off' : 'karaoke',
+  channelName: 'The Data Desk',
   nextVideoTitle: 'The 7 Companies That ARE the Market',
-  watermark: true, progressBar: true,
+  watermark: !flag('nocaps'),
+  progressBar: !flag('nocaps'),
 };
 
 const W = 1920, H = 1080;

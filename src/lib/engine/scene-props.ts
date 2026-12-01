@@ -240,11 +240,25 @@ export const PROP_LEDGER: Record<string, string[]> = {
   // line-by-line coin count and holds the $3.7M verdict card, the
   // decisionTable presenter holds the framework card. The props the film
   // owns fire in the beats whose objects they are.
-  holdCard: ['statCards', 'taxStack', 'decisionTable'],
+  holdCard: [
+    'statCards', 'taxStack', 'decisionTable',
+    // S13 FIX (Visual QA report — THE LEDGER DENIES THE HELD-OBJECT STAGING):
+    // four scene families request holdCard but were not in the ledger —
+    // resolveProp denied them and the "HOLDS THE OBJECT" beats rendered
+    // bare-handed. The objects the film owns now fire on every scene whose
+    // drawer stages them (drift gap card, Apple case card, rule-change card,
+    // the pool's trade ledger).
+    'driftChart', 'appleCase', 'ruleChange', 'poolFund',
+  ],
   // B8 RE-SPEC (Frame Quality Review §B8): poolFund's contribute beat joins
   // the ledger — the host balances the pool's coin count on his palm, the
-  // film's third coinStack site.
-  coinStack: ['dotGrid', 'taxStack', 'poolFund'],
+  // film's third coinStack site. S13: the lockup's seal count joins.
+  coinStack: ['dotGrid', 'taxStack', 'poolFund', 'lockup'],
+  // U5 (Visual QA report — CHAPTER-CONTINUITY PROPS): the magnifier is the
+  // direct-indexing chapter's held object (the host inspects the 200-tile
+  // grid through it); the J.P. Morgan distribution card joins distBars.
+  magnifier: ['explodeGrid', 'dotGrid'],
+  jpmCard: ['distBars'],
 };
 
 export interface PropUsage {

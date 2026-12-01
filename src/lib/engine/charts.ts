@@ -1035,6 +1035,10 @@ export function barRow(
     tone?: string;
     tag?: string;
     suffix?: string;
+    /** U1.8 (Visual QA report S7 — UNITS ARE THE PRODUCT): rendered verbatim
+     *  when present — dollar amounts and basis points print "$1.59M"/"110bp",
+     *  never the legacy "+{value}%". Falls back to the signed legacy format. */
+    valueText?: string;
     /** P4 (CHART IMPACT GRAMMAR): the absolute scene ms (g.t) and the ms the
      *  bar's growth completes (start + growDur·0.55). When both arrive, the
      *  bar LANDS as an event: a 60ms micro-shake on the row + one expanding
@@ -1103,7 +1107,8 @@ export function barRow(
   setFont(ctx, 34, 700);
   ctx.fillStyle = isGold ? PALETTE.goldDeep : muted ? PALETTE.ink : c;
   ctx.textAlign = 'left';
-  ctx.fillText(`+${value}${suffix}`, x + Math.max(30, bw) + 18, by + 25);
+  const shown = opts.valueText ?? `+${value}${suffix}`;
+  ctx.fillText(shown, x + Math.max(30, bw) + 18, by + 25);
   // optional tag chip
   if (opts.tag) {
     const ap = clamp01((p - 0.5) / 0.4);

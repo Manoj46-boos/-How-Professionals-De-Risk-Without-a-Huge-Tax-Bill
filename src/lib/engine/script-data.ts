@@ -38,6 +38,63 @@ const P = (type: string, sceneKey: string, props: Record<string, unknown> = {}) 
   ...props,
 });
 
+// ── S4 FIX (Visual QA report — THE GENERIC KILL CARD) ──
+// Each exit's own kill conditions and its own hazard footer, keyed by exit
+// number and spread into the beat's killCard props. The drawer renders
+// items verbatim (item-1 beats show the first two; item-2 beats show all)
+// and the hazards as the slab's footer chips — the collar's §1259/§1092
+// chips no longer print under Exit 1.
+const KILL: Record<number, { items: string[]; hazards: Array<[string, string]> }> = {
+  1: {
+    items: [
+      'WRONG ANSWER IF — you think it trades on what you know',
+      'WRONG ANSWER IF — you need the tax gone (it does nothing for it)',
+      'WRONG ANSWER IF — you cannot commit to a schedule',
+    ],
+    hazards: [['90–120d', 'COOLING-OFF'], ['MNPI', 'CERTIFICATION'], ['10-Q/10-K', 'DISCLOSURE'], ['FORM 4', 'CHECKBOX']],
+  },
+  2: {
+    items: [
+      'WRONG ANSWER IF — you need liquidity inside seven years',
+      'WRONG ANSWER IF — there is little gain (the fees eat you)',
+      'WRONG ANSWER IF — you hold genuine decade-long conviction',
+    ],
+    hazards: [['7 YRS', 'THE LOCK-UP'], ['20%', 'ILLIQUID'], ['§721', 'BASIS CARRIED'], ['ACCREDIT', 'QUALIFIED']],
+  },
+  3: {
+    items: [
+      'WRONG ANSWER IF — no regular gains to offset',
+      'WRONG ANSWER IF — the account is an IRA',
+      'WRONG ANSWER IF — the fee gap is narrow / you want low maintenance',
+    ],
+    hazards: [['WASH', '31 DAYS'], ['IRA', 'NO GAINS'], ['FEE', 'THE DRAG'], ['N', 'THE POSITIONS']],
+  },
+  4: {
+    items: [
+      'WRONG ANSWER IF — you are bullish (the ceiling resents you)',
+      'WRONG ANSWER IF — you need diversification, not a hedge',
+      'WRONG ANSWER IF — hedging is banned / the complexity is intolerable',
+    ],
+    hazards: [['§1259', 'CONSTRUCTIVE SALE'], ['§1092', 'THE WHIPSAW'], ['NO SAFE', 'HARBOR'], ['OTC', 'COUNTERPARTY']],
+  },
+  5: {
+    items: [
+      'WRONG ANSWER IF — no real philanthropic intent',
+      'WRONG ANSWER IF — you might need the principal',
+      'WRONG ANSWER IF — you want flexibility',
+    ],
+    hazards: [['IRREVOC.', 'NO TAKE-BACKS'], ['30% AGI', 'THE LIMIT'], ['§7520', 'THE RATE'], ['2026', 'NEW FLOORS']],
+  },
+  6: {
+    items: [
+      'WRONG ANSWER IF — you are leverage-averse',
+      'WRONG ANSWER IF — you are fee-sensitive',
+      'WRONG ANSWER IF — the complexity or the exit-tax lump is too much',
+    ],
+    hazards: [['FEE', '2 LAYERS'], ['BORROW', 'THE MARGIN'], ['VOL', 'THE SWING'], ['EXIT', 'THE LUMP']],
+  },
+};
+
 export const SCRIPT: ChapterSpec[] = [
   // ─────────────────────────────────────────────────────────────────────────────
   // COLD OPEN — the two fortunes
@@ -95,7 +152,7 @@ export const SCRIPT: ChapterSpec[] = [
         pauseAfter: 450,
         scene: P('statCards', 'co-bill', {
           cards: [
-            { big: '$3.7M', label: 'the tax bill on a $10M position, near-zero basis, California', tag: 'federal LTCG + NIIT + state', tone: 'down' },
+            { big: '$3.7M', label: 'the tax bill on a $10M position, near-zero basis, California', tag: 'federal LTCG + NIIT + state', tone: 'down', hero: true },
             { big: '$10M', label: 'the concentrated position', tag: 'near-zero basis', tone: 'gold' },
           ],
         }),
@@ -432,7 +489,7 @@ export const SCRIPT: ChapterSpec[] = [
         scene: P('statCards', 'c1-gap', {
           cards: [
             { big: '92%', label: 'are asked for tax guidance', tag: 'the industry sells tax-awareness', tone: 'gold' },
-            { big: '17%', label: 'treat after-tax return as a primary driver', tag: '…and delivers paralysis', tone: 'down' },
+            { big: '17%', label: 'treat after-tax return as a primary driver', tag: '…and delivers paralysis', tone: 'down', hero: true },
           ],
         }),
       },
@@ -443,6 +500,7 @@ export const SCRIPT: ChapterSpec[] = [
         voStyle: 'reveal',
         scene: P('stampCard', 'c1-stamp', {
           stamp: 'PARALYSIS',
+          positive: false,
           sub: 'sold as tax-awareness',
         }),
       },
@@ -492,7 +550,7 @@ export const SCRIPT: ChapterSpec[] = [
         scene: P('statCards', 'c1-bench', {
           cards: [
             { big: '1', label: 'pay the tax', tag: 'the benchmark every exit must beat', tone: 'gold' },
-            { big: '2', label: 'buy the index', tag: '', tone: 'up' },
+            { big: '2', label: 'buy the index', tag: 'the strategy the study tested', tone: 'up', hero: true },
             { big: '3', label: 'sleep at night', tag: '', tone: 'up' },
           ],
         }),
@@ -700,7 +758,7 @@ export const SCRIPT: ChapterSpec[] = [
           'So: the kill condition. A 10b5-1 plan is the wrong answer if you think it lets you trade on what you know. It is the wrong answer if you need the tax gone — it does nothing for the tax.',
         pauseAfter: 400,
         voStyle: 'calm',
-        scene: P('killCard', 'e1-kill', {
+        scene: P('killCard', 'e1-kill', { ...KILL[1],
           mode: 'item-1',
           title: 'Exit 1 — the kill conditions',
         }),
@@ -709,7 +767,7 @@ export const SCRIPT: ChapterSpec[] = [
         vo:
           'And it is the wrong answer if you cannot commit to a schedule, because modifying or canceling a plan while holding bad news is itself evidence of bad faith.',
         pauseAfter: 600,
-        scene: P('killCard', 'e1-kill', {
+        scene: P('killCard', 'e1-kill', { ...KILL[1],
           mode: 'item-2',
           title: 'Exit 1 — the kill conditions',
         }),
@@ -859,8 +917,8 @@ export const SCRIPT: ChapterSpec[] = [
         scene: P('barsCompare', 'e2-terms', {
           title: 'Exchange-fund minimums and fees',
           bars: [
-            { label: 'Legacy providers — minimum', value: 500000, tone: 'muted', tag: '$500K\u2013$1M · qualified purchaser ($5M)' },
-            { label: 'Cache — minimum', value: 100000, tone: 'up', tag: 'accredited investors' },
+            { label: 'Legacy providers — minimum', value: 500000, valueText: '$500K\u2013$1M', tone: 'muted', tag: 'qualified purchaser ($5M)' },
+            { label: 'Cache — minimum', value: 100000, valueText: '$100K', tone: 'up', tag: 'accredited investors' },
           ],
           yMax: 600000,
           src: 'Cache product docs; Embark Funds 2026 guide; Morgan Stanley overview',
@@ -956,7 +1014,7 @@ export const SCRIPT: ChapterSpec[] = [
           'The kill conditions, straight from the advisor literature: you need liquidity inside seven years — wrong answer. Your stock has little embedded gain, so there is little tax to defer — wrong answer, the fees eat you.',
         pauseAfter: 400,
         voStyle: 'calm',
-        scene: P('killCard', 'e2-kill', {
+        scene: P('killCard', 'e2-kill', { ...KILL[2],
           mode: 'item-1',
           title: 'Exit 2 — the kill conditions',
         }),
@@ -965,7 +1023,7 @@ export const SCRIPT: ChapterSpec[] = [
         vo:
           'Or you have genuine, high conviction your stock beats the index for a decade — then concentration is a deliberate choice, and a broad-market fund is structurally the wrong tool.',
         pauseAfter: 600,
-        scene: P('killCard', 'e2-kill', {
+        scene: P('killCard', 'e2-kill', { ...KILL[2],
           mode: 'item-2',
           title: 'Exit 2 — the kill conditions',
         }),
@@ -986,6 +1044,7 @@ export const SCRIPT: ChapterSpec[] = [
         voStyle: 'reveal',
         scene: P('bigText', 'e2-punch', {
           lines: ['The humility', 'is the product.'],
+          dotPayoff: { gold: 4, total: 100, label: '4 of 100 beat the index they belong to' },
         }),
       },
     ],
@@ -1063,7 +1122,7 @@ export const SCRIPT: ChapterSpec[] = [
         pauseAfter: 450,
         scene: P('statCards', 'e3-scale', {
           cards: [
-            { big: '$864B', label: 'direct-indexing assets, end of 2024', tag: 'nearly double 2021', tone: 'gold' },
+            { big: '$864B', label: 'direct-indexing assets, end of 2024', tag: 'nearly double 2021', tone: 'gold', hero: true },
             { big: '83%', label: 'of advisors using it or planning to within 12 months', tag: 'FTSE Russell 2026 survey', tone: 'up' },
           ],
         }),
@@ -1075,7 +1134,7 @@ export const SCRIPT: ChapterSpec[] = [
         scene: P('statCards', 'e3-scale', {
           cards: [
             { big: '83%', label: 'of advisors using it or planning to within 12 months', tag: 'FTSE Russell 2026 survey', tone: 'up' },
-            { big: '$864B', label: 'direct-indexing assets, end of 2024', tag: 'Cerulli Associates, April 2025', tone: 'gold' },
+            { big: '$864B', label: 'direct-indexing assets, end of 2024', tag: 'Cerulli Associates, April 2025', tone: 'gold', hero: true },
           ],
         }),
       },
@@ -1097,6 +1156,13 @@ export const SCRIPT: ChapterSpec[] = [
         scene: P('decayCurves', 'e3-decay', {
           title: 'Harvested losses — biggest early, shrinking as the account appreciates',
           mode: 'decay',
+          // S1: the evidence the VO cites, as the beat's own chart data.
+          series: [
+            { name: 'harvested losses / yr (% of capital)', tone: 'up', points: [[0, 14.7], [0.15, 9], [0.3, 6], [0.5, 3.5], [0.75, 2], [1, 1]] },
+          ],
+          endpoint: '1%', delta: { value: '−14 pts in 10 yrs', tone: 'down' },
+          xNote: 'year 1', yNote: 'harvested losses, % of capital per year',
+          punch: 'Front-loaded. Assumption-dependent.',
         }),
       },
       {
@@ -1107,6 +1173,13 @@ export const SCRIPT: ChapterSpec[] = [
           title: 'Harvested losses — biggest early, shrinking as the account appreciates',
           mode: 'frec',
           src: 'Frec, \u201cIs the tax alpha worth the fee?\u201d, Oct 2026',
+          series: [
+            { name: 'harvested in year 1 — provider-modeled', tone: 'up', points: [[0, 14.7], [0.3, 9.4], [0.6, 6.2], [1, 4]] },
+            { name: 'cumulative — toward 40% of capital', tone: 'muted', points: [[0, 0], [0.3, 6.1], [0.6, 14], [1, 40]] },
+          ],
+          endpoint: '40%', delta: { value: 'cumulative, 10 yrs', tone: 'up' },
+          xNote: 'modeled year 1', yNote: '% of capital (provider-modeled, hypothetical)',
+          punch: 'Hypothetical. Provider-modeled. Read it twice.',
         }),
       },
       {
@@ -1116,9 +1189,9 @@ export const SCRIPT: ChapterSpec[] = [
         scene: P('barsCompare', 'e3-fees', {
           title: 'The fee is the variable that decides everything',
           bars: [
-            { label: 'Legacy providers', value: 110, tone: 'down', tag: '60\u2013110bp+, paid with after-tax dollars' },
-            { label: 'Schwab Personalized', value: 40, tone: 'muted', tag: '40bp starting' },
-            { label: 'Frec', value: 9, tone: 'up', tag: '9bp, $20K minimum' },
+            { label: 'Legacy providers', value: 110, valueText: '110bp', tone: 'down', tag: 'paid with after-tax dollars' },
+            { label: 'Schwab Personalized', value: 40, valueText: '40bp', tone: 'muted', tag: 'starting price' },
+            { label: 'Frec', value: 9, valueText: '9bp', tone: 'up', tag: '$20K minimum' },
           ],
           yMax: 130,
           src: 'Frec; Schwab Personalized Indexing',
@@ -1131,9 +1204,9 @@ export const SCRIPT: ChapterSpec[] = [
         scene: P('barsCompare', 'e3-fees', {
           title: 'The fee is the variable that decides everything',
           bars: [
-            { label: 'Legacy providers', value: 110, tone: 'down', tag: 'fees can consume the tax benefit entirely' },
-            { label: 'Schwab Personalized', value: 40, tone: 'muted', tag: '40bp starting' },
-            { label: 'Frec', value: 9, tone: 'up', tag: '9bp, $20K minimum' },
+            { label: 'Legacy providers', value: 110, valueText: '110bp', tone: 'down', tag: 'fees can consume the tax benefit entirely' },
+            { label: 'Schwab Personalized', value: 40, valueText: '40bp', tone: 'muted', tag: 'starting price' },
+            { label: 'Frec', value: 9, valueText: '9bp', tone: 'up', tag: '$20K minimum' },
           ],
           yMax: 130,
           src: 'Elm Wealth, \u201cIs the Juice Worth the Squeeze?\u201d, 2024',
@@ -1145,7 +1218,7 @@ export const SCRIPT: ChapterSpec[] = [
         pauseAfter: 600,
         scene: P('statCards', 'e3-elm', {
           cards: [
-            { big: '>50%', label: 'of the tax benefit consumed by fees over a 20-year model', tag: 'at legacy pricing', tone: 'down' },
+            { big: '>50%', label: 'of the tax benefit consumed by fees over a 20-year model', tag: 'at legacy pricing', tone: 'down', hero: true },
             { big: '9bp', label: 'changes the proposition entirely', tag: 'Frec, 2026', tone: 'up' },
           ],
         }),
@@ -1157,9 +1230,9 @@ export const SCRIPT: ChapterSpec[] = [
         scene: P('barsCompare', 'e3-fees', {
           title: 'The 2026 update — fee compression',
           bars: [
-            { label: 'Legacy providers', value: 110, tone: 'down', tag: 'the old fee trap' },
-            { label: 'Schwab Personalized', value: 40, tone: 'muted', tag: '40bp starting' },
-            { label: 'Frec', value: 9, tone: 'up', tag: '9bp · $20K minimum — a different proposition' },
+            { label: 'Legacy providers', value: 110, valueText: '110bp', tone: 'down', tag: 'the old fee trap' },
+            { label: 'Schwab Personalized', value: 40, valueText: '40bp', tone: 'muted', tag: 'starting price' },
+            { label: 'Frec', value: 9, valueText: '9bp', tone: 'up', tag: '$20K minimum — a different proposition' },
           ],
           yMax: 130,
           src: 'Frec; Schwab Personalized Indexing',
@@ -1200,7 +1273,7 @@ export const SCRIPT: ChapterSpec[] = [
           'Kill conditions: you have no regular capital gains to offset — the losses become a carryforward museum. The account is an IRA — tax-loss harvesting is worthless there. You are cost-sensitive and the fee gap is wide. Or you want low maintenance — managing hundreds of positions and wash-sale windows is not low maintenance.',
         pauseAfter: 650,
         voStyle: 'calm',
-        scene: P('killCard', 'e3-kill', {
+        scene: P('killCard', 'e3-kill', { ...KILL[3],
           mode: 'item-1',
           title: 'Exit 3 — the kill conditions',
         }),
@@ -1421,6 +1494,7 @@ export const SCRIPT: ChapterSpec[] = [
         pauseAfter: 750,
         scene: P('stampCard', 'e4-policy', {
           stamp: 'LOCKED',
+          positive: false,
           sub: 'most insider policies prohibit hedging — read yours first',
         }),
       },
@@ -1429,7 +1503,7 @@ export const SCRIPT: ChapterSpec[] = [
           'Kill conditions: you are bullish — you will resent the ceiling every day. You need long-term diversification — a collar hedges, it does not diversify. Your employer prohibits hedging. Or you cannot tolerate the tax complexity.',
         pauseAfter: 650,
         voStyle: 'calm',
-        scene: P('killCard', 'e4-kill', {
+        scene: P('killCard', 'e4-kill', { ...KILL[4],
           mode: 'item-1',
           title: 'Exit 4 — the kill conditions',
         }),
@@ -1552,9 +1626,9 @@ export const SCRIPT: ChapterSpec[] = [
         scene: P('barsCompare', 'e5-valur', {
           title: 'Valur\u2019s model — $1M zero-basis asset, 35% bracket, 10% growth',
           bars: [
-            { label: 'No planning (NPV, 10 yrs)', value: 1.37, tone: 'muted', tag: 'illustrative — a vendor model' },
-            { label: 'Exchange fund', value: 1.59, tone: 'up', tag: '' },
-            { label: 'Charitable remainder trust', value: 2.15, tone: 'gold', tag: 'wins by a wide margin' },
+            { label: 'No planning (NPV, 10 yrs)', value: 1.37, valueText: '$1.37M', tone: 'muted', tag: 'illustrative — a vendor model' },
+            { label: 'Exchange fund', value: 1.59, valueText: '$1.59M', tone: 'up', tag: 'the fund route' },
+            { label: 'Charitable remainder trust', value: 2.15, valueText: '$2.15M', tone: 'gold', tag: 'wins by a wide margin' },
           ],
           yMax: 2.6,
           src: 'Valur, updated Nov 2026 — illustrative',
@@ -1629,7 +1703,7 @@ export const SCRIPT: ChapterSpec[] = [
         vo:
           'Two more traps. The contribution is irrevocable — once it is in, it is out of your estate, forever. And timing: if you donate stock that is already subject to a binding sale agreement, the IRS can invoke the anticipatory-assignment-of-income doctrine and tax you on the sale anyway.',
         pauseAfter: 450,
-        scene: P('killCard', 'e5-traps', {
+        scene: P('killCard', 'e5-traps', { ...KILL[5],
           mode: 'item-1',
           title: 'Exit 5 — the traps',
         }),
@@ -1638,7 +1712,7 @@ export const SCRIPT: ChapterSpec[] = [
         vo:
           'Donate before a liquidity event is legally locked, and get a qualified appraisal for non-public stock.',
         pauseAfter: 600,
-        scene: P('killCard', 'e5-traps', {
+        scene: P('killCard', 'e5-traps', { ...KILL[5],
           mode: 'item-2',
           title: 'Exit 5 — the traps',
         }),
@@ -1648,7 +1722,7 @@ export const SCRIPT: ChapterSpec[] = [
           'Kill conditions: no real philanthropic intent. You might need the principal. You want flexibility. Any of those, and this is the wrong door.',
         pauseAfter: 700,
         voStyle: 'calm',
-        scene: P('killCard', 'e5-kill', {
+        scene: P('killCard', 'e5-kill', { ...KILL[5],
           mode: 'item-1',
           title: 'Exit 5 — the kill conditions',
         }),
@@ -1730,6 +1804,13 @@ export const SCRIPT: ChapterSpec[] = [
           title: 'Active weight \u2264 5% — the race to diversification',
           mode: 'ls200',
           src: '\u201cLoss harvesting strategies\u2026\u201d, J. Asset Management 26:447\u2013463, 2025',
+          series: [
+            { name: 'LS 200/100 — active weight', tone: 'up', points: [[0, 100], [0.1, 46], [0.2, 14], [0.35, 6], [0.55, 3.4], [1, 1]] },
+            { name: 'sell-5%/yr gains budget', tone: 'muted', points: [[0, 100], [0.25, 62], [0.55, 35], [1, 22]] },
+          ],
+          endpoint: '1%', delta: { value: '91% of paths by yr 5', tone: 'up' },
+          xNote: 'program start', yNote: 'active weight, % of position (300 backtested paths)',
+          punch: 'One collapses. One never leaves.',
         }),
       },
       {
@@ -1740,6 +1821,13 @@ export const SCRIPT: ChapterSpec[] = [
           title: 'Active weight \u2264 5% — the race to diversification',
           mode: 'gb5',
           src: '\u201cLoss harvesting strategies\u2026\u201d, J. Asset Management 26:447\u2013463, 2025',
+          series: [
+            { name: 'LS 200/100 — active weight', tone: 'up', points: [[0, 100], [0.1, 46], [0.2, 14], [0.35, 6], [0.55, 3.4], [1, 1]] },
+            { name: 'sell-5%/yr gains budget', tone: 'muted', points: [[0, 100], [0.25, 62], [0.55, 35], [1, 22]] },
+          ],
+          endpoint: '22%', delta: { value: 'of paths ≤ 5% by yr 10', tone: 'down' },
+          xNote: 'program start', yNote: 'active weight, % of position (300 backtested paths)',
+          punch: 'Slow loses the race.',
         }),
       },
       {
@@ -1749,7 +1837,7 @@ export const SCRIPT: ChapterSpec[] = [
         scene: P('statCards', 'e6-numbers', {
           cards: [
             { big: '+1.34%', label: 'average after-tax active return per year', tag: 'net of costs, financing, fees', tone: 'up' },
-            { big: '100%', label: 'of paths diversified to \u22645% active weight by year 10', tag: 'LS 200/100', tone: 'gold' },
+            { big: '100%', label: 'of paths diversified to \u22645% active weight by year 10', tag: 'LS 200/100', tone: 'gold', hero: true },
             { big: '\u22480', label: 'cumulative tax drag over the decade', tag: '', tone: 'up' },
           ],
         }),
@@ -1829,6 +1917,7 @@ export const SCRIPT: ChapterSpec[] = [
         voStyle: 'reveal',
         scene: P('bigText', 'e6-point', {
           lines: ['You do not get to know', 'which stock you are holding.'],
+          dotPayoff: { gold: 1, total: 100, label: 'one pool, one hundred names — yours is ringed' },
         }),
       },
       {
@@ -1857,7 +1946,7 @@ export const SCRIPT: ChapterSpec[] = [
           'Kill conditions: you are leverage-averse. You are fee-sensitive. You cannot tolerate the complexity or the exit-tax lump. Then the simple sale — the benchmark this whole video keeps returning to — is your answer, and there is no shame in it.',
         pauseAfter: 800,
         voStyle: 'calm',
-        scene: P('killCard', 'e6-kill', {
+        scene: P('killCard', 'e6-kill', { ...KILL[6],
           mode: 'item-1',
           title: 'Exit 6 — the kill conditions',
         }),
@@ -1961,6 +2050,8 @@ export const SCRIPT: ChapterSpec[] = [
         scene: P('commentPrompt', 'fw-comment', {
           question: 'Ballmer beat Gates by doing nothing.',
           sub: 'Skill — or survivorship bias dressed up as conviction? Which of the six exits fits your balance sheet?',
+          comments: ['skill. survivorship for the rest.', 'six exits, one sequence',
+                     'collar first, then exchange fund', 'would i buy it today? no.'],
         }),
       },
       {
@@ -1991,7 +2082,10 @@ export const SCRIPT: ChapterSpec[] = [
         vo:
           'If you want the next deep dive done like this — the structures, the math, both sides, every number sourced — subscribe. That is the whole pitch.',
         pauseAfter: 600,
-        scene: P('endScreen', 'fw-end', {}),
+        scene: P('endScreen', 'fw-end', {
+          teaserBadge: '6 exits · 9 chapters · every claim sourced',
+          tagline: 'data-driven breakdowns',
+        }),
       },
       {
         vo:

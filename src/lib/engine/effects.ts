@@ -477,13 +477,14 @@ export function lightVignette(ctx: CanvasRenderingContext2D, W: number, H: numbe
 }
 
 // ── Sparkle burst (count-up completions, record moments) ────────────────────
-// PANEL-12 / P2-4 (report §14.4) — THE BRAND PARTICLE. The burst used to
-// be a generic 4-point star polygon — "a PowerPoint star", the panel said.
-// It is now the channel's OWN mark: a ~12px mini-K glyph (drawK at
-// lineWidth 2.2), rotating via the existing hash01 rotation and easing out
-// along the same radius curve. Same cost, same determinism — and every
-// celebration moment in the film becomes brand-reinforcing. Count is
-// capped at 10 per burst (10+ reads as confetti noise at phone scale).
+// PANEL-12 / P2-4 (report §14.4) — THE BRAND PARTICLE. The burst is the
+// channel's OWN mark, rotating via the existing hash01 rotation and easing
+// out along the same radius curve. Same cost, same determinism — every
+// celebration moment in the film is brand-reinforcing. Count capped at 10
+// per burst (10+ reads as confetti noise at phone scale).
+// S14 FIX (Visual QA report — TWO BRAND MARKS): the particle was a mini-K
+// of the PREVIOUS film while the watermark/captions brand the INGOT — one
+// film, one mark: the burst now carries drawIngot.
 // AUDIT-2 / §10.4: radius AND glyph size multiply by camState.scale — the
 // particles ride the camera like everything else in the world.
 export function sparkles(
@@ -506,14 +507,59 @@ export function sparkles(
     const x = cx + Math.cos(ang) * dist;
     const y = cy + Math.sin(ang) * dist - p * 30 * cam;
     const a = (1 - p) * 0.8;
-    const s = (5 + hash01(i * 7.7) * 6) * (1 - p * 0.6) * cam; // 10–22px mini-K
+    const s = (5 + hash01(i * 7.7) * 6) * (1 - p * 0.6) * cam; // 10–22px ingots
     ctx.save();
     ctx.globalAlpha = a;
     ctx.translate(x, y);
     ctx.rotate(hash01(i * 3.1) * Math.PI);
-    drawK(ctx, 0, 0, s, 2.2, gold ? PALETTE.goldDeep : PALETTE.up, 1);
+    drawIngot(ctx, 0, 0, s, gold ? PALETTE.goldDeep : PALETTE.up);
     ctx.restore();
   }
+}
+
+/**
+ * U4 / S14 — THE INGOT, drawn anywhere. The film's owned brand object (the
+ * struck-gold bar the watermark and caption pill already carry) as a
+ * reusable glyph: a trapezoid bar with a lit top face and an ink keyline.
+ * Replaces the previous film's K at every brand site (bursts, chapter-card
+ * flanks, seals) so the film carries exactly ONE mark. Pure function.
+ */
+export function drawIngot(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  s: number,
+  col: string = PALETTE.gold
+): void {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.fillStyle = col;
+  ctx.beginPath();
+  ctx.moveTo(-s * 0.85, -s * 0.5);
+  ctx.lineTo(s * 0.95, -s * 0.5);
+  ctx.lineTo(s * 0.65, s * 0.5);
+  ctx.lineTo(-s * 0.55, s * 0.5);
+  ctx.closePath();
+  ctx.fill();
+  // the lit top face — the one-light read every gold surface obeys
+  ctx.fillStyle = rgba(col, 0.75);
+  ctx.beginPath();
+  ctx.moveTo(-s * 0.85, -s * 0.5);
+  ctx.lineTo(s * 0.95, -s * 0.5);
+  ctx.lineTo(s * 0.80, -s * 0.12);
+  ctx.lineTo(-s * 0.70, -s * 0.12);
+  ctx.closePath();
+  ctx.fill();
+  ctx.strokeStyle = rgba(PALETTE.ink, 0.35);
+  ctx.lineWidth = Math.max(1.2, s * 0.06);
+  ctx.beginPath();
+  ctx.moveTo(-s * 0.85, -s * 0.5);
+  ctx.lineTo(s * 0.95, -s * 0.5);
+  ctx.lineTo(s * 0.65, s * 0.5);
+  ctx.lineTo(-s * 0.55, s * 0.5);
+  ctx.closePath();
+  ctx.stroke();
+  ctx.restore();
 }
 
 // ── The watermark K (brand mark, background layer) ──────────────────────────
@@ -693,11 +739,12 @@ export function chapterAccent(
       ctx.fillRect(x - 40 + i * (bw + 12), y + 44 - bh, bw, bh);
     }
   } else {
-    // the gold K (gold chapters) / soft grey K (neutral) — the brand
-    // object as the room's own furniture, far corner, background plane
+    // S14/U4: the gold INGOT (gold chapters) / soft grey ingot (neutral) —
+    // the brand object as the room's own furniture, far corner, background
+    // plane. The previous film's K retires from the accent system too.
     ctx.globalAlpha = 0.16;
     ctx.strokeStyle = tone === 'gold' ? PALETTE.gold : PALETTE.grid;
-    drawK(ctx, x, y - 40, 56, 4, tone === 'gold' ? PALETTE.gold : PALETTE.grid);
+    drawIngot(ctx, x, y - 40, 58, tone === 'gold' ? PALETTE.gold : PALETTE.grid);
   }
   ctx.restore();
 }

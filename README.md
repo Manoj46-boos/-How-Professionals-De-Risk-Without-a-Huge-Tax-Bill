@@ -94,3 +94,23 @@ node tools/preview-frames.mjs        # ~26 representative frames → ./preview-f
 ## 6 · The script & sources
 
 `Concentrated_Stock_SCRIPT.md` in this repo is the full shooting script (every `[VISUAL]`, `[SRC]`, `[TONE]` cue). Every factual claim carries an on-screen `[SRC]` lower-third; the full URL list ships in the description block and the pinned comment.
+
+---
+
+## 5 · Kaggle / headless render (U7)
+
+The studio renders in-browser via WebCodecs. For Kaggle (CPU, free tier) or any
+headless box, the same engine renders frame-by-frame through node-canvas and
+pipes raw frames into ffmpeg — no browser, no intermediate PNGs:
+
+```
+npm install --no-save canvas typescript          # the only extra deps
+node scripts/render-kaggle.mjs --cut first --out /kaggle/working/film.mp4
+scripts/encode-upload.sh /kaggle/working/film.mp4          # two-pass upload master
+# upload to Hugging Face:
+hf upload <repo-id> <film.mp4> film.mp4
+```
+
+`--cut first` renders the FIRST_UPLOAD_CUT (cold-open + ch1 + exit4 + framework,
+≈11 min); `--cut full` renders the complete 40-minute film. `--seconds 20` smoke-tests.
+Measured throughput: ~8 fps at 1080p30 → the full film ≈ 2.5 h on CPU (one session).

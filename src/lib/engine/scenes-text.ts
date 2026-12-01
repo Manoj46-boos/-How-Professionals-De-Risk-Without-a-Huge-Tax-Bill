@@ -373,6 +373,9 @@ export function stampCardScene(g: SceneCtx): void {
   // frame can draw it TWICE — solid at 0, plus a 1.5% offset ghost at 0.35
   // alpha — one frame of horizontal motion blur on the landing (the
   // PANEL-12 white accent stays; the smear adds the MOVEMENT).
+  // V3: the stakes flag hoisted to the scene body — the frame/word (inside
+  // drawStamp) and the follow-up mark (outside it) share one source.
+  const positive = (s.positive as boolean | undefined) ?? true;
   const drawStamp = (dx: number, alphaMul: number, ghost = false): number => {
     if (alphaMul <= 0) return 0;
     ctx.save();
@@ -384,6 +387,13 @@ export function stampCardScene(g: SceneCtx): void {
     const scale = 1 + (1 - easeOutBack(ap)) * 0.55;
     ctx.scale(scale, scale);
     const txt = (s.stamp as string) || 'RECORD HIGHS';
+    // V3 FIX (Visual QA report — APPROVAL GRAPHICS ON A CONDEMNATION): the
+    // stamp frame, word and follow-up check drew in the up-tone for every
+    // stamp — "PARALYSIS" and "LOCKED" (verdicts AGAINST the strategy)
+    // rendered with the approval check. The beat declares its stakes
+    // (positive: true default); negative stamps run the down-tone register
+    // and lose the check.
+    const stampCol = positive ? PALETTE.up : PALETTE.down;
     setFont(ctx, 110, 700, FONT_DISPLAY);
     const tw = ctx.measureText(txt).width;
     // v8 (vision panel): the stamp frame strokes crossed THROUGH the
@@ -400,12 +410,12 @@ export function stampCardScene(g: SceneCtx): void {
       ctx.fill();
       ctx.restore();
     }
-    // stamp frame
-    ctx.strokeStyle = PALETTE.up;
+    // stamp frame — V3: the tone follows the beat's stakes
+    ctx.strokeStyle = stampCol;
     ctx.lineWidth = 10;
     roundRect(ctx, -tw / 2 - 60, -110, tw + 120, 170, 18);
     ctx.stroke();
-    ctx.fillStyle = PALETTE.up;
+    ctx.fillStyle = stampCol;
     // v8.1 root-cause fix: the word drew LEFT-anchored at local x=0 (the
     // frame/plate geometry assumes a centred word), so the stamp started at
     // the frame's centre line and overflowed right — the frame's edges cut
@@ -424,28 +434,43 @@ export function stampCardScene(g: SceneCtx): void {
   // HERO.ringScale from the stamp's centre, the same slam grammar the
   // bigText block carries.
   impactRing(ctx, cx, cy, t, 500, 240, HERO.ringScale);
-  // checkmark + sub
+  // checkmark + sub — V3: the approval check belongs ONLY to positive
+  // stamps; a condemnation stamp gets a small down-tone ✕ instead.
   const cp = clamp01((t - 700) / 700);
   if (cp > 0) {
     ctx.save();
     ctx.globalAlpha = cp;
-    ctx.strokeStyle = PALETTE.up;
+    const markCol = positive ? PALETTE.up : PALETTE.down;
+    ctx.strokeStyle = markCol;
     ctx.lineWidth = 14;
     ctx.lineCap = 'round';
-    // v8.1 recheck: the check sat at cx+250 — inside the word's extent,
-    // its 14px strokes striking the letterforms. It now clears the stamp
-    // frame entirely (frame edge is cx + tw/2 + 60).
     const cxx = cx + tw / 2 + 130;
     const cyy = cy + 40;
-    ctx.beginPath();
-    ctx.moveTo(cxx - 26, cyy);
-    ctx.lineTo(cxx - 6, cyy + 20 * easeOutCubic(cp));
-    ctx.stroke();
-    if (cp > 0.4) {
+    if (positive) {
       ctx.beginPath();
-      ctx.moveTo(cxx - 6, cyy + 20);
-      ctx.lineTo(cxx + 30, cyy - 26 * clamp01((cp - 0.4) / 0.6));
+      ctx.moveTo(cxx - 26, cyy);
+      ctx.lineTo(cxx - 6, cyy + 20 * easeOutCubic(cp));
       ctx.stroke();
+      if (cp > 0.4) {
+        ctx.beginPath();
+        ctx.moveTo(cxx - 6, cyy + 20);
+        ctx.lineTo(cxx + 30, cyy - 26 * clamp01((cp - 0.4) / 0.6));
+        ctx.stroke();
+      }
+    } else if (cp > 0.3) {
+      // the ✕ — two strokes, the same draw-on clock
+      const k2 = clamp01((cp - 0.3) / 0.7);
+      ctx.beginPath();
+      ctx.moveTo(cxx - 22, cyy - 18);
+      ctx.lineTo(cxx - 22 + 40 * k2, cyy - 18 + 36 * k2);
+      ctx.stroke();
+      if (cp > 0.65) {
+        const k3 = clamp01((cp - 0.65) / 0.35);
+        ctx.beginPath();
+        ctx.moveTo(cxx + 18, cyy - 18);
+        ctx.lineTo(cxx + 18 - 40 * k3, cyy - 18 + 36 * k3);
+        ctx.stroke();
+      }
     }
     ctx.textAlign = 'center';
     // PHASE-0 (Fix 2): the sub moves from cy+160 (0.49H — left the band
@@ -1079,9 +1104,15 @@ export function commentPromptScene(g: SceneCtx): void {
   // the comment field. "Real comment UI has a sender identity" was the
   // panel's read; tag-chip → comment. The trailing ellipsis text is gone
   // (read as a truncation bug).
-  const comments = [
-    'the market side, honestly', 'a bit of both, honestly', 'sentiment side 100%',
-    'gas prices got me', 'my portfolio disagrees with my mood',
+  // S9 FIX (Visual QA report — THE WRONG FILM'S COMMENTS): the bubbles were
+  // a hardcoded old-film constant ("gas prices got me", "sentiment side
+  // 100%") floating under THIS film's question. The beat now seeds the
+  // field with its own comments (script-data carries them); the default is
+  // film-neutral. The bubble row also drops 0.06H — the last bubble no
+  // longer plates the question's sub-line.
+  const comments = (s.comments as string[]) || [
+    'would i buy it today?', 'skill — survivorship for the rest',
+    'six exits, one sequence', 'the collar first, then decide',
   ];
   comments.forEach((c, i) => {
     const bp = clamp01((t - 600 - i * 500) / 800);
@@ -1093,9 +1124,11 @@ export function commentPromptScene(g: SceneCtx): void {
     // center at 0.14W put its left edge at x≈3 — the plate ran off the
     // frame ("the market side, honestly" clipped mid-word). Every bubble
     // now clamps INSIDE the safe margins after its own measured width.
+    // S9: the bubble rows sit BELOW the sub-line's band (sub at 0.42H):
+    // rows anchor at 0.56/0.70H so no bubble ever crosses the question.
     const halfBW = tw / 2 + 26 + AV;
     const x = Math.max(halfBW + 34, Math.min(W * (0.14 + (i % 3) * 0.3) + Math.sin(t / 1300 + i * 2.1) * 14, W - halfBW - 34));
-    const y = H * (0.52 + (i % 2) * 0.14) + Math.cos(t / 1100 + i) * 10;
+    const y = H * (0.56 + (i % 2) * 0.14) + Math.cos(t / 1100 + i) * 10;
     const toneCol = i % 2 ? PALETTE.up : PALETTE.gold;
     ctx.save();
     ctx.globalAlpha = bp * 0.95;
@@ -1256,12 +1289,15 @@ export function endScreenScene(g: SceneCtx): void {
         ctx.arc(ep[0], ep[1], 2.8 * pop, 0, Math.PI * 2);
         ctx.fill();
       }
-      // the value badge — the chart's one number, data-true
+      // the value badge — the chart's one number. S22 FIX (Visual QA
+      // report — LEFTOVER DATA): the badge printed the OLD film's "+22% ·
+      // 12 mo" Nasdaq stat on the most-screenshotted frame of this film;
+      // it now carries the film's own stat (prop, with a film-true default).
       const bp3 = clamp01((t - 900) / 400);
       if (bp3 > 0) {
         ctx.globalAlpha *= bp3;
         setFont(ctx, 24, 700);
-        const bt2 = '+22% · 12 mo';
+        const bt2 = String((g.s as any).teaserBadge ?? '6 exits · every claim sourced');
         const bw2 = ctx.measureText(bt2).width;
         ctx.fillStyle = PALETTE.up;
         roundRect(ctx, px1 - bw2 - 26, py0 - 34, bw2 + 26, 34, 17);
@@ -1276,7 +1312,9 @@ export function endScreenScene(g: SceneCtx): void {
   setFont(ctx, 34, 700); // v9 (D-07): floor
   ctx.fillStyle = PALETTE.goldDeep;
   ctx.textAlign = 'left';
-  ctx.fillText('NEXT WEEK', nx + 24, ny + 330);
+  // S22: "NEXT" — a 40-minute evergreen deep-dive does not run a weekly
+  // cadence kicker; the plate sells the next video, not a schedule.
+  ctx.fillText('NEXT', nx + 24, ny + 330);
   setFont(ctx, 34, 600);
   ctx.fillStyle = PALETTE.ink;
   wrapText(ctx, nextVideoTitle, 600, 29, 600).forEach((ln, i) => {
@@ -1509,7 +1547,9 @@ export function endScreenScene(g: SceneCtx): void {
     ctx.fillText(channelName.toUpperCase(), W * 0.28, H * 0.155);
     setFont(ctx, 34, 600);
     ctx.fillStyle = PALETTE.inkSoft;
-    ctx.fillText('data-driven breakdowns, every week', W * 0.28, H * 0.155 + 46);
+    // S22: the tagline comes from the beat/config, not the previous film's
+    // hardcoded weekly-cadence line.
+    ctx.fillText(String((g.s as any).tagline ?? 'data-driven breakdowns'), W * 0.28, H * 0.155 + 46);
     ctx.restore();
   }
 

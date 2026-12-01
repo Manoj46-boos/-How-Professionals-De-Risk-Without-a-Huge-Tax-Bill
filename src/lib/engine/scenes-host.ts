@@ -439,7 +439,14 @@ function drawHost(g: SceneCtx, side: 'center' | 'left' | 'right'): void {
   // host (the c9-close outro runs rig ~2.9 — his head owns the frame) can
   // neither walk nor should he: the film ENDS on him. The grammar applies
   // only where the figure has the headroom and the scale a walk reads at.
-  const canWalkOut = exitCharP > 0 && scale <= 2.2 && hy - 251 * scale > 10;
+  // U5 (Visual QA report — THE EXIT GRAMMAR THIS FILM NEVER PLAYS): the
+  // editorial rig (2.65) was excluded by the 2.2 scale cap, so the host
+  // never left with the last word on chapter exits. Editors-scale rigs now
+  // walk out SHRUNK to the walk band (walkOutShrink — the same
+  // walkShrinkK grammar the sentence walks use), and only while the
+  // shrunk figure keeps headroom.
+  const walkOutShrink = scale > 2.2 ? Math.min(1, 2.2 / scale) : 1;
+  const canWalkOut = exitCharP > 0 && scale <= 2.8 && hy - 251 * scale * walkOutShrink > 10;
   if (canWalkOut) {
     exitWalkX = Math.min(520, 1830 - (x + 95)) * exitCharP;
     walkPhase = (walkPhase ?? 0.45) + exitCharP * 2.6;
@@ -463,7 +470,7 @@ function drawHost(g: SceneCtx, side: 'center' | 'left' | 'right'): void {
   const drawnX = x + exitWalkX;
   const drawnPose = canWalkOut ? Stickman.walkPose(walkPhase ?? 0.45) : pose;
   drawStickmanV2(
-    ctx, drawnX, hy, scale, t,
+    ctx, drawnX, hy, scale * (canWalkOut ? walkOutShrink : 1), t,
     { pose: drawnPose, alpha: fade, look: canWalkOut ? 0 : lookRight, nod: nodP, scarf: true, talk, walkPhase, squash: walkPhase !== undefined ? walkStrike(walkPhase) : 0, parallax: true,
       // PANEL ACCEPTANCE (audit FIX 2 — THE TOP-EDGE RULE): the presenting
       // host registers its FULL-BODY envelope (cls 'host'). The feet-only
@@ -1068,15 +1075,22 @@ export function hostSceneV2(g: SceneCtx): void {
   // standing under it. (hx2 hoisted above — the host's clearance rule
   // consumes it before this block. voSentences / pull / head / lines are
   // hoisted ABOVE the figure draw — the rail grip consumes the metrics.)
+  // S3 FIX (Visual QA report — ANOTHER FILM'S COPY): the sub fallback was
+  // the OLD film's editorial line ("Markets near record highs — and a
+  // country that feels like it's…") and the kicker fallback its tagline
+  // ("THE K-SHAPED ECONOMY") — both printing under THIS film's headlines on
+  // every one-sentence beat. Derive-or-omit: a beat with no sub renders no
+  // sub; a beat with no kicker renders no chip. The fallback copy is gone.
   const sub = (g.s.sub as string) ??
     (pull.rest ? (pull.rest.length > 110 ? pull.rest.slice(0, 109) + '…' : pull.rest)
-    : (voSentences[1] ? voSentences[1].slice(0, 110) :
-    'Markets near record highs — and a country that feels like it’s\nfalling behind. Both are true.'));
+    : (voSentences[1] ? voSentences[1].slice(0, 110) : ''));
 
-  // kicker chip
-  const kick = (g.s.kicker as string) ?? 'THE DATA DESK · THE K-SHAPED ECONOMY';
+  // kicker chip — derived or omitted (S3)
+  const kick = (g.s.kicker as string) ?? '';
+  let kw = 0;
+  if (kick) {
   setFont(ctx, 34, 600); // v9 (D-07): floor
-  const kw = ctx.measureText(kick).width;
+  kw = ctx.measureText(kick).width;
   registerRect('hostV2:kicker', hx2, 168, kw + 48, 52);
   const ap = clamp01((t - 150) / 500);
   if (ap > 0) {
@@ -1099,6 +1113,7 @@ export function hostSceneV2(g: SceneCtx): void {
     ctx.fillText(kick, hx2 + 24, 202);
     ctx.restore();
   }
+  } // S3: the kicker chip block — omitted entirely when the beat ships no kicker
   // U22 (review report U22 — THE GHOST PANEL BECOMES REAL MINI-CONTENT):
   // the right third no longer carries bare hairlines — a live sparkline of
   // the series the narration references rides the kicker row: ink path,
@@ -1157,9 +1172,13 @@ export function hostSceneV2(g: SceneCtx): void {
     {
       const glyphBottom = 330 + (Math.min(lines.length, 3) - 1) * hSizeFit * 1.11 + hSizeFit * 0.24;
       registerText('hostV2:headlineTxt', hx2, 244, W - hx2 - 180, glyphBottom - 244);
-      setFont(ctx, 34, 600);
-      const kw2 = ctx.measureText((g.s.kicker as string) ?? 'THE DATA DESK · THE K-SHAPED ECONOMY').width;
-      registerText('hostV2:kickerTxt', hx2, 168, kw2 + 48, 52);
+      // S3: the register tracks the REAL kicker (empty when the beat ships
+      // none — the old film's tagline no longer haunts the registry).
+      if (kick) {
+        setFont(ctx, 34, 600);
+        const kw2 = ctx.measureText(kick).width;
+        registerText('hostV2:kickerTxt', hx2, 168, kw2 + 48, 52);
+      }
     }
     let hSize = hSizeFit; // B2: hoisted — identical shrink loop ran above the figure draw
     setFont(ctx, hSize, 700, FONT_SERIF);

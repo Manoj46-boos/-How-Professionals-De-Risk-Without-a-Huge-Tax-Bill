@@ -1183,7 +1183,10 @@ export function dotGridScene(g: SceneCtx): void {
       const rowH = gridH / Math.ceil(((s.total as number) || 500) / 25);
       const bx = 190 - 14;
       const by = gridY - 12;
-      const bw = 10 * cw + 28;
+      // S5: the band cradles the HIGHLIGHTED dots (props), not a hardcoded
+      // ten columns — 4 gold dots no longer drag 6 grey ones into the band.
+      const bandCols = Math.min((s.highlight as number) || 10, 25);
+      const bw = bandCols * cw + 28;
       const bh = rowH + 24;
       ctx.fillStyle = rgba(PALETTE.gold, 0.10);
       roundRect(ctx, bx, by, bw, bh, 16);
@@ -1202,8 +1205,15 @@ export function dotGridScene(g: SceneCtx): void {
       ctx.save();
       ctx.globalAlpha = ap;
       const cp = clamp01((t - 2700) / 800);
-      const n = Math.max(1, Math.round(10 * easeOutCubic(cp)));
-      const count = `${n} of 500`;
+      // S5 FIX (Visual QA report — THE COUNTER THAT CONTRADICTED THE GRID):
+      // the count-up hardcoded the old film's "10 of 500" while the grid
+      // rendered the beat's OWN total/highlight props (the Bessembinder
+      // beat: 4 of 100 — three mutually contradictory numbers on screen).
+      // The counter and the highlight band now follow the props.
+      const hiN = (s.highlight as number) || 10;
+      const totN = (s.total as number) || 500;
+      const n = Math.max(1, Math.round(hiN * easeOutCubic(cp)));
+      const count = `${n} of ${totN}`;
       // F1 (review report F1 [P0] — THE LITERAL STRING undefined RENDERS ON
       // SCREEN): the caption prop is optional and both c1-bess beats shipped
       // without one — `s.caption as string` put the literal word "undefined"
@@ -1262,8 +1272,15 @@ export function dotGridScene(g: SceneCtx): void {
   // 4th term is the point-in pose aimed at the band (faceDir 'left'), the
   // engine's own declared contact verb for a presenter whose object sits
   // beyond his envelope.
-  hostSmall(g, W * 0.78, 'present', 8, H * 0.66, 1.5, 0, 'aha', 1.4, 1, true, 0.4,
-    undefined, undefined, undefined, 'left', undefined,
+  // V6 FIX (Visual QA report — THE BystANDER STAGING): the presenter stood
+  // a body-length past the field's end running a gesture cycle whose point
+  // lands only every 4th slot — "presenter beside data he never touches".
+  // He now steps TO the field's edge and the contact solve plants his palm
+  // ON the field's bottom-right corner (the counted dots) every frame —
+  // the declared in-data depth beat the other drawers stage.
+  declareHostContact('dotGrid:field@190');
+  hostSmall(g, 1330, 'present', 8, H * 0.66, 1.5, 0, 'aha', 1.4, 1, true, 0.4,
+    undefined, undefined, { x: 1188, y: 676, hand: 'palm', easeAt: 700 }, 'left', undefined,
     // P2 (Verdict report — BALANCE THE NUMBERS): the counting beat's coin
     // stack rides the near palm, ledger-resolved.
     resolveProp('dotGrid', 'coinStack', true) ? 'coinStack' : undefined);
@@ -1387,7 +1404,12 @@ export function barsCompareScene(g: SceneCtx): void {
   // cap) draws OVER them. Two forearms at two depths around one data
   // edge: occlusion becomes staging. Both passes run the identical pose
   // math (pure f(t)) — the two passes reassemble one figure.
-  hostSmall(g, 84, 'present', 13, H * 0.66, 1.35, 0, 'aha', 1.4, 1, true, 0.4,
+  hostSmall(g, 84, 'present', 13, H * 0.66, 1.35,
+    // U2 (Visual QA report — REACTIONS ON THE HERO NUMBERS): the Valur
+    // verdict beat's window drives the take on its own clock; other
+    // barsCompare beats are unaffected (keyed by sceneKey).
+    reactionAt(String(g.beat.scene.sceneKey || ''), g.t, g.d) > 0 ? 1 : 0,
+    'aha', 1.4, 1, true, 0.4,
     undefined, undefined, { x: 198, y: 458, hand: 'fist' as const }, 'right',
     undefined, undefined, 'far');
   const bars = (s.bars as any[]) || [];
@@ -1400,6 +1422,10 @@ export function barsCompareScene(g: SceneCtx): void {
       x: 190, y: H * 0.24 + i * 130, w: barW, rowH: 120,
       label: b.label, value: b.value, maxV: yMax,
       p: bp, tone: b.tone, tag: b.tag,
+      // S7 FIX (Visual QA report — THE UNIT BUG): barRow prints
+      // "+{value}%"; money/bp bars pass valueText ("$1.37M"/"110bp") so
+      // the numeral matches the narration's units.
+      valueText: b.valueText as string | undefined,
       // P4 (CHART IMPACT GRAMMAR): each bar LANDS — shake + ring from the
       // cap at the exact grow-complete instant (row start + 55% of the
       // 900ms grow envelope).
@@ -3184,11 +3210,29 @@ export function statCardsScene(g: SceneCtx): void {
     if (shake.dx !== 0 || shake.dy !== 0) ctx.translate(shake.dx, shake.dy);
   }
   const cards = (s.cards as any[]) || [];
-  // pick the hero: the largest-magnitude stat (the trillion/all-time-high
-  // carries it by default — the biggest number the beat owns)
-  const heroIdx = cards.findIndex((c) => /\$[\d.]+T/.test(String(c.big)));
-  const hero = cards[heroIdx >= 0 ? heroIdx : cards.length - 1] ?? { big: '', label: '', tag: '', tone: 'gold' };
-  const chips = cards.filter((_, i) => i !== heroIdx);
+  // pick the hero — S6 FIX (Visual QA report — THE HEURISTIC THAT PICKED
+  // "3 · sleep at night"): the old rule matched /\$[\d.]+T/ (the old film's
+  // trillion stat) and fell back to the LAST card, which made a list index
+  // ("3 — sleep at night") and "≈0" into 190px heroes while the narration's
+  // numbers demoted. The beat now DECLARES its hero (cards[i].hero === true);
+  // the fallbacks are biggest-$M/$B, then the first card. Within a sceneKey
+  // run the FIRST beat's choice holds (run continuity — the hero card never
+  // hard-swaps mid-scene).
+  const heroIdx = (() => {
+    const declared = cards.findIndex((c) => c.hero === true);
+    if (declared >= 0) return declared;
+    const money = cards.findIndex((c) => /\$[\d.]+[MB]/.test(String(c.big)));
+    if (money >= 0) return money;
+    return 0;
+  })();
+  const hero = cards[heroIdx] ?? { big: '', label: '', tag: '', tone: 'gold' };
+  const chips = cards
+    .filter((_, i) => i !== heroIdx)
+    // S6: a chip that duplicates the hero (same big numeral) is dropped —
+    // the e3-scale beat printed "$864B" as hero AND chip. script-data keeps
+    // the hero flag consistent across a sceneKey run so the card never
+    // hard-swaps mid-scene.
+    .filter((c) => String(c.big) !== String(hero.big));
   const tone = TONE(hero.tone || 'gold');
   // 100-JUDGE PANEL / Phase 3 item 5 — PER-OBJECT DEPTH FACTORS (report
   // §6 Phase 3: "Extend the parallax differential to the K, hero racks,
@@ -3345,9 +3389,19 @@ export function statCardsScene(g: SceneCtx): void {
     const short = String(c.label ?? '').split(' · ')[0];
     const maxLW = cx2 + (hw / 2 - 40) - 24 - (cx2 + 34 + bw + 22);
     if (maxLW > 140) {
-      const gl = wrapText(ctx, short, maxLW, 34, 600).slice(0, 2);
+      // S6 FIX (THE TRUNCATED CHIP): a 34px wrap that needed 3 rows dropped
+      // its tail ("direct-indexing assets, end of" — "2024" vanished). The
+      // label retries one step smaller before it yields, so 2 rows carry
+      // the full text whenever 26px can.
+      let gl = wrapText(ctx, short, maxLW, 34, 600).slice(0, 2);
+      let lblSize = 34;
+      if (wrapText(ctx, short, maxLW, 34, 600).length > 2) {
+        lblSize = 26;
+        gl = wrapText(ctx, short, maxLW, 26, 600).slice(0, 2);
+      }
       const baseY = gl.length > 1 ? cy2 + 40 : cy2 + 54;
       gl.forEach((ln, li) => {
+        setFont(ctx, lblSize, 600);
         ctx.fillText(ln, cx2 + 34 + bw + 22, baseY + li * 30);
       });
     }

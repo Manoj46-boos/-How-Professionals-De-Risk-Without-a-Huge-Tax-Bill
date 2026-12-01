@@ -82,16 +82,6 @@ export function declareOnScreenHeadline(text: string): void {
   if (words.length) headlineWords = words;
 }
 
-export function captionDuplicatesHeadline(windowWords: string[]): boolean {
-  if (!headlineWords.length || !windowWords.length) return false;
-  const ws = windowWords.map(normWord).filter(Boolean);
-  if (!ws.length) return false;
-  const head = new Set(headlineWords);
-  let hits = 0;
-  for (const w of ws) if (head.has(w)) hits++;
-  return hits / ws.length >= DEDUP_THRESHOLD;
-}
-
 // ── PANEL-12 / P2-6 (report §14.6): REACTION SHOTS ───────────────────────────
 // The missing emotional grammar: three held-expression beats per film — on
 // the twist (c8-fund), the paradox resolve (c7-paradox) and the final
@@ -148,7 +138,31 @@ export const REACTIONS: Record<string, ReactionSpec> = {
   'co-question': { atFrac: 0.5, durMs: AMP.reactionWindowMs, amp: AMP.reactionAmp.paradox, px: 500, py: 560 },
   'e3-turn': { atFrac: 0.36, durMs: AMP.reactionWindowMs, amp: AMP.reactionAmp.three, px: 500, py: 560 },
   'e3-critique': { atFrac: 0.3, durMs: AMP.reactionWindowMs, amp: AMP.reactionAmp.paradox, px: 1420, py: 560 },
+  // U2 (Visual QA report — REACTIONS ON THE HERO NUMBERS): the film's
+  // thumbnail frames get the reaction grammar — the $3.7M total, the 7-year
+  // seal, the collar's collapse, the CRT-wins verdict and the framework
+  // reveal. Windows ride the same take() clock as every other key; pivots
+  // sit on each scene's host chest zone.
+  'c1-tax': { atFrac: 0.45, durMs: AMP.reactionWindowMs, amp: 0.12, px: 700, py: 560 },
+  'e2-lock': { atFrac: 0.5, durMs: AMP.reactionWindowMs, amp: 0.11, px: 640, py: 560 },
+  'e4-collar': { atFrac: 0.55, durMs: AMP.reactionWindowMs, amp: 0.11, px: 800, py: 500 },
+  'e5-valur': { atFrac: 0.55, durMs: AMP.reactionWindowMs, amp: 0.11, px: 640, py: 500 },
+  'fw-table': { atFrac: 0.6, durMs: AMP.reactionWindowMs, amp: 0.10, px: 960, py: 520 },
 };
+
+/** S19 (Visual QA report — THE PILL RE-STATING STATEMENT BEATS): the dedup
+ *  threshold is per-call so statement scenes (bigText / stampCard, where the
+ *  headline IS the message) can stand the captions down at a lower overlap
+ *  while data scenes keep the conservative 0.6. */
+export function captionDuplicatesHeadline(windowWords: string[], threshold = DEDUP_THRESHOLD): boolean {
+  if (!headlineWords.length || !windowWords.length) return false;
+  const ws = windowWords.map(normWord).filter(Boolean);
+  if (!ws.length) return false;
+  const head = new Set(headlineWords);
+  let hits = 0;
+  for (const w of ws) if (head.has(w)) hits++;
+  return hits / ws.length >= threshold;
+}
 
 /**
  * The reaction envelope 0..1 for this frame — a pure function of

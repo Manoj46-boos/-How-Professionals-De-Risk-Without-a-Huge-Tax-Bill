@@ -35,7 +35,7 @@ import {
   crossChartScene, drawdownChartScene, exitTilesScene, srcCiteScene, distBarsScene, taxStackScene,
   napkinScene, lockupScene, planConveyorScene, killCardScene, poolFundScene, driftChartScene,
   explodeGridScene, payoffDiagramScene, taxMineScene, flowCharityScene, ruleChangeScene,
-  lsLeverageScene, appleCaseScene, decisionTableScene, sequenceStackScene,
+  lsLeverageScene, appleCaseScene, decisionTableScene, sequenceStackScene, decayCurvesScene,
 } from './scenes-finance';
 
 export const SCENES: Record<string, SceneDrawer> = {
@@ -81,6 +81,11 @@ export const SCENES: Record<string, SceneDrawer> = {
   appleCase: appleCaseScene,
   decisionTable: decisionTableScene,
   sequenceStack: sequenceStackScene,
+  // S1 FIX (Visual QA report — THE MISSING SCENE): the script requests
+  // `decayCurves` on four beats (Exit 3 harvest decay, Exit 6 LS 200/100);
+  // with no registry entry the director silently fell back to hostScene and
+  // the film's two evidence charts never rendered. Registered now.
+  decayCurves: decayCurvesScene,
   bigText: bigTextScene,
   stampCard: stampCardScene,
   quoteCard: quoteCardScene,
@@ -310,21 +315,19 @@ const HERO_MOVES: Record<number, { scene: string; move: 'pullback' | 'push' | 't
   // below — the host corridor has no headroom; its 24% empty-band fix
   // came from content, not camera). takeaways' push holds (the reading
   // column owns the width).
-  0: { scene: 'divergeK', move: 'pullback', amt: 0.16 },      // ch1 — the K reveals itself as the camera retreats (2x)
-  1: { scene: 'chartJourney', move: 'truck', amt: 240 },      // ch2 — travel with the S&P timeline · PLAYBOOK D3: 380→240 (guard-certified)
-  2: { scene: 'chartJourney', move: 'truck', amt: -220 },    // ch3 — sentiment falls, the camera pans the other way · PLAYBOOK D3: -300→-220 (guard-certified)
-  3: { scene: 'gasPump', move: 'truck', amt: 360 },           // ch4 — pan between the two households (1.7x)
-  4: { scene: 'aiDatacenter', move: 'push', amt: 0.12 },      // ch5 — into the scale of the build-out (2x)
-  5: { scene: 'paradoxResolve', move: 'pullback', amt: 0.15 }, // ch6 — the reveal breathes out (1.8x)
-  // QA-SWEEP: fundSplit's truck 110 → 60 — the ±55px swing (plus drift ±22
-  // and the 0.40× foreground parallax on the side host) squeezed the host
-  // corridor between the right stat-card column (right edge 1446) and the
-  // frame edge past what any static position satisfies: at 110 the guard's
-  // edge rule flagged 11-28px clips at the group exit. At 60 the corridor
-  // clears both sides with margin; the twist still travels.
-  6: { scene: 'fundSplit', move: 'truck', amt: 60 },          // ch7 — the twist travels (held: corridor certified)
-  7: { scene: 'takeaways', move: 'push', amt: 0.09 },         // ch8 — lean into the lesson (2x)
-  8: { scene: 'endScreen', move: 'pullback', amt: 0.18 },     // ch9 — the wide farewell (1.8x)
+  // S11 FIX (Visual QA report — DEAD HERO MOVES): the old map keyed seven of
+  // nine chapters to scene types that never occur in this film, so the
+  // "one hero camera move per chapter" system was inert. Re-keyed to THIS
+  // film's drawers (each type verified present in its chapter's beat table).
+  0: { scene: 'crossChart', move: 'pullback', amt: 0.16 },     // cold open — the crossing reveals itself as the camera retreats
+  1: { scene: 'host', move: 'push', amt: 0.09 },               // ch1 — lean into the argument
+  2: { scene: 'planConveyor', move: 'truck', amt: 240 },       // exit 1 — travel the conveyor belt
+  3: { scene: 'poolFund', move: 'push', amt: 0.11 },           // exit 2 — into the pool
+  4: { scene: 'explodeGrid', move: 'truck', amt: 300 },        // exit 3 — across the 200-tile grid
+  5: { scene: 'payoffDiagram', move: 'truck', amt: 220 },      // exit 4 — pan the collar's payoff
+  6: { scene: 'flowCharity', move: 'truck', amt: 200 },        // exit 5 — follow the flow
+  7: { scene: 'lsLeverage', move: 'push', amt: 0.10 },         // exit 6 — into the structure
+  8: { scene: 'decisionTable', move: 'pullback', amt: 0.15 },  // framework — the save artifact breathes out
 };
 
 /**
@@ -1114,7 +1117,12 @@ export function drawFrame(
             return nextBeat ? nextBeat.chapter !== beat.chapter : true;
           })()
         : true;
-    const exitStyle = ((gIdx % 3) + 3) % 3;
+    // S17 FIX (Visual QA report — TWO ROTATIONS DISAGREE): the overlay chose
+    // its style with gIdx%3 while the camera's exit grammar uses groupIdx%4 —
+    // the K-wipe close and the camera hold landed on different groups. One
+    // shared modulo base now drives both (the camera's %4 grammar is the
+    // certified one).
+    const exitStyle = ((gIdx % 4) + 4) % 4;
     let white = 0;
     if (groupDur > 1400) {
       const exitP = clamp01((gt - (groupDur - 420)) / 420);
@@ -1205,6 +1213,10 @@ export function drawFrame(
     // dedup — while a scene's serif headline is on screen, the karaoke
     // pill stands down for windows that repeat its words.
     dedup: true,
+    // S19: statement beats — where the serif headline IS the message —
+    // suppress near-duplicate captions at a lower overlap so the same idea
+    // never renders twice in one frame.
+    dedupThreshold: (beat.beat.scene.type === 'bigText' || beat.beat.scene.type === 'stampCard') ? 0.35 : undefined,
   });
 
   // watermark — PANEL-10 (guard v2): drawn BEFORE collectViolations so its

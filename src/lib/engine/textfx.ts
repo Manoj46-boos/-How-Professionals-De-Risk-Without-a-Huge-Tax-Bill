@@ -1,4 +1,4 @@
-import { chapterAccent, drawK } from './effects';
+import { chapterAccent, drawK, drawIngot } from './effects';
 /**
  * On-screen text system: karaoke captions synced to word timings,
  * chapter transition cards, corner watermark, thin gold progress bar.
@@ -44,6 +44,10 @@ export interface CaptionStyle {
    *  stay ALWAYS-ON (feed viewers watch muted), so it never opts in and
    *  never inherits a 16:9 headline declaration. */
   dedup?: boolean;
+  /** S19 (Visual QA report): statement scenes pass a LOWER overlap threshold
+   *  (0.35) so the pill stands down whenever the headline already carries
+   *  the message; data scenes keep the conservative default (0.6). */
+  dedupThreshold?: number;
 }
 
 /**
@@ -241,7 +245,7 @@ export function drawCaptions(
   // the caption returns the moment the narration moves past it. Pure
   // function of (tMs, declared text) — scrub-safe, no timing change.
   // Gated behind style.dedup: only the 16:9 path opts in (see CaptionStyle).
-  if (style.dedup && captionDuplicatesHeadline(rows.flat().map((wd) => wd.w))) return;
+  if (style.dedup && captionDuplicatesHeadline(rows.flat().map((wd) => wd.w), style.dedupThreshold)) return;
 
   const rowH = fontSize + 22;
   const totalH = rows.length * rowH + 24;
@@ -480,13 +484,20 @@ export function drawChapterCard(
   // card tells the viewer WHERE they are in the film, and the band
   // carries committed mass at the feed.
   {
-    const total = 4; // the film's chapter count (the card's own structure)
+    // S8 FIX (Visual QA report — THE 4-CHAPTER MAP ON A 9-CHAPTER FILM): the
+    // map hardcoded the old film's count while the rail below used the real
+    // totalChapters — navigation contradicted itself at every break. The map
+    // now uses the SAME chapter count as the rail, with the span pitch
+    // derived from it, so the numeral map, the ghost numeral and the dots
+    // always agree.
+    const total = Math.max(2, Math.min(totalChapters, 12));
+    const pitch = total > 1 ? 0.68 / (total - 1) : 0;
     const mapY = H * 0.76;
     setFont(ctx, 44, 700, FONT_DISPLAY);
     ctx.textAlign = 'center';
     ctx.textBaseline = 'alphabetic';
     for (let i = 1; i <= total; i++) {
-      const mx = W * (0.5 + (i - (total + 1) / 2) * 0.16);
+      const mx = W * (0.5 + (i - (total + 1) / 2) * pitch);
       const cur = i === index;
       ctx.fillStyle = cur ? PALETTE.goldNumeral : rgba(PALETTE.ink, 0.28);
       ctx.fillText(String(i).padStart(2, '0'), mx, mapY);
@@ -495,7 +506,7 @@ export function drawChapterCard(
         ctx.lineWidth = 2;
         ctx.beginPath();
         ctx.moveTo(mx + 52, mapY - 14);
-        ctx.lineTo(mx + W * 0.16 - 52, mapY - 14);
+        ctx.lineTo(mx + W * pitch - 52, mapY - 14);
         ctx.stroke();
       }
     }
@@ -526,7 +537,10 @@ export function drawChapterCard(
   for (const side of [-1, 1]) {
     const kx = W / 2 + side * (kw / 2 + 40);
     ctx.save();
-    drawK(ctx, kx, kY - 2, 14, 4, PALETTE.gold);
+    // S14 FIX (Visual QA report — TWO BRAND MARKS): the flanks carried the
+    // old film's K; the film's owned object is the INGOT (U4 — one mark
+    // everywhere: watermark, bursts, seals, chapter cards).
+    drawIngot(ctx, kx, kY - 2, 15, PALETTE.gold);
     ctx.restore();
   }
   // title — v4 (audit §4.3): serif like every scene headline; one family
@@ -594,9 +608,11 @@ export function drawChapterCard(
   {
     ctx.save();
     ctx.globalAlpha = a * 0.20 * easeOutCubic(clamp01((t - 150) / 600));
-    const kS = H * 0.44;
+    // S14: the card's mid-ground brand mark is the INGOT (outline, scaled to
+    // fill the zone) — the old film's K retires from the transition too.
+    const kS = H * 0.40;
     const kx = W * 0.74, ky = H * 0.60;
-    drawK(ctx, kx, ky, kS * 0.55, 24, PALETTE.gold);
+    drawIngot(ctx, kx, ky, kS * 0.62, PALETTE.gold);
     ctx.restore();
   }
   // v5 (audit P1-5): the host WALKS IN from the left edge with a signpost
@@ -658,7 +674,12 @@ export function drawChapterCard(
     // The route tightens to -50: the figure is fully framed by ~600ms and
     // the walk still reads as an arrival, never as a crop.
     const arrivePose = Stickman.poseAt(t, { gesture: 'pointR', speaking: false, seed: 3 });
-    const w = walkIn(t, -50, 150, 1250, arrivePose, 0.55, 3);
+    // S15 FIX (Visual QA report — THE WALK THAT NEVER LANDS): the walk ran
+    // 1250ms inside a card that begins fading at 520ms — the guide vanished
+    // mid-stride at every chapter break. The arrival now completes at 620ms,
+    // inside the card's visible window (an action must land within the shot
+    // it belongs to — basic cut discipline).
+    const w = walkIn(t, -50, 150, 620, arrivePose, 0.55, 3);
     drawStickmanV2(ctx, w.x, sy + 58, 0.55, t, { pose: w.pose, alpha: a, look: 0.9, scarf: true }, 3);
     ctx.restore();
   }
@@ -703,7 +724,18 @@ export function drawWatermark(
   // LOCKUP moves to the bottom-right corner (above the source tag's line,
   // clear of the caption pill's 62% band) in EVERY frame; the top-left
   // text watermark retires. Registered as fixed furniture at its new band.
-  ctx.translate(W - 250, H - 62);
+  // S2 FIX (Visual QA report — THE CLIPPED MARK): the lockup drew at
+  // translate(W-250) and then painted a ~270px wordmark from x=+30 — the
+  // text ran ~50px past the right frame edge on EVERY frame ("THE DATA D").
+  // The lockup now MEASURES the wordmark first and right-aligns the whole
+  // block with a 44px margin — the mark ends inside the frame by
+  // construction, for any channel name.
+  setFont(ctx, TYPE_FLOOR, 600);
+  const wn2 = channelName.toUpperCase();
+  const tw2 = ctx.measureText(wn2).width;
+  const blockW = 30 + tw2 + 26; // ingot column + text + right pad
+  const x0 = W - 44 - blockW;
+  ctx.translate(x0, H - 62);
   ctx.fillStyle = PALETTE.gold;
   ctx.beginPath();
   ctx.moveTo(-17, -10);
@@ -723,7 +755,6 @@ export function drawWatermark(
   ctx.strokeStyle = rgba(PALETTE.goldDeep, 0.8);
   ctx.lineWidth = 2;
   ctx.stroke();
-  setFont(ctx, TYPE_FLOOR, 600); // v9 (D-07): TYPE_FLOOR 24→28, now enforced
   ctx.fillStyle = rgba(PALETTE.inkSoft, 0.9);
   ctx.textAlign = 'left';
   const wn = channelName.toUpperCase();
@@ -742,7 +773,7 @@ export function drawWatermark(
   // plated the 2.65 figure's dome apex on two walk beats (11 sweep
   // violations while the drawn head cleared the glyphs). The band now ends
   // at the drawn ink: 42 + tw.
-  registerFixed('watermark', W - 254, H - 76, Math.max(250, 48 + tw), 60);
+  registerFixed('watermark', x0 - 20, H - 76, blockW + 26, 60);
   void W;
 }
 
