@@ -84,7 +84,11 @@ console.log(`timeline (${CUT} cut): ${(tl.durationMs / 60000).toFixed(1)} min ·
 //    encode spec: H.264 12 Mbps-class, yuv420p, faststart; the final
 //    two-pass polish is scripts/encode-upload.sh).
 const ff = spawn('ffmpeg', [
-  '-y', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-s', '1920x1080', '-r', String(FPS), '-i', '-',
+  // X3/U6 (Visual Audit report — THE CHANNEL SWAP): node-canvas
+  // toBuffer('raw') emits BGRA, not RGB24 — piping it as rgb24 shipped
+  // every Kaggle-rendered film with swapped red/blue channels (the warm
+  // champagne paper skewed cold, the gold skewed green). bgra is correct.
+  '-y', '-f', 'rawvideo', '-pix_fmt', 'bgra', '-s', '1920x1080', '-r', String(FPS), '-i', '-',
   '-c:v', 'libx264', '-preset', 'medium', '-crf', '18', '-maxrate', '14M', '-bufsize', '14M',
   '-pix_fmt', 'yuv420p', '-profile:v', 'high', '-movflags', '+faststart', OUT,
 ], { stdio: ['pipe', 'inherit', 'inherit'] });
@@ -97,10 +101,19 @@ const OPTS = {
   watermark: true, progressBar: true,
 };
 const totalFrames = SECONDS > 0 ? Math.min(tl.totalFrames, SECONDS * FPS) : tl.totalFrames;
+// X4/U6 (Visual Audit report — THE OOM KILL): the old loop wrote one 8.3MB
+// buffer per frame and never checked the pipe — x264 drains the 64KB pipe
+// far slower than the engine draws, node queued hundreds of buffers, and
+// the OOM killer shot the process ~300 frames into a 1080p render
+// (exit 137, reproduced in the audit). The loop now awaits 'drain' before
+// the next frame: same throughput on fast scenes, bounded memory always.
+const drain = () => new Promise((res) => (ff.stdin.writableLength > 0 ? ff.stdin.once('drain', res) : res()));
 const t0 = Date.now();
 for (let f = 0; f < totalFrames; f++) {
   drawFrame(ctx, tl, (f / FPS) * 1000, OPTS);
+  if (!ff.stdin.writable) break;
   ff.stdin.write(canvas.toBuffer('raw'));
+  await drain();
   if (f % 3000 === 0) {
     const fps = f / Math.max(1, (Date.now() - t0) / 1000);
     console.log(`frame ${f}/${totalFrames} · ${fps.toFixed(1)} fps · eta ${((totalFrames - f) / Math.max(fps, 0.1) / 60).toFixed(0)} min`);

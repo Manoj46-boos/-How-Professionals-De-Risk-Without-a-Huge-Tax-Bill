@@ -250,7 +250,11 @@ export function drawCaptions(
   const rowH = fontSize + 22;
   const totalH = rows.length * rowH + 24;
   // PHASE 3 (§3.4 Table 5): the pill drops to the 0.90H baseline (was H-128).
-  const baseY = style.baseY ?? Math.round(H * 0.90); // the 0.90H baseline
+  // X6 iteration (Visual Audit report): the final seating is 0.875H — pill
+  // bottom 949 leaves 16px above the source line (0.92H) and 59px above the
+  // watermark lockup; pill top 865 clears the killCard hazard chips (848),
+  // the srcCite cards (855) and the vs-math card (852).
+  const baseY = style.baseY ?? Math.round(H * 0.875); // the 0.875H baseline
   // PANEL-10: first row carries the leading mark, last row the trailing one
   // (a single row can carry both).
   const widest = Math.max(
@@ -735,7 +739,9 @@ export function drawWatermark(
   const tw2 = ctx.measureText(wn2).width;
   const blockW = 30 + tw2 + 26; // ingot column + text + right pad
   const x0 = W - 44 - blockW;
-  ctx.translate(x0, H - 62);
+  // X6 iteration: the lockup seats at H-52 — 15px below the source tag's
+  // descenders (the 0.92H source line) and still above the progress bar.
+  ctx.translate(x0, H - 52);
   ctx.fillStyle = PALETTE.gold;
   ctx.beginPath();
   ctx.moveTo(-17, -10);

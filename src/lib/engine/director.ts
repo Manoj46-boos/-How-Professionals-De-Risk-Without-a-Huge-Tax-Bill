@@ -1207,8 +1207,15 @@ export function drawFrame(
     isHostScene || beat.beat.scene.type === 'splitNumbers' || beat.beat.scene.type === 'endScreen';
   drawCaptions(ctx, W, H, t, tl.captionLines, {
     mode: opts.captions,
-    maxRows: isOneRowScene ? 1 : 2,
-    maxWords: isOneRowScene ? 6 : 8,
+    // X6 (Visual Audit report — THE PLATED CITATION): the 2-row pill's top
+    // edge reached y≈796 while the [SRC] source line prints at y≈999 — every
+    // 2-row caption plated the film's trust signature (and the kill-card
+    // hazard footer at y 806-858, defect X10). The v9 one-row cap (the
+    // repo's own P0-2 fix for host scenes) now applies to EVERY 16:9 scene:
+    // the pill lives in y 870-972, the source line and every footer chip
+    // stay clear, and the 6-word window keeps the karaoke legibility.
+    maxRows: 1,
+    maxWords: 6,
     // PHASE-0 (§7-D2): the 16:9 path opts into the caption-vs-headline
     // dedup — while a scene's serif headline is on screen, the karaoke
     // pill stands down for windows that repeat its words.

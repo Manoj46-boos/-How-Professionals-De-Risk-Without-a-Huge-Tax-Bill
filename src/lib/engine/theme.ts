@@ -436,6 +436,18 @@ export function fitText(
   return s;
 }
 
+/**
+ * U1 (Visual Audit report — THE SAFE-AREA LAYOUT CONTRACT): the camera
+ * envelope can move any pixel ±122px horizontally (whip 70px + drift 52px)
+ * at up to ~1.06x scale (scenePush 0.10 + cutPunch 0.05). Everything a
+ * viewer must read lives inside this rect; the audit's right-edge defects
+ * (X2 tile grid 1852, X8 poolFund ledger 1850, X12 counter, X13 taxStack
+ * ledger 1840, X14 drawdown ledger 1840) all re-anchored to `right` 1750,
+ * and fitText() is the shrink-to-fit tool that replaces mid-word
+ * truncation everywhere a measured string meets a fixed column.
+ */
+export const SAFE = { left: 150, top: 96, right: 1750, captionTop: 864, srcY: 999 };
+
 /** Draws a small pill chip; returns total width. */
 export function chip(
   ctx: CanvasRenderingContext2D,
@@ -1056,24 +1068,12 @@ export function drawRoomRail(
       ctx.stroke();
       // the rail starts past the channel lockup (x >= 0.17W — the
       // lockup owns 0.02-0.14W; the rail never plates it)
-      const tags: [number, string, string][] = [
-        [0.17, '+18%', PALETTE.up], [0.36, '+20%', PALETTE.up],
-        [0.56, '-7%', PALETTE.down], [0.76, '+11%', PALETTE.up],
-      ];
-      tags.forEach(([fx, label, col]) => {
-        const tx = W * fx;
-        ctx.fillStyle = rgba(col, 0.42);
-        roundRect(ctx, tx, fy - 10, 86, 34, 8);
-        ctx.fill();
-        ctx.strokeStyle = rgba(PALETTE.ink, 0.34);
-        ctx.lineWidth = 2.5;
-        roundRect(ctx, tx, fy - 10, 86, 34, 8);
-        ctx.stroke();
-        ctx.fillStyle = rgba(PALETTE.ink, 0.62);
-        ctx.font = '700 20px Inter, sans-serif';
-        ctx.textAlign = 'center';
-        ctx.fillText(label, tx + 43, fy + 14);
-      });
+      // X5/U7 (Visual Audit report — THE UNPARSEABLE FURNITURE): the four
+      // fixed price tags (+18% / +20% / -7% / +11%) rode every market-room
+      // frame for the whole film, unrelated to the scene behind them and
+      // unexplained by any narration — decoration the viewer cannot parse
+      // at the 320px feed. The tape line + LIVE dot stay (the room's own
+      // architecture); the dead numbers go.
       // the LIVE dot — the tape is alive
       ctx.fillStyle = rgba(PALETTE.down, 0.55);
       ctx.beginPath();

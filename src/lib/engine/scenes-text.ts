@@ -68,6 +68,12 @@ export function bigTextScene(g: SceneCtx): void {
   // 100-JUDGE DOSSIER (P3 — hero register): the statement slam shakes at
   // HERO.shakePx — 2.3x the ambient 6px reveal tick. Quiet scenes boil at
   // 0.8px; the slam flinches at 14px. Contrast, by measurement.
+  // U4 (Visual Audit report — THE STATEMENT GRAMMAR): the anticipation now
+  // rides the block's own entrance — the statement appears 46px RAISED
+  // (the wind-up) and drops into its baseline as the reveal completes,
+  // landing exactly on the 340ms smear/impact frame. Raised wind-up →
+  // drop → impact = the classical anticipation-action-follow-through
+  // chain, visible on the type itself instead of before it.
   {
     const shake = microShake(t, 340, HERO.shakePx);
     if (shake.dx !== 0 || shake.dy !== 0) ctx.translate(shake.dx, shake.dy);
@@ -171,7 +177,11 @@ export function bigTextScene(g: SceneCtx): void {
       // 0.30H (cap top ~0.21H); line 2 to 0.49H; underline 0.62H; host
       // 0.672H. Top gap ~0.21H < 20% bar. A statement beat starts high and
       // heavy — the top-heavy stack is also the correct editorial read.
-      ctx.translate(W / 2, H * 0.30 + i * 190);
+      // U4 (Visual Audit report — THE STATEMENT GRAMMAR): the wind-up drop —
+      // the block hangs 46px RAISED at the reveal's start and settles onto
+      // its baseline as ap completes, landing on the 340ms impact frame.
+      const drop = (1 - easeOutCubic(ap)) * -46;
+      ctx.translate(W / 2, H * 0.30 + i * 190 + drop);
       ctx.scale(scale, scale);
       if (i === 0) {
         setFont(ctx, size, 700, FONT_DISPLAY);
@@ -1127,8 +1137,11 @@ export function commentPromptScene(g: SceneCtx): void {
     // S9: the bubble rows sit BELOW the sub-line's band (sub at 0.42H):
     // rows anchor at 0.56/0.70H so no bubble ever crosses the question.
     const halfBW = tw / 2 + 26 + AV;
-    const x = Math.max(halfBW + 34, Math.min(W * (0.14 + (i % 3) * 0.3) + Math.sin(t / 1300 + i * 2.1) * 14, W - halfBW - 34));
-    const y = H * (0.56 + (i % 2) * 0.14) + Math.cos(t / 1100 + i) * 10;
+    // X19 iteration: one slot per bubble (2 columns × 2 rows) — bubbles can
+    // never overlap each other, and the right column (0.46W) stays clear of
+    // the narrator's zone (W*0.83).
+    const x = Math.max(halfBW + 34, Math.min(W * (0.16 + (i % 2) * 0.30) + Math.sin(t / 1300 + i * 2.1) * 14, W - halfBW - 34));
+    const y = H * (0.56 + Math.floor(i / 2) * 0.14) + Math.cos(t / 1100 + i) * 10;
     const toneCol = i % 2 ? PALETTE.up : PALETTE.gold;
     ctx.save();
     ctx.globalAlpha = bp * 0.95;
