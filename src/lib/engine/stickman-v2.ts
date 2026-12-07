@@ -1371,15 +1371,21 @@ function scarfTail(
   // a rigid flick within ~400ms); 0.0020 doubles the settle time so the
   // lag-and-overshoot reads at editorial rigs — the follow-through half
   // of the walk-stop strip now shows the crest trailing ≥ 2 frames.
-  const [fp, tp] = followChain(t, seed, anchor, { x: -14 / rl, y: 5 / rl }, 18, 15, -0.0002, 0.0020, 0.86);
+  // U2c (visual audit B3 — THE SCARF IS A STRAP): the 18/15-unit tail at
+  // side rigs read as a dark diagonal band from shoulder across the chest
+  // — a messenger strap, not cloth. A scarf's tail is a SHORT flick: the
+  // chain shortens (12/10), the ribbon thins (root 5.2), and callers pass
+  // a 4.5/scale tip floor so the flick stays gold instead of dissolving
+  // into a dark wedge beside the head.
+  const [fp, tp] = followChain(t, seed, anchor, { x: -14 / rl, y: 5 / rl }, 12, 10, -0.0002, 0.0020, 0.86);
   const fxp = fp.x, fyp = fp.y;       // the fold — chain node 1
   const ex = tp.x, ey = tp.y;         // the tip — chain node 2
   // ONE continuous tapered ribbon — root segment then fold segment,
   // round caps at the fold so the crease reads as cloth bending.
-  taper(ctx, x0, y0, fxp, fyp, 6.8, 4.8, colUnder);
-  taper(ctx, fxp, fyp, ex, ey, 4.8, tipUnits + 0.4, colUnder);
-  taper(ctx, x0, y0, fxp, fyp, 5.8, 4.2, colTop);
-  taper(ctx, fxp, fyp, ex, ey, 4.2, tipUnits, colTop);
+  taper(ctx, x0, y0, fxp, fyp, 5.6, 4.2, colUnder);
+  taper(ctx, fxp, fyp, ex, ey, 4.2, tipUnits + 0.4, colUnder);
+  taper(ctx, x0, y0, fxp, fyp, 5.2, 3.8, colTop);
+  taper(ctx, fxp, fyp, ex, ey, 3.8, tipUnits, colTop);
   // the fold crease — the one seam a real scarf HAS (the two-tone hint
   // at the bend, in the under colour)
   ctx.strokeStyle = rgba(colUnder, 0.85);
@@ -1596,8 +1602,13 @@ export function drawStickmanV2(
      *  100-JUDGE PANEL / Phase 1 item 4 — CAST BY SILHOUETTE (report §6
      *  Phase 1): 'worker' draws the flat-cap variant — "the worker gets
      *  a cap". Accessory + color per role, never scale: the ownerWorker
-     *  panels read as CAST, not copies. */
-    variant?: 'prof' | 'worker';
+     *  panels read as CAST, not copies.
+     *  U4 (visual audit — CAST THE MONEY MOMENTS): 'suit' is the
+     *  billionaire/protagonist variant — dark deep-green suit mass, a tie
+     *  glyph, NO scarf (the host's scarf stays exclusive to the narrator).
+     *  The film's named protagonists (Ballmer/Gates/Cuban/Peizer) stage ON
+     *  their own data as suits: cast, not copies. */
+    variant?: 'prof' | 'worker' | 'suit';
     /** BLUEPRINT Phase 2 (report §11): the reaction-beat jaw multiplier —
      *  the shock/wry/warm poses drive a 2x jaw opening on the twist so the
      *  gasp reads at 320px. Drive from the reaction envelope at the call
@@ -2169,6 +2180,8 @@ export function drawStickmanV2(
   // with an ivory brim-edge line so the cap reads as a DIFFERENT
   // silhouette at 320px — the ownerWorker pair becomes cast, not copies.
   const worker = r.variant === 'worker';
+  // U4: the suit flag — no scarf, no vest panel, dark suit mass + tie glyph
+  const suit = r.variant === 'suit';
   if (drawFar) {
     ctx.save();
     ctx.globalAlpha = alpha;
@@ -2291,7 +2304,7 @@ export function drawStickmanV2(
   // shoulder and draws BEFORE the torso — the body occludes the root, the
   // cloth reads as worn AROUND the neck, and the gold bib read dies. The
   // wave is damped 0.5x: a short tail flicks, it does not whip.
-  if (r.scarf !== false && !prof) {
+  if (r.scarf !== false && !prof && !suit) {
     const talkEnv0 = r.talk ?? 0;
     // PHASE-5 (report §11 Phase 5 — LET THE BODY ACT): the standing wave
     // 6 -> 14px — at 6px the tail's flick was 1.8px at the 320px gate and
@@ -2338,7 +2351,7 @@ export function drawStickmanV2(
     // (killCard's red stakes keyline).
     if (scale >= 1.4) {
       scarfTail(ctx, neckX - 3, neckY + 12, wave0 * 0.5, r.scarfTone ?? PALETTE.gold, '#A8851B',
-        t, seed, r.walkPhase !== undefined ? 3.2 : 1, 1 + talkEnv0 * 1.4, Math.max(2.6, 3 / scale));
+        t, seed, r.walkPhase !== undefined ? 3.2 : 1, 1 + talkEnv0 * 1.4, Math.max(4.5, 4.5 / scale));
     }
     // (knot-only below 1.2, per the audit)
   }
@@ -2397,7 +2410,10 @@ export function drawStickmanV2(
     // collar to hip hem (the capsule fill), no center-chest V, no trapezoid
     // band: the "gladiator read" dies. The tee (dark) survives as the neck
     // opening and the sleeves; the ink outline frames the panel.
-    const torsoMass = prof ? OUTFIT.vest : worker ? '#6B6157' : OUTFIT.tee;
+    // U4: the suit wears the film's deep green-charcoal as its mass — the
+    // protagonist reads as a DIFFERENT person from the gold-vest narrator
+    // while staying inside the palette's one-light value world.
+    const torsoMass = prof ? OUTFIT.vest : worker ? '#6B6157' : suit ? BODY_MASS : OUTFIT.tee;
     ctx.fillStyle = torsoMass;
     ctx.beginPath();
     ctx.moveTo(rX(0, wH), rY(0, wH));
@@ -2426,8 +2442,9 @@ export function drawStickmanV2(
     // the hem (rail 0.045, the 2px ink edge at the hip), inset ~12% so the
     // tee's ink outline still frames it. Filled + 2px ink outline. FP0 CAST:
     // the worker does NOT wear the brand vest — the gray-ink torso is his
-    // silhouette (the gold vest is the host's alone).
-    if (!prof && !worker) {
+    // silhouette (the gold vest is the host's alone). U4: neither does the
+    // suit — the protagonist's mass IS the suit.
+    if (!prof && !worker && !suit) {
       ctx.fillStyle = OUTFIT.vest;
       ctx.beginPath();
       ctx.moveTo(rX(0.045, wH * 0.9), rY(0.045, wH * 0.9));
@@ -2520,6 +2537,23 @@ export function drawStickmanV2(
       ctx.moveTo(lX(0.045, wH * 0.86), lY(0.045, wH * 0.86));
       ctx.lineTo(rX(0.045, wH * 0.86), rY(0.045, wH * 0.86));
       ctx.stroke();
+    }
+    // U4 — THE SUIT TIE: the protagonist variant's one accessory, drawn
+    // from the collar down the chest center (a narrow kite with a knot
+    // dot). A tie + dark mass = "a different person in the room" at any
+    // scale, the same accessory-per-role rule the worker's cap follows.
+    if (suit) {
+      ctx.fillStyle = ink;
+      ctx.beginPath();
+      ctx.moveTo(neckX - 3.2, neckY + 6);
+      ctx.lineTo(neckX + 3.2, neckY + 6);
+      ctx.lineTo(neckX + 2.2, neckY + 13);
+      ctx.lineTo(neckX + 4.4, neckY + 36);
+      ctx.lineTo(neckX, neckY + 42);
+      ctx.lineTo(neckX - 4.4, neckY + 36);
+      ctx.lineTo(neckX - 2.2, neckY + 13);
+      ctx.closePath();
+      ctx.fill();
     }
   }
   // (AUDIT-ROUND-3, Fix 1: the torso rim light is RETIRED — the close-up
@@ -2851,7 +2885,13 @@ export function drawStickmanV2(
   // passes armSmear from the two-tier accent envelope (accentPulse —
   // content-word strikes only). Total ink is a fraction of the retired
   // ghost mass; the velocity read is stronger.
-  if ((r.armSmear ?? 0) > 0.12) {
+  // U2a (visual audit B1 — THE CLUB ARM): at hero rigs the 21/16/12-unit
+  // limb is ~55px wide and the three speed-lines fused with it into one
+  // black diagonal mass from skull to mitten — "a baseball bat growing out
+  // of the head" on every raised-arm beat. The keyed pose + line boil
+  // already carry velocity; at hero scale the trail retires entirely, and
+  // below the hero band it draws at hairline weight behind the limb.
+  if ((r.armSmear ?? 0) > 0.12 && scale < 1.8) {
     const asm = clamp01(r.armSmear ?? 0);
     const aU5 = (pose.rAU - 24 * asm) * D2R;
     const aL5 = (pose.rAL - 26 * asm) * D2R;
@@ -2868,11 +2908,11 @@ export function drawStickmanV2(
     const nl2 = Math.hypot(nx2, ny2) || 1;
     for (const k of [-1, 0, 1]) {
       const off = k * 10;
-      ctx.globalAlpha = alpha * (k === 0 ? 0.30 : 0.18) * asm;
+      ctx.globalAlpha = alpha * (k === 0 ? 0.16 : 0.10) * asm;
       taper(ctx,
         hpX + nx2 / nl2 * off, hpY + ny2 / nl2 * off,
         hex + (hex - hpX) * 0.12 + nx2 / nl2 * off, hey + (hey - hpY) * 0.12 + ny2 / nl2 * off,
-        INK.armNear[1] * 0.5, INK.armNear[2] * 0.25, nearArmCol);
+        INK.armNear[1] * 0.28, INK.armNear[2] * 0.14, nearArmCol);
     }
     ctx.restore();
   }
@@ -3189,7 +3229,11 @@ export function drawStickmanV2(
   // and MASS: the prof keeps his bold round glasses, the worker his flat
   // cap; both keep their ink torsos and props. Same face grammar,
   // different people.
-  const hostIvory = !r.variant || r.variant === 'prof' || r.variant === 'worker';
+  // U4: the suit joins the ONE CAST LANGUAGE — ivory egg + ink contour,
+  // silhouette-differentiated by gear and mass (the dark suit + tie), not
+  // by a second art style. (A 'suit' variant falling through to the becker
+  // head shipped a featureless black egg — Fix 4's own conviction.)
+  const hostIvory = !r.variant || r.variant === 'prof' || r.variant === 'worker' || r.variant === 'suit';
   const headStyle = r.headStyle ?? (hostIvory ? 'ivory' : 'becker');
   const becker = headStyle === 'becker';
   const ivory = headStyle === 'ivory';

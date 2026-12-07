@@ -53,6 +53,12 @@ export interface LineChartOpts {
   p: number;
   t: number;
   yFormat?: 'ndx' | 'eci' | 'index' | 'idx100' | 'pct';
+  /** U7 (visual audit B8/B9 — FIXED-SCALE BUILDS): explicit y bounds. When
+   *  present, autoscale is skipped entirely — progressive draw-ons no longer
+   *  reflow the axis as the partial series grows (crossChart build) and
+   *  single-value scenes (the payoff floor) keep their full conceptual
+   *  range instead of collapsing to 84/85/86. */
+  fixedY?: [number, number];
   band?: { from: number; to: number; label: string };
   peakBand?: { from: number; to: number; label: string };
   showYAxis?: boolean;
@@ -137,6 +143,8 @@ export function lineChartYBounds(opts: LineChartOpts): [number, number] {
 }
 
 function yBounds(opts: LineChartOpts): [number, number] {
+  // U7: the caller owns the scale when it says so
+  if (opts.fixedY) return opts.fixedY;
   let min = Infinity;
   let max = -Infinity;
   for (const s of opts.series) {
@@ -149,6 +157,9 @@ function yBounds(opts: LineChartOpts): [number, number] {
     min = Math.min(min, opts.band.from);
     max = Math.max(max, opts.band.to);
   }
+  // A4 (audit): every series may still be empty at draw-on start — never
+  // return a degenerate infinite range for the grid to divide.
+  if (!Number.isFinite(min) || !Number.isFinite(max)) return [0, 1];
   const pad = (max - min) * 0.18 || 1;
   return [min - pad, max + pad];
 }
@@ -168,9 +179,22 @@ function niceStep(raw: number): number {
 
 export function lineChart(ctx: CanvasRenderingContext2D, opts: LineChartOpts): void {
   const {
-    x, y, w, h, series, p, t, yFormat = 'index',
+    x, y, w, h, p, t, yFormat = 'index',
     gridLines = 4, lineWidth = 6.5, showYAxis = true,
   } = opts;
+  // A4 (visual audit — THE FRAME-0 CRASH): a series with fewer than 2 points
+  // has no segment to draw; partialPoints() returns [] at draw-on start and
+  // toPx/atX/peakBand read [0] unguarded. Every consumer below sees only
+  // drawable series; keptIdx keeps annotation series indexes aligned.
+  const keptIdx: number[] = [];
+  const series = (opts.series ?? []).filter((s, i) => {
+    const ok = Array.isArray(s.points) && s.points.length >= 2;
+    if (ok) keptIdx.push(i);
+    return ok;
+  });
+  const annotations = (opts.annotations ?? [])
+    .map((a) => ({ ...a, series: a.series !== undefined ? keptIdx.indexOf(a.series) : undefined }))
+    .filter((a) => a.series === undefined || a.series >= 0);
   const [yMin, yMax] = yBounds(opts);
   // v10.1 (panel 11 re-review): the plot frame is CONTENT — a side host's
   // full-body envelope must never plate the data area (the chartJourney
@@ -180,7 +204,9 @@ export function lineChart(ctx: CanvasRenderingContext2D, opts: LineChartOpts): v
   // x-axis time labels (PANEL-9 R2) — drawn FIRST so gridlines/area/lines
   // all sit above them; bottom-anchored under the plot area.
   if (opts.xLabels && opts.xLabels.length) {
-    const lastX = series[0].points[series[0].points.length - 1][0] || 1;
+    // A4: never read [length-1] off an empty (or filtered-away) first series
+    const p0 = series[0]?.points as [number, number][] | undefined;
+    const lastX = (p0 && p0.length ? p0[p0.length - 1][0] : 1) || 1;
     // Fix 5.7: the feed-scale axis — one size/weight/tone for both axes
     const axScale = opts.axisScale ?? 1;
     const axSize = Math.round(TYPE_FLOOR * axScale);
@@ -335,7 +361,8 @@ export function lineChart(ctx: CanvasRenderingContext2D, opts: LineChartOpts): v
 
   // peak band
   if (opts.peakBand) {
-    const all = series[0].points;
+    const all = series[0]?.points as [number, number][] | undefined;
+    if (all && all.length >= 2) {
     const xFrac0 = opts.peakBand.from / all[all.length - 1][0];
     const xFrac1 = opts.peakBand.to / all[all.length - 1][0];
     const bx = x + xFrac0 * w;
@@ -358,6 +385,7 @@ export function lineChart(ctx: CanvasRenderingContext2D, opts: LineChartOpts): v
     ctx.fillStyle = PALETTE.goldDeep;
     ctx.fillText(opts.peakBand.label, 0, 0);
     ctx.restore();
+    }
   }
 
   const rawReveal = clamp01((opts.revealFrac ?? 1) * p);
@@ -371,8 +399,10 @@ export function lineChart(ctx: CanvasRenderingContext2D, opts: LineChartOpts): v
   // measured mean saturation 0.04-0.13 per frame ("washed after
   // transcode"); the areas are the largest single data-ink mass in the
   // film, so they carry the register rise.
-  const tone0 = TONE(s0.tone).vivid ?? TONE(s0.tone).main;
-  if (series.length === 1) {
+  // A4: every series may be empty at draw-on start (the frame-0 crash
+  // class) — the tone lookup moves inside the guarded block.
+  if (series.length === 1 && s0) {
+    const tone0 = TONE(s0.tone).vivid ?? TONE(s0.tone).main;
     ctx.save();
     ctx.beginPath();
     ctx.rect(x, y, w * reveal, h);
@@ -550,7 +580,7 @@ export function lineChart(ctx: CanvasRenderingContext2D, opts: LineChartOpts): v
   });
 
   // annotations
-  if (opts.annotations) {
+  if (annotations.length) {
     // ── PHASE 3 item 3.1 (100-judge audit — ANNOTATION DISCIPLINE) ─────────
     // Three rules, one system:
     //   a) THE PEN-CLOCKED PILL — a pill appears when the pen PASSES ITS OWN
@@ -574,9 +604,9 @@ export function lineChart(ctx: CanvasRenderingContext2D, opts: LineChartOpts): v
     //      to clear their own point (§7-D5) and the presenter lane
     //      (crownTopY); the stroke itself is now the third protected ink.
     let prevLy = -Infinity;
-    const anns = opts.annotations; // narrowed once — TS loses the guard in closures
-    opts.annotations.forEach((a, i) => {
-      const s = opts.series[a.series ?? 0];
+    const anns = annotations; // narrowed once — TS loses the guard in closures
+    annotations.forEach((a, i) => {
+      const s = series[a.series ?? 0];
       const [ax, av] = atX(s.points, a.at);
       const xf = ax / s.points[s.points.length - 1][0];
       // (a) the pen clock — the pill pops just after the pen clears its
@@ -589,10 +619,11 @@ export function lineChart(ctx: CanvasRenderingContext2D, opts: LineChartOpts): v
       // instant at most one of the pair is above 0.6, so at most TWO plates
       // ever read as present. The data dot persists after the fade.
       let exit = 0;
-      const later = anns![i + 2];
+      const later = anns[i + 2];
       if (later) {
-        const [lxP2] = atX(opts.series[later.series ?? 0].points, later.at);
-        const xf2 = lxP2 / opts.series[later.series ?? 0].points[opts.series[later.series ?? 0].points.length - 1][0];
+        const laterS = series[later.series ?? 0];
+        const [lxP2] = atX(laterS.points, later.at);
+        const xf2 = lxP2 / laterS.points[laterS.points.length - 1][0];
         exit = clamp01((reveal - xf2 + 0.04) / 0.1);
       }
       const alpha = app * (1 - exit);
@@ -1644,7 +1675,11 @@ export function sourceTag(
   W: number,
   source: string | undefined,
   y: number,
-  alpha = 1
+  alpha = 1,
+  // U6 (visual audit B5 — after the pill fix): the bottom-right corner also
+  // holds the channel watermark lockup (x ≈ W-300..W-44). A right inset
+  // keeps the tag clear of it; 320 clears the lockup's widest block.
+  rightInset = 110
 ): void {
   if (!source) return;
   ctx.save();
@@ -1663,13 +1698,13 @@ export function sourceTag(
   ctx.textAlign = 'right';
   const txt = `Source: ${source}`;
   const tw = ctx.measureText(txt).width;
-  ctx.fillText(txt, W - 110, y);
-  registerFixed(`sourceTag:${source.slice(0, 14)}`, W - 130 - tw, y - 26, tw + 40, 38);
+  ctx.fillText(txt, W - rightInset, y);
+  registerFixed(`sourceTag:${source.slice(0, 14)}`, W - rightInset - 20 - tw, y - 26, tw + 40, 38);
   // v10 (PANEL-11): the tag is READING TEXT — a scene caption landing on it
   // (gasPump, verified defect) is a text-text collision the fixed-furniture
   // check cannot see unless the caption is also registered. Register it in
   // the text set too, so any registerText'd caption is checked against it.
-  registerText(`sourceTag:${source.slice(0, 14)}`, W - 130 - tw, y - 26, tw + 40, 38, true);
+  registerText(`sourceTag:${source.slice(0, 14)}`, W - rightInset - 20 - tw, y - 26, tw + 40, 38, true);
   ctx.restore();
 }
 

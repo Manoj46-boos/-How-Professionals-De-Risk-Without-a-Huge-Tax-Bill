@@ -1646,6 +1646,9 @@ export const SCRIPT: ChapterSpec[] = [
             { label: 'Charitable remainder trust', value: 2.15, tone: 'gold', tag: '$2.15M — wins by a wide margin' },
           ],
           yMax: 2.6,
+          // U9 (visual audit — THE SEAM DELTA): the second valur beat's
+          // mid-hold event — the planning premium pops at the hold's seam.
+          delta: { value: '+57%', label: 'the planning premium over no plan', tone: 'up' },
           src: 'Valur, updated Nov 2026 — illustrative',
         }),
       },

@@ -251,6 +251,22 @@ export const M = {
  */
 export const CAPTION_ZONE_TOP = 800;
 
+/**
+ * U6 (visual audit B5/B10 — ENFORCE THE CAPTION BAND WITH A CLAMP): every
+ * "chip plated by the caption pill" defect was a coordinate that ignored
+ * CAPTION_ZONE_TOP. Scene chips/text that must stay readable call this
+ * before drawing: a y whose box crosses the pill band lifts ABOVE the pill
+ * (content keeps its own band; the pill never plates it), and anything in
+ * the progress-bar strip is lifted too. Pure geometry — no review pass.
+ */
+export function safeY(y: number, H: number, h = 56): number {
+  const capTop = CAPTION_ZONE_TOP;
+  const pillBottom = 990;
+  const progTop = H - 16;
+  if (y + h > capTop && y < pillBottom) return capTop - h - 12;
+  return Math.min(y, progTop - h);
+}
+
 /** rgba() helper: pass a #rrggbb color and alpha. */
 export function rgba(hex: string, a: number): string {
   const h = hex.replace('#', '');
@@ -867,42 +883,12 @@ export function scenePlate(
     const inkW = rgba(PALETTE.ink, 0.16);
     ctx.lineCap = 'round';
     if (tone === 'up' || tone === 'down') {
-      // THE WINDOW (the light prop) — top-right, a 2×2 mullioned pane with
-      // a warm interior wash: the room's light source, matching the rim
-      // light's upper-right incidence.
-      const wx = W * 0.775, wy = H * 0.10, ww = W * 0.085, wh = H * 0.20;
-      ctx.save();
-      // PHASE 4 (audit §7): the whisper register (0.07-0.10 alpha) was
-      // INVISIBLE at feed scale — "designed texture that cannot clear the
-      // transcode is decoration, by the pipeline's own two-tier mask
-      // logic." The window rises to functional alpha with real mass:
-      // warm pane fill, a 3.5px frame, a sill — architecture, not hairlines.
-      // G2 (review report G2 [P1] — GHOST PANELS BECOME NOISE): the window
-      // sat BETWEEN registers — too present to ignore, too soft to read —
-      // at the 320px twin it resolved as "an undefined smudge the eye
-      // tries to resolve". It now COMMITS to readable architecture: a
-      // solid pane (no fade-to-nothing gradient), a 4.5px frame, mullions
-      // and sill one step deeper — at the twin it reads as a window.
-      ctx.fillStyle = rgba(PALETTE.gold, 0.5);
-      roundRect(ctx, wx, wy, ww, wh, 10);
-      ctx.fill();
-      ctx.strokeStyle = rgba(PALETTE.ink, 0.42);
-      ctx.lineWidth = 4.5;
-      roundRect(ctx, wx, wy, ww, wh, 10);
-      ctx.stroke();
-      ctx.strokeStyle = rgba(PALETTE.ink, 0.32);
-      ctx.lineWidth = 4;
-      ctx.beginPath();
-      ctx.moveTo(wx + ww / 2, wy);
-      ctx.lineTo(wx + ww / 2, wy + wh);
-      ctx.moveTo(wx, wy + wh / 2);
-      ctx.lineTo(wx + ww, wy + wh / 2);
-      ctx.stroke();
-      // the sill — a filled ledge under the window (owned architecture)
-      ctx.fillStyle = rgba(PALETTE.ink, 0.34);
-      roundRect(ctx, wx - 10, wy + wh, ww + 20, 11, 4);
-      ctx.fill();
-      ctx.restore();
+      // U8 (visual audit B7 — THE WINDOW READS AS AN ARTIFACT): at data
+      // scale the committed pane resolved as "an unexplained floating
+      // wireframe rectangle" (dotGrid evidence). The room's light is
+      // already carried by the rim-light system and the desk edge below;
+      // the window prop retires per the report's own G2 doctrine —
+      // a watermark either declares or disappears, and the middle is noise.
       // THE DESK EDGE — one ink hairline + leg tick, bottom-right: the desk
       // the presenter works at, at the frame's margin, under every card.
       const dy2 = H * 0.905;

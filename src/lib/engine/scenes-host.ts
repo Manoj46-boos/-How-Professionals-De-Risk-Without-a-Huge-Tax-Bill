@@ -5,7 +5,7 @@
 
 import { clamp01, easeInOutSine, easeOutCubic, easeOutQuad, hashStr, lerp, seamArrival, landPulse } from './easing';
 import { PALETTE, TONE, card, chip, chipWidth, rgba, roundRect, setFont, glowBlob, paintBg, scenePlate, chapterFamily, FONT_DISPLAY, CAPTION_ZONE_TOP, TYPE_FLOOR } from './theme';
-import { bokehField, drawK3D, drawK, softBloom, kMotifs, lightRays, slideUp, subjectHalo, microShake, impactRing, depthShift } from './effects';
+import { bokehField, drawK3D, drawK, drawIngot, softBloom, kMotifs, lightRays, slideUp, subjectHalo, microShake, impactRing, depthShift } from './effects';
 import { Stickman, POSES, blendPose, walkIn, nodPulse, accentPulse, launchPulse, walkSmear, take, heroTake } from './stickman';
 import { camState } from './effects';
 import { drawStickmanV2, talkAt } from './stickman-v2';
@@ -16,6 +16,8 @@ import { CARD_TEXT_PAD_BOTTOM } from './collision';
 import { DT_ROWS } from './scenes-finance';
 import { reactionAt, reactionStart } from './scene-context';
 import { registerRect, registerText, declareHostContact } from './collision';
+// U3 (visual audit B2): the scripted-performance sequencer for the pivot beats
+import { performancePose } from './performances';
 // PHASE 1 (100-Judge audit Table 6): the HOST_SCALE rule + the figure
 // registry — companion rig derives from the tier law, the harness asserts it.
 import { registerFigure, hostScaleRig } from './scale-law';
@@ -871,6 +873,11 @@ export function hostSceneV2(g: SceneCtx): void {
       });
     }
   }
+  // U3 (visual audit B2 — THE MANNEQUIN BEAT): the scripted performance
+  // replaces the hash-slot gesture on the film's pivot beats — approach →
+  // contact → resolve on the sentence clock the ctx already carries.
+  // Fall-through: a sceneKey with no script keeps the hash cycle untouched.
+  pose = performancePose({ sceneKey: g.s.sceneKey as string, sentenceT: g.sentenceT, sentenceId: g.sentenceId }, pose);
   // v3 (panel P0-4): nods + articulate mouth on the editorial host too
   // 100-JUDGE PANEL / PHASE 2 item 2 — THE HEADLINE COLUMN, hoisted: the
   // type column's left edge is needed by the host draw below (the
@@ -1292,8 +1299,8 @@ export function hostSceneV2(g: SceneCtx): void {
         ctx.stroke();
       }
     }
-    // the cap — the K mark on the tallest bar
-    drawK(ctx, lx0 + (barsN - 1) * (barW + 14) + barW / 2, baseY - (26 + (barsN - 1) * 15) - 26, 15, 2.5, PALETTE.up);
+    // the cap — U8 (visual audit B6 — ONE MARK): the INGOT on the tallest bar
+    drawIngot(ctx, lx0 + (barsN - 1) * (barW + 14) + barW / 2, baseY - (26 + (barsN - 1) * 15) - 26, 15, PALETTE.up);
     // the label — right-aligned inside the card; on a reprise beat it
     // prints the exit counter state (the progress tick's caption)
     setFont(ctx, TYPE_FLOOR, 700);

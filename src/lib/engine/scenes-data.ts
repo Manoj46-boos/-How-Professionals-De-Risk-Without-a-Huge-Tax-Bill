@@ -16,6 +16,8 @@ import { Stickman, POSES, blendPose, accentPulse, accentSlotClock, numberTakeSta
 import { drawStickmanV2, talkAt } from './stickman-v2';
 import { walkStrike, walkPush } from './scenes-host';
 import { registerRect, registerText, declareHostContact } from './collision';
+// U3 (visual audit B2): the scripted-performance sequencer for the pivot beats
+import { performancePose } from './performances';
 // PHASE 1 (100-Judge audit Table 6): the prop ledger + the scale law are
 // resolved at draw time; the harness asserts both registries per frame.
 import { resolveProp } from './scene-props';
@@ -247,6 +249,11 @@ export function hostSmall(
     w = -0.14 * (1 - clk.until / ANT);
   }
   let pose = w !== 0 ? blendPose(poseA, poseB, w) : poseA;
+  // U3 (visual audit B2 — THE MANNEQUIN BEAT): the scripted performance
+  // sequencer drives the side hosts on the film's pivot beats too — same
+  // fall-through contract as the editorial host: un-scripted scenes keep
+  // the hash cycle, and the reaction/take layers below still stack on top.
+  pose = performancePose({ sceneKey: g.s.sceneKey as string, sentenceT: g.sentenceT, sentenceId: g.sentenceId }, pose);
   // PHASE 1 item 1 (panel round 2: "gaze frontal, gold band unacknowledged"):
   // the crossed refusal COMMITS its gaze to the disputed data — the head
   // turns toward the content side even though the pose carries no point.
@@ -360,7 +367,12 @@ export function hostSmall(
   let walkPhase: number | undefined;
   let walkSquash = 0;
   if (walkEnter !== undefined) {
-    const startX = dir === 'right' ? x - 240 : x + 240;
+    // B10 (visual audit — THE HALF-CLIPPED WALK-IN): an off-lane start put
+    // the figure half OFF-frame for the first ~0.3 s of every walk entry
+    // (planConveyor evidence). The route clamps to the safe margin: the
+    // figure is fully framed from the first stride while keeping the
+    // arrival-in-motion read.
+    const startX = dir === 'right' ? Math.max(30, x - 240) : Math.min(g.W - 30, x + 240);
     // B9 RE-SPEC (Frame Quality Review §B9 — THE WINDOW SCALES TO THE
     // DISTANCE): the walk window is now derived from the route — one
     // stride pair (280px) per second of screen-time, floored by the
@@ -1139,7 +1151,7 @@ export function pieChartScene(g: SceneCtx): void {
   // into it — and hostSmall's own pointBias wiring turns his head with it.
   // CONTACT VERB edition: hand ON the pie rim, facing the pie (faceDir
   // 'left' — he stands left of centre but his content is further left).
-  hostSmall(g, hxPie, 'pointL', 6, hyPie, 1.35, 0, 'aha', 1.4, 1, true, 0.4,
+  hostSmall(g, hxPie, 'pointL', 6, hyPie, 1.65, 0, 'aha', 1.4, 1, true, 0.4,
     undefined, undefined, { x: pieTouch.x, y: pieTouch.y, hand: 'palm' }, 'left');
   sourceTag(ctx, W, s.source as string, H - 60);
 }
@@ -1404,7 +1416,7 @@ export function barsCompareScene(g: SceneCtx): void {
   // cap) draws OVER them. Two forearms at two depths around one data
   // edge: occlusion becomes staging. Both passes run the identical pose
   // math (pure f(t)) — the two passes reassemble one figure.
-  hostSmall(g, 84, 'present', 13, H * 0.66, 1.35,
+  hostSmall(g, 84, 'present', 13, H * 0.66, 1.6,
     // U2 (Visual QA report — REACTIONS ON THE HERO NUMBERS): the Valur
     // verdict beat's window drives the take on its own clock; other
     // barsCompare beats are unaffected (keyed by sceneKey).
@@ -1494,7 +1506,39 @@ export function barsCompareScene(g: SceneCtx): void {
       ctx.restore();
     }
   }
-  sourceTag(ctx, W, s.source as string, H - 60);
+  // U9 (visual audit — THE SEAM DELTA BADGE): when the beat carries a
+  // delta, it POPS at the group's seam — scale punch + impact ring + the
+  // value in the display serif — the mid-hold content event the second
+  // half of every long hold was missing.
+  {
+    const dl = s.delta as { value: string; label: string; tone?: 'up' | 'down' } | undefined;
+    if (dl) {
+      const seamMs = seamArrival(String(g.s.sceneKey || 'barsCompare'), g.d, 3600);
+      const ap = clamp01((t - seamMs) / 500);
+      if (ap > 0) {
+        const pop = 1 + 0.18 * (1 - easeOutCubic(clamp01(ap * 1.6)));
+        const main = dl.tone === 'down' ? PALETTE.down : PALETTE.up;
+        const bw = 470, bx = W * 0.62, by = H * 0.62;
+        ctx.save();
+        ctx.globalAlpha = ap;
+        ctx.translate(bx + bw / 2, by + 64);
+        ctx.scale(pop, pop);
+        ctx.translate(-(bx + bw / 2), -(by + 64));
+        card(ctx, bx, by, bw, 128, { r: 26 });
+        registerRect('barsCompare:delta', bx, by, bw, 128);
+        setFont(ctx, 62, 700, FONT_DISPLAY);
+        ctx.fillStyle = main;
+        ctx.textAlign = 'left';
+        ctx.fillText(dl.value, bx + 40, by + 82);
+        setFont(ctx, 30, 600);
+        ctx.fillStyle = PALETTE.inkSoft;
+        ctx.fillText(dl.label, bx + 40 + ctx.measureText(dl.value).width + 60, by + 66);
+        ctx.restore();
+        if (t - seamMs < 380) impactRing(ctx, bx + bw / 2, by + 64, t, seamMs, 120);
+      }
+    }
+  }
+  sourceTag(ctx, W, s.source as string, H - 60, 1, 420);
   // v10.1 (panel 11 re-review, host-vs-content): the biggest bar's tag
   // chip ("a bigger share…", ends ≈x1598+) ran 34px under the W*0.9 side
   // host's envelope (guard-caught @528-541s). Same answer as chartTwin:

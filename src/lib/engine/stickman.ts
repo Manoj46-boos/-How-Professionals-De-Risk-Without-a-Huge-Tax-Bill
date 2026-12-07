@@ -149,7 +149,13 @@ export const POSES: Record<string, Pose> = {
   // reach arm stays up the slope, the pull arm stays low behind, and BOTH
   // legs stay under the body (near knee driven up, trailing shin extended
   // but inside the shoulder line). One shape: ascending, grounded.
-  climb: { ...base(), lAU: -36, lAL: -52, rAU: 128, rAL: 148, lLU: -14, lLL: -34, rLU: 18, rLL: -6, lean: 12, browRaise: 0.35, smile: 0.25 },
+  // U2b (visual audit B1 — THE CLUB ARM, pose half): the raised poses read
+  // as straight rods because the forearm ran within ~20° of the upper arm.
+  // A visible JOINT is the market-standard stick-man limb grammar (the Alan
+  // Becker reference): the reach arm keeps its up-slope direction but shows
+  // the elbow (36° fold). leanOnK keeps its straight brace — that arm is a
+  // column the figure rests ON (contact), not a gesture.
+  climb: { ...base(), lAU: -36, lAL: -52, rAU: 128, rAL: 112, lLU: -14, lLL: -34, rLU: 18, rLL: -6, lean: 12, browRaise: 0.35, smile: 0.25 },
   serious: { ...base(), lAU: -14, lAL: -12, rAU: 16, rAL: 12, browAngle: 14, smile: 0 },
   aha: { ...base(), rAU: 96, rAL: 140, lAU: -40, lAL: -60, browRaise: 0.8, smile: 0.6 },
   close: { ...base(), lAU: -30, lAL: -46, rAU: 34, rAL: 48, smile: 0.55, browRaise: 0.15 },
@@ -158,8 +164,19 @@ export const POSES: Record<string, Pose> = {
   leanIn: { ...base(), lean: 12, headTilt: -5, rootY: -4, lAU: -20, lAL: -30, rAU: 12, rAL: 26, browRaise: 0.45, smile: 0.35 },
   // facepalm: dismay — palm to forehead, head bowed, concerned brows
   facepalm: { ...base(), lean: 4, headTilt: 12, rootY: 2, lAU: -10, lAL: -6, rAU: 78, rAL: 222, browRaise: 0.1, browAngle: 18, smile: 0 },
-  // thumbsUp: earned optimism — fist raised beside the head, big smile
-  thumbsUp: { ...base(), lean: -3, headTilt: -4, lAU: -18, lAL: -14, rAU: 85, rAL: 150, browRaise: 0.5, smile: 0.75 },
+  // thumbsUp: earned optimism — fist raised beside the head, big smile.
+  // U2b: the fist keeps its height with a 34° elbow fold so the silhouette
+  // shows a joint instead of a straight rod to the chip.
+  thumbsUp: { ...base(), lean: -3, headTilt: -4, lAU: -18, lAL: -14, rAU: 85, rAL: 116, browRaise: 0.5, smile: 0.75 },
+  // ── U3 (visual audit — SCRIPTED PERFORMANCE POSES): the two gesture keys
+  // the performance sequencer needed that the set lacked. Angles follow the
+  // table's convention (absolute, from the down axis, + toward screen-right).
+  // openPalms: the offer — both arms open at chest height, forearms turned
+  // up: a calmer shrug, "look at this" without the fling.
+  openPalms: { ...base(), lean: 4, headTilt: -2, lAU: -48, lAL: -84, rAU: 50, rAL: 88, browRaise: 0.35, smile: 0.4 },
+  // stepIn: the approach — one leg driven forward, the torso tipping into
+  // the content: the walk's contact grammar frozen at mid-stride.
+  stepIn: { ...base(), lean: 9, headTilt: -3, lLU: 26, lLL: 6, rLU: -18, rLL: -30, lAU: -12, lAL: -18, rAU: 20, rAL: 24, browRaise: 0.2, smile: 0.3 },
   // ── P1-1 (report): asymmetric hero poses. The v5 pose set is near-mirror
   // symmetric (both arms at matched angles), so every "big" moment read as
   // the same mannequin stance. Three deliberately ASYMMETRIC hero poses —

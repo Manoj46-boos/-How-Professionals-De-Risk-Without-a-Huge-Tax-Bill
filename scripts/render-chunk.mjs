@@ -1,0 +1,98 @@
+/**
+ * render-chunk — A2 (audit): renders frames [from, to) of the timeline into
+ * one MP4 part with the A1-corrected BGRA pipe. Invoked by render-kaggle.mjs
+ * once per ~90 s of film; deterministic, so every process rebuilds the exact
+ * same timeline and the parts concatenate seamlessly with -c copy.
+ *
+ * The bgra pix_fmt is the A1 fix: node-canvas toBuffer('raw') emits BGRA
+ * (cairo ARGB32, 4 bytes/px — byte-verified). Declaring rgb24 sheared every
+ * frame into a tiled smear.
+ */
+import path from 'node:path';
+import fs from 'node:fs';
+import { spawn } from 'node:child_process';
+import { createRequire } from 'node:module';
+import { fileURLToPath } from 'node:url';
+import { createCanvas, registerFont } from 'canvas';
+
+const require = createRequire(import.meta.url);
+const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const BUILD = path.join(REPO, '.render-check-build');
+const arg = (n, d = undefined) => { const i = process.argv.indexOf('--' + n); return i >= 0 ? process.argv[i + 1] : d; };
+const FROM = Number(arg('from', 0));
+const TO = Number(arg('to', 0));
+const OUT = arg('out', path.join(REPO, 'chunk.mp4'));
+const CUT = arg('cut', 'full');
+
+if (!fs.existsSync(path.join(BUILD, 'director.js'))) {
+  console.error('render-chunk: engine not compiled — run render-kaggle.mjs first (it compiles the engine)');
+  process.exit(1);
+}
+for (const [f, family, weight] of [
+  ['Inter-400.ttf', 'Inter', 400], ['Inter-600.ttf', 'Inter', 600], ['Inter-700.ttf', 'Inter', 700],
+  ['Fraunces-400.ttf', 'Fraunces', 400], ['Fraunces-600.ttf', 'Fraunces', 600], ['Fraunces-700.ttf', 'Fraunces', 700],
+]) registerFont(path.join(REPO, 'public', 'fonts', f), { family, weight: String(weight) });
+globalThis.document = { createElement: () => createCanvas(192, 192) };
+globalThis.OffscreenCanvas = class { constructor(w, h) { return createCanvas(w, h); } };
+
+const { SCRIPT, FIRST_UPLOAD_CUT } = require(path.join(BUILD, 'script-data.js'));
+const { splitSentences } = require(path.join(BUILD, 'easing.js'));
+const { buildTimeline } = require(path.join(BUILD, 'timeline.js'));
+const { drawFrame } = require(path.join(BUILD, 'director.js'));
+
+function estWords(text) {
+  const words = text.split(/\s+/).filter(Boolean);
+  const out = []; let t = 0;
+  for (const w of words) { const d = Math.min(650, 180 + w.length * 38); out.push({ t: Math.round(t), d: Math.round(d), w }); t += d + 45; }
+  return { words: out, durMs: Math.round(t) };
+}
+const cutIds = CUT === 'first' ? new Set(FIRST_UPLOAD_CUT.map((ch) => ch.id)) : null;
+const manifest = { lines: {} };
+SCRIPT.forEach((chapter, ci) => {
+  if (cutIds && !cutIds.has(chapter.id)) return;
+  chapter.beats.forEach((beat, bi) => {
+    splitSentences(beat.vo).forEach((text, si) => {
+      const { words, durMs } = estWords(text);
+      manifest.lines[`${ci}-${bi}-${si}`] = { key: `s-${ci}-${bi}-${si}`, durationMs: durMs, words };
+    });
+  });
+});
+const FPS = 30;
+let tl = buildTimeline(manifest, FPS);
+if (cutIds) {
+  const idxToId = SCRIPT.map((ch) => ch.id);
+  const kept = tl.beats.filter((b) => cutIds.has(idxToId[b.chapter]));
+  const durMs = kept.length ? kept[kept.length - 1].endMs : 0;
+  tl = { ...tl, beats: kept, durationMs: durMs, totalFrames: Math.ceil((durMs / 1000) * FPS) };
+}
+
+const canvas = createCanvas(1920, 1080);
+const ctx = canvas.getContext('2d');
+const OPTS = {
+  captions: 'karaoke', channelName: 'The Data Desk',
+  nextVideoTitle: 'The Zero-Cost Collar, Explained in 12 Minutes',
+  watermark: true, progressBar: true,
+};
+
+// A1: the pipe declares what the buffer actually is — BGRA.
+const ff = spawn('ffmpeg', [
+  '-y', '-f', 'rawvideo', '-pix_fmt', 'bgra', '-s', '1920x1080', '-r', String(FPS), '-i', '-',
+  '-c:v', 'libx264', '-preset', 'medium', '-crf', '18', '-maxrate', '14M', '-bufsize', '14M',
+  '-pix_fmt', 'yuv420p', '-profile:v', 'high', '-movflags', '+faststart', OUT,
+], { stdio: ['pipe', 'inherit', 'inherit'] });
+
+const t0 = Date.now();
+for (let f = FROM; f < TO; f++) {
+  drawFrame(ctx, tl, (f / FPS) * 1000, OPTS);
+  ff.stdin.write(canvas.toBuffer('raw'));
+  if (f % 3000 === 0) {
+    const done = f - FROM + 1;
+    const fps = done / Math.max(1, (Date.now() - t0) / 1000);
+    console.log(`chunk ${FROM}-${TO}: frame ${f} · ${fps.toFixed(1)} fps · eta ${((TO - f) / Math.max(fps, 0.1) / 60).toFixed(0)} min`);
+  }
+}
+ff.stdin.end();
+ff.on('close', (code) => {
+  console.log(`chunk ${FROM}-${TO}: ${TO - FROM} frames in ${((Date.now() - t0) / 60000).toFixed(1)} min → ${OUT} (exit ${code})`);
+  process.exit(code === 0 ? 0 : 1);
+});

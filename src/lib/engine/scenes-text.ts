@@ -5,7 +5,7 @@
 
 import { clamp01, easeInOutSine, easeOutBack, easeOutCubic, easeOutQuad } from './easing';
 import { PALETTE, TONE, card, chip, rgba, roundRect, setFont, paintBg, scenePlate, glowBlob, FONT_DISPLAY, FONT_UI, CAPTION_ZONE_TOP } from './theme';
-import { bokehField, lightRays, softBloom, sparkles, drawK, drawK3D, kMotifs, floatCoins, impactRing, microShake, camState } from './effects';
+import { bokehField, lightRays, softBloom, sparkles, drawK, drawK3D, drawIngot, kMotifs, floatCoins, impactRing, microShake, camState } from './effects';
 import { SceneCtx, declareOnScreenHeadline } from './scene-context';
 import { reactionAt } from './scene-context';
 import { Stickman, POSES, blendPose, take } from './stickman';
@@ -289,8 +289,9 @@ export function bigTextScene(g: SceneCtx): void {
       ctx.fillStyle = PALETTE.gold;
       roundRect(ctx, rowX, rowY, sbW, rowH2, 16);
       ctx.fill();
-      // the K avatar — the reduced mark at this size (C9)
-      drawK(ctx, rowX + 46, rowY + rowH2 / 2, 15, 3, PALETTE.gold);
+      // U8 (visual audit B6 — ONE MARK): the subscribe avatar is the INGOT —
+      // the film's one brand glyph, everywhere.
+      drawIngot(ctx, rowX + 46, rowY + rowH2 / 2, 15, PALETTE.gold);
       setFont(ctx, 30, 700);
       ctx.fillStyle = PALETTE.ink;
       ctx.textAlign = 'left';
@@ -722,28 +723,18 @@ export function quoteCardScene(g: SceneCtx): void {
   }
   registerRect('quoteCard:quote', ruleX, 220, blockR - ruleX, footY - 200);
   // P3 (Verdict report — KILL THE WASHES): the quote card's right zone —
-  // the band between the text block and the host — gains the brand K as a
-  // mid-ground layer (20% alpha, gold, filling the vertical band). The
-  // frame now carries designed content in every quadrant; the host reads
-  // as presenting BESIDE the mark, not floating in a wash.
+  // the band between the text block and the host — gains the brand mark as
+  // a mid-ground layer (20% alpha, gold). The frame carries designed
+  // content in every quadrant; the host reads as presenting BESIDE the
+  // mark, not floating in a wash.
+  // U8 (visual audit B6 — ONE MARK): the mid-ground mark is the INGOT —
+  // the hand-drawn K ghost retired with the film's own S14 rule.
   {
     const kp2 = clamp01((t - 500) / 700);
     if (kp2 > 0) {
       ctx.save();
       ctx.globalAlpha = kp2 * 0.20;
-      ctx.strokeStyle = PALETTE.gold;
-      ctx.lineWidth = 18;
-      ctx.lineCap = 'round';
-      ctx.lineJoin = 'round';
-      const kS = H * 0.30;
-      const kx = W * 0.795, ky = H * 0.52;
-      ctx.beginPath();
-      ctx.moveTo(kx - kS * 0.40, ky - kS);
-      ctx.lineTo(kx - kS * 0.40, ky + kS);
-      ctx.moveTo(kx + kS * 0.30, ky - kS);
-      ctx.lineTo(kx - kS * 0.16, ky - kS * 0.04);
-      ctx.lineTo(kx + kS * 0.38, ky + kS);
-      ctx.stroke();
+      drawIngot(ctx, W * 0.795, H * 0.52, H * 0.30 * 0.62, PALETTE.gold);
       ctx.restore();
     }
   }
@@ -752,6 +743,18 @@ export function quoteCardScene(g: SceneCtx): void {
   if (hp > 0) {
     const gesture = (s.hostGesture as string) || 'think';
     const pose = Stickman.poseAt(t, { gesture, speaking: false });
+    // U4 (visual audit — CAST THE MONEY MOMENTS): on the Peizer conviction
+    // beat the QUOTED SPEAKER stands behind his own words — the 'suit'
+    // variant, no scarf, planted at the quote plane's left edge, cuffed
+    // (the wrists-behind read of the crossed refusal). The quote gets a
+    // body: the arrest beat is a person, not a pull-quote plane.
+    if (String(g.s.sceneKey || '').startsWith('e1-peizer')) {
+      const suitP = clamp01((t - 500) / 600);
+      if (suitP > 0) {
+        drawStickmanV2(ctx, 1245, H * 0.652, 1.12, t,
+          { pose: POSES.crossed, variant: 'suit', look: 0.6, scarf: false, alpha: suitP }, 34);
+      }
+    }
     // v3 (panel P0-3): v2 renderer
     // P1-1 (report): +30% (0.94 → 1.22).
     // PANEL-12 / P2-1: foreground parallax.
@@ -1231,7 +1234,10 @@ export function endScreenScene(g: SceneCtx): void {
   // PAINTED flat-gold mark (turn = 0): two-tone face + one-light depth
   // wall, the same ink language as everything else on screen. The card's
   // chart carries the motion instead — it's the real one (below).
-  drawK3D(ctx, nx + 170, ny + 145, 76, clamp01((t - 300) / 900), t, false, 0);
+  // U8 (visual audit B6 — ONE MARK): the farewell centerpiece is the INGOT
+  // (the painted flat-gold mark, two-tone face + one-light depth wall) —
+  // the same ink language as everything else on screen.
+  drawIngot(ctx, nx + 170, ny + 145, 76, PALETTE.gold);
   // PHASE-5 (feed board: "thumbnail-in-thumbnail with an unreadable chart
   // at 320px"): the decorative 4-point squiggle is GONE — the teaser now
   // carries a REAL labeled mini-chart of the film's own Nasdaq series:
@@ -1496,14 +1502,9 @@ export function endScreenScene(g: SceneCtx): void {
       ctx.beginPath();
       ctx.arc(bx + 48, avY, 26, 0, Math.PI * 2);
       ctx.stroke();
-      ctx.strokeStyle = PALETTE.gold;
-      ctx.lineWidth = 5;
-      ctx.lineCap = 'round';
-      ctx.beginPath();
-      ctx.moveTo(bx + 48 - 9, avY - 12); ctx.lineTo(bx + 48 - 9, avY + 11);
-      ctx.moveTo(bx + 48 - 9, avY); ctx.lineTo(bx + 48 + 4, avY - 12);
-      ctx.moveTo(bx + 48 - 9, avY); ctx.lineTo(bx + 48 + 4, avY + 10);
-      ctx.stroke();
+      // U8 iterate (panel review): the avatar was a hand-drawn K — the ONE
+      // MARK rule now applies here too: the INGOT in the ivory circle.
+      drawIngot(ctx, bx + 48, avY, 17, PALETTE.gold);
       // the label + the bell affordance
       setFont(ctx, 34, 700, FONT_UI);
       ctx.fillStyle = PALETTE.ink;

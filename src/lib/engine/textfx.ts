@@ -418,21 +418,19 @@ export function drawChapterCard(
   const out = clamp01((t - (dur - 380)) / 380);
   const a = Math.min(1, p * 1.4) * (1 - easeInOutSine(out));
   ctx.save();
-  ctx.globalAlpha = a;
-  // P1-2 (report §12.2): the card's backdrop wipes in the chapter's OWN room
-  // tone, not raw white — the interstitials join the color journey (a white
-  // card measured 93-97% near-white; the toned card clears the 58% bar).
+  // A5 (visual audit — THE CROSSFADE STACKED TWO COMPOSITIONS): the card's
+  // backdrop lands OPAQUE on the first frame — a cut to the room, the
+  // premium transition grammar — while the card's CONTENT still fades in.
+  // Two half-drawn scenes never share the frame again.
   const soft =
     tone === 'down' ? PALETTE.downSoft
     : tone === 'gold' ? PALETTE.goldWash
     : tone === 'neutral' ? '#E0EFE9'
     : PALETTE.upSoft;
-  // PHASE-0 (Fix 2): the card's room-tone backdrop deepens 0.97 -> 1.0
-  // opacity — a chapter card at full tone is a ROOM CHANGE, not a lighter
-  // version of the scene it interrupts (this card carried the phone gate's
-  // worst empty-band flag: 32%).
+  ctx.globalAlpha = 1;
   ctx.fillStyle = rgba(soft, 1.0);
   ctx.fillRect(0, 0, W, H);
+  ctx.globalAlpha = a;
   // PHASE 4 (Visual Audit — FEED THUMB-STOP): the divider JOINS the stage
   // system — the flat room tone was the film's emptiest frame at the feed
   // (13.5% designed content: "a letter and a big empty field" made
@@ -600,21 +598,12 @@ export function drawChapterCard(
     ctx.fillStyle = filled ? (active ? PALETTE.goldDeep : PALETTE.gold) : rgba(PALETTE.grid, 0.6);
     ctx.fill();
   }
-  // P3 (Verdict report — KILL THE WASHES): the card's right half — the 60%
-  // the title band never owned — gains the brand K as a MID-GROUND layer:
-  // a 20%-alpha gold outline scaled to fill the zone, drawing on with the
-  // card. The transition becomes a designed poster with content in every
-  // quadrant; the walk-in signpost host (below) owns the left.
-  {
-    ctx.save();
-    ctx.globalAlpha = a * 0.20 * easeOutCubic(clamp01((t - 150) / 600));
-    // S14: the card's mid-ground brand mark is the INGOT (outline, scaled to
-    // fill the zone) — the old film's K retires from the transition too.
-    const kS = H * 0.40;
-    const kx = W * 0.74, ky = H * 0.60;
-    drawIngot(ctx, kx, ky, kS * 0.62, PALETTE.gold);
-    ctx.restore();
-  }
+  // B7 (visual audit — THE GIANT OUTLINE MARK READ AS A BROKEN WIREFRAME):
+  // the 20%-alpha ingot scaled to fill the card's right half resolved as
+  // "a washed trapezoid artifact" at every rig (chaptercard evidence). Per
+  // the report's own G2 doctrine — a watermark either declares or
+  // disappears — the ghost mark is cut; the card's right half is owned by
+  // the room architecture + the walk-in signpost host.
   // v5 (audit P1-5): the host WALKS IN from the left edge with a signpost
   // pointing at the chapter — a guide arriving IN MOTION, not a decal
   // fading up. P3 (Verdict report): the entrance is a real walkIn (1.25s,
