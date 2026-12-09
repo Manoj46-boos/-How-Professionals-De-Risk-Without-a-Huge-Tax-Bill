@@ -106,3 +106,8 @@ preview-frames/
 preview-audio/
 .render-check-build/
 harness-frames/
+
+# render evidence + film output (large binaries, not source)
+evidence/
+film-out/
+.render-check-build/

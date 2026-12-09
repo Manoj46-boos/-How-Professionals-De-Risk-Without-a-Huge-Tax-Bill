@@ -82,16 +82,29 @@ const ff = spawn('ffmpeg', [
 ], { stdio: ['pipe', 'inherit', 'inherit'] });
 
 const t0 = Date.now();
-for (let f = FROM; f < TO; f++) {
-  drawFrame(ctx, tl, (f / FPS) * 1000, OPTS);
-  ff.stdin.write(canvas.toBuffer('raw'));
-  if (f % 3000 === 0) {
-    const done = f - FROM + 1;
-    const fps = done / Math.max(1, (Date.now() - t0) / 1000);
-    console.log(`chunk ${FROM}-${TO}: frame ${f} · ${fps.toFixed(1)} fps · eta ${((TO - f) / Math.max(fps, 0.1) / 60).toFixed(0)} min`);
+// P2-3 (upgrade report — RENDER ROBUSTNESS): the write loop ignored pipe
+// backpressure; under memory pressure node accumulated multi-GB of queued
+// frames and the OOM killer took the chunk down mid-run (verified in the
+// review sandbox: node killed at 3.0GB RSS, ffmpeg received a truncated
+// frame). The loop is now backpressure-safe: on a full pipe it awaits
+// 'drain' before drawing the next frame. Scrub-safe — frame math is
+// unchanged; only the pipe pacing differs.
+async function main() {
+  for (let f = FROM; f < TO; f++) {
+    drawFrame(ctx, tl, (f / FPS) * 1000, OPTS);
+    const buf = canvas.toBuffer('raw');
+    if (!ff.stdin.write(buf)) {
+      await new Promise((res) => ff.stdin.once('drain', res));
+    }
+    if (f % 3000 === 0) {
+      const done = f - FROM + 1;
+      const fps = done / Math.max(1, (Date.now() - t0) / 1000);
+      console.log(`chunk ${FROM}-${TO}: frame ${f} · ${fps.toFixed(1)} fps · eta ${((TO - f) / Math.max(fps, 0.1) / 60).toFixed(0)} min`);
+    }
   }
+  ff.stdin.end();
 }
-ff.stdin.end();
+main().catch((err) => { console.error('chunk pipe error:', err.message); process.exit(1); });
 ff.on('close', (code) => {
   console.log(`chunk ${FROM}-${TO}: ${TO - FROM} frames in ${((Date.now() - t0) / 60000).toFixed(1)} min → ${OUT} (exit ${code})`);
   process.exit(code === 0 ? 0 : 1);

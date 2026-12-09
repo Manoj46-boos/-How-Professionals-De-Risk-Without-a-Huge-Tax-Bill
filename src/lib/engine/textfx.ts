@@ -466,7 +466,7 @@ export function drawChapterCard(
   // now fills the card's dead TOP zone (the 32% flag was the 0-0.35H
   // band above the rule). At 460px serif the numeral's cap reaches
   // ~0.18H: top anchor done.
-  ctx.fillText(String(index).padStart(2, '0'), W / 2, H * 0.30);
+  ctx.fillText(String(index).padStart(2, '0'), W / 2, H * 0.34); // P3-1: baseline 0.30H->0.34H, the cap no longer crops
   ctx.restore();
   // PHONE-GATE (the 27% empty band, frame 20): the card's BOTTOM zone
   // carried no committed ink after the B19 atmosphere cut. The chapter's

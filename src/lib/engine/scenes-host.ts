@@ -907,7 +907,18 @@ export function hostSceneV2(g: SceneCtx): void {
     }
     return { head: hLines.join('\n'), rest: words.slice(i).join(' ') };
   };
-  const pull = voSentences[0] ? mkPull(voSentences[0]) : { head: 'Two numbers\nthat don’t add up.', rest: '' };
+  let pull = voSentences[0] ? mkPull(voSentences[0]) : { head: 'Two numbers\nthat don’t add up.', rest: '' };
+  // P3-5 (upgrade report — THE ORPHAN SUB): when the headline consumed
+  // almost the whole first sentence, `rest` degenerated to a 1-2 word
+  // fragment ("disappear entirely.") printed alone under the headline —
+  // a template tell on the reprise beats. The sub falls back to the NEXT
+  // sentence when the fragment is shorter than three words, and to a
+  // blank sub when there is no next sentence (the headline carries the
+  // beat alone).
+  if (pull.rest.split(' ').filter(Boolean).length < 3) {
+    const next = voSentences[1]?.trim();
+    pull = { head: pull.head, rest: next && next.split(' ').length >= 3 ? next : '' };
+  }
   const head = (g.s.headline as string) ?? pull.head;
   const lines = head.split('\n');
   const hSizeFit = ((): number => {

@@ -880,7 +880,7 @@ export function scenePlate(
     // portrait: keep only the floor band drawn above, skip furniture
   } else if (opts.furniture !== false) {
   {
-    const inkW = rgba(PALETTE.ink, 0.16);
+    const inkW = rgba(PALETTE.ink, 0.10);
     ctx.lineCap = 'round';
     if (tone === 'up' || tone === 'down') {
       // U8 (visual audit B7 — THE WINDOW READS AS AN ARTIFACT): at data
@@ -895,10 +895,10 @@ export function scenePlate(
       ctx.save();
       // PHASE 4: the desk gains its top FACE (a filled plank) — one
       // hairline was whisper-invisible; a desk reads as a desk with mass.
-      ctx.fillStyle = rgba(PALETTE.ink, 0.14);
+      ctx.fillStyle = rgba(PALETTE.ink, 0.09);
       roundRect(ctx, W * 0.60, dy2 - 10, W * 0.37, 12, 6);
       ctx.fill();
-      ctx.strokeStyle = rgba(PALETTE.ink, 0.34);
+      ctx.strokeStyle = rgba(PALETTE.ink, 0.22);
       ctx.lineWidth = 5;
       ctx.beginPath();
       ctx.moveTo(W * 0.60, dy2);
@@ -919,25 +919,25 @@ export function scenePlate(
       ctx.save();
       // PHASE 4: the shelf rises to functional alpha — filled spines with
       // title bands (books, not whiskers), a bracket under each shelf end.
-      ctx.strokeStyle = rgba(PALETTE.ink, 0.32);
+      ctx.strokeStyle = rgba(PALETTE.ink, 0.21);
       ctx.lineWidth = 3.5;
       ctx.beginPath();
       ctx.moveTo(sx0, sy1); ctx.lineTo(sx1, sy1);
       ctx.moveTo(sx0, sy2); ctx.lineTo(sx1, sy2);
       ctx.stroke();
-      ctx.fillStyle = rgba(PALETTE.ink, 0.30);
+      ctx.fillStyle = rgba(PALETTE.ink, 0.20);
       const heights = [34, 26, 30, 22, 28];
       const widths = [10, 8, 11, 8, 9];
       heights.forEach((bh, i) => {
         const bx = sx0 + 14 + i * (sx1 - sx0 - 40) / 5;
         ctx.fillRect(bx, sy1 - bh, widths[i], bh);
         // the spine's title band (gold on ink — the library wall reads)
-        ctx.fillStyle = rgba(PALETTE.gold, 0.42);
+        ctx.fillStyle = rgba(PALETTE.gold, 0.30);
         ctx.fillRect(bx + 1, sy1 - bh + 5, widths[i] - 2, 4);
-        ctx.fillStyle = rgba(PALETTE.ink, 0.30);
+        ctx.fillStyle = rgba(PALETTE.ink, 0.20);
       });
       // the shelf brackets
-      ctx.strokeStyle = rgba(PALETTE.ink, 0.30);
+      ctx.strokeStyle = rgba(PALETTE.ink, 0.20);
       ctx.lineWidth = 3;
       ctx.beginPath();
       ctx.moveTo(sx0 + 4, sy1); ctx.lineTo(sx0 + 4, sy1 + 8);
@@ -945,11 +945,11 @@ export function scenePlate(
       ctx.stroke();
       ctx.restore();
       // THE LAMP GLOW (the light prop) — the shelf lamp's warm pool
-      glowBlob(ctx, W * 0.105, H * 0.11, W * 0.09, PALETTE.gold, 0.30);
+      glowBlob(ctx, W * 0.105, H * 0.11, W * 0.09, PALETTE.gold, 0.21); // F-34
       // THE FLOOR MATERIAL — sparse plank ticks over the floor band: the
       // data room's boarded floor (the studio keeps its clean gradient).
       ctx.save();
-      ctx.strokeStyle = rgba(PALETTE.ink, 0.16);
+      ctx.strokeStyle = rgba(PALETTE.ink, 0.10);
       ctx.lineWidth = 3;
       for (let i = 0; i < 14; i++) {
         const px2 = ((i * 173) % W);
@@ -962,7 +962,7 @@ export function scenePlate(
       ctx.restore();
     } else {
       // neutral statement rooms — the window light only (clean stage)
-      glowBlob(ctx, W * 0.885, H * 0.155, W * 0.11, PALETTE.gold, 0.24);
+      glowBlob(ctx, W * 0.885, H * 0.155, W * 0.11, PALETTE.gold, 0.17); // F-34
     }
   }
   } // P8: end of the landscape-only furniture wrapper (portrait rooms are

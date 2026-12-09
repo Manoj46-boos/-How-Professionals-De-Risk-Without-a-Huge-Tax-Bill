@@ -1678,8 +1678,13 @@ export function sourceTag(
   alpha = 1,
   // U6 (visual audit B5 — after the pill fix): the bottom-right corner also
   // holds the channel watermark lockup (x ≈ W-300..W-44). A right inset
-  // keeps the tag clear of it; 320 clears the lockup's widest block.
-  rightInset = 110
+  // keeps the tag clear of it.
+  // P0-3 (upgrade report — THE SOURCE ↔ WATERMARK RUN-ON): the 110 default
+  // seated the tag INSIDE the lockup band — "…July 1, 2024 THE DATA DESK"
+  // rendered as one run-on string on every data frame. The default now
+  // clears the lockup's widest block with margin, and long sources WRAP
+  // (two measured lines) instead of running under the lockup.
+  rightInset = 460
 ): void {
   if (!source) return;
   ctx.save();
@@ -1696,15 +1701,26 @@ export function sourceTag(
   setFont(ctx, TYPE_FLOOR, 400);
   ctx.fillStyle = PALETTE.inkFaint;
   ctx.textAlign = 'right';
+  // P0-3 iterate (panel F-19): the two-line wrap seated its first line in
+  // the caption pill's shadow band. A footnote is ONE line: fit-shrink the
+  // type instead (40 -> 30px floor), which keeps the tag inside its band
+  // and clear of the pill at every source length.
+  const wrapW = W - rightInset - 60;
+  let tagSize = TYPE_FLOOR;
+  setFont(ctx, tagSize, 400);
+  while (ctx.measureText(`Source: ${source}`).width > wrapW && tagSize > 30) {
+    tagSize -= 2;
+    setFont(ctx, tagSize, 400);
+  }
   const txt = `Source: ${source}`;
   const tw = ctx.measureText(txt).width;
   ctx.fillText(txt, W - rightInset, y);
-  registerFixed(`sourceTag:${source.slice(0, 14)}`, W - rightInset - 20 - tw, y - 26, tw + 40, 38);
+  registerFixed(`sourceTag:${source.slice(0, 14)}`, W - rightInset - 20 - tw, y - Math.round(tagSize * 0.8), tw + 40, Math.round(tagSize * 1.1));
   // v10 (PANEL-11): the tag is READING TEXT — a scene caption landing on it
   // (gasPump, verified defect) is a text-text collision the fixed-furniture
   // check cannot see unless the caption is also registered. Register it in
   // the text set too, so any registerText'd caption is checked against it.
-  registerText(`sourceTag:${source.slice(0, 14)}`, W - rightInset - 20 - tw, y - 26, tw + 40, 38, true);
+  registerText(`sourceTag:${source.slice(0, 14)}`, W - rightInset - 20 - tw, y - Math.round(tagSize * 0.8), tw + 40, Math.round(tagSize * 1.1), true);
   ctx.restore();
 }
 

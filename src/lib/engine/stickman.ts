@@ -126,9 +126,14 @@ export const POSES: Record<string, Pose> = {
   // with the plain mitten (the splay-fan palm is retired).
   pointR: { ...base(), rAU: 78, rAL: 96, lAU: -8, lAL: -6, headTilt: -3, lean: 3, lLU: -8, rLU: 9, rLL: 5, rHand: 'point' },
   pointL: { ...base(), lAU: -78, lAL: -96, rAU: 8, rAL: 6, headTilt: 3, lean: -2, lLU: -7, rLU: 9, rLL: 5, lHand: 'point' },
-  present: { ...base(), lAU: -26, lAL: -32, rAU: 54, rAL: 76, smile: 0.5, lean: 2, lLU: -8, rLU: 9, rLL: 6 }, // PHASE-1: the mitten presents
+  // P1-4 (upgrade report — THE ARMS-FLUNG STILL): the editorial presenting
+  // pose keyed both arms toward horizontal (rAU 54 / rAL 76) — stills and
+  // thumbnails read salesman-shrug. The presenting cone narrows: the near
+  // arm presents at 44/58 (elbow visible, hand in the readable cone toward
+  // the column), the far arm rests (lAU -26 → -14).
+  present: { ...base(), lAU: -14, lAL: -32, rAU: 44, rAL: 58, smile: 0.5, lean: 2, lLU: -8, rLU: 9, rLL: 6 }, // PHASE-1: the mitten presents
   think: { ...base(), rAU: 14, rAL: 150, lAU: -14, lAL: -10, headTilt: 5, browRaise: 0.35 },
-  shrug: { ...base(), lAU: -66, lAL: -132, rAU: 68, rAL: 128, headTilt: 6, browRaise: 0.6, smile: 0.15 },
+  shrug: { ...base(), lAU: -20, lAL: -30, rAU: 58, rAL: 118, headTilt: 6, browRaise: 0.6, smile: 0.15, pelvisTilt: 4, shoulderTilt: -3 }, // P1-4 iterate: the shrug goes ASYMMETRIC (the far arm rests, the near hand offers) — the symmetric both-arms-flung still was the mannequin tell at the co-question beat
   wave: { ...base(), rAU: 104, rAL: 152, lAU: -8, lAL: -6, smile: 0.7, browRaise: 0.4 },
   count1: { ...base(), lAU: -96, lAL: -110, rAU: 10, rAL: 8, headTilt: -2, lHand: 'count1' },
   count2: { ...base(), lAU: -96, lAL: -110, rAU: 104, rAL: 120, headTilt: -2, lHand: 'count2' },

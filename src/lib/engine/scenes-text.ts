@@ -315,12 +315,34 @@ export function bigTextScene(g: SceneCtx): void {
       ctx.fillStyle = PALETTE.ink;
       const nxW2 = nvW - 124;
       let nvT = nvTitle.toUpperCase();
-      while (ctx.measureText(nvT).width > nxW2 && nvT.length > 8) nvT = nvT.slice(0, -2);
+      // P3-2 (upgrade report): the mid-word slice printed "THE ZERO-COST
+      // COLLAR, EXPLAI…". The trim now backs off to the last word boundary
+      // before appending the ellipsis — no cut inside a word.
+      while (ctx.measureText(nvT).width > nxW2 && nvT.length > 8) {
+        const sp = nvT.lastIndexOf(' ');
+        nvT = sp > 8 ? nvT.slice(0, sp) : nvT.slice(0, -2);
+      }
       if (nvT !== nvTitle.toUpperCase()) nvT += '…';
       ctx.fillText(nvT, nvX + 104, rowY + rowH2 / 2 + 9);
       ctx.restore();
     }
   }
+  // P1-2 (upgrade report — STATEMENT FRAMES CARRY THE BRAND): the type
+  // still owns the frame; the signature character now reacts at the frame
+  // edge from the statement's second half — the film's loudest beats stop
+  // shipping without its only differentiating asset. Alpha ramps in at
+  // 340ms (after the slam reads), 'aha' register, eyes on the words.
+  {
+    const hp = clamp01((t - 340) / 420);
+    if (hp > 0) {
+      ctx.save();
+      ctx.globalAlpha = hp * 0.95;
+      drawStickmanV2(ctx, W * 0.905, H * 0.70, 1.9, t,
+        { pose: POSES.wry, look: -0.9, talk: clamp01((t - 700) / 600) * 0.7, faceScale: 1.15 }, 61);
+      ctx.restore();
+    }
+  }
+
 }
 
 // ── stampCard: "RECORD HIGHS — ACCURATE" ─────────────────────────────────────
@@ -541,6 +563,22 @@ export function stampCardScene(g: SceneCtx): void {
   // impact grammar. The beats that stage a CONTRIBUTING figure (takeaways'
   // 2.0-scale host at 43% of frame height) keep it.
   // (retired) host nodding: drawStickmanV2(ctx, W * 0.19, H * 0.597, 1.3, ...)
+  // P1-2 (upgrade report — STATEMENT FRAMES CARRY THE BRAND): the type
+  // still owns the frame; the signature character now reacts at the frame
+  // edge from the statement's second half — the film's loudest beats stop
+  // shipping without its only differentiating asset. Alpha ramps in at
+  // 340ms (after the slam reads), 'aha' register, eyes on the words.
+  {
+    const hp = clamp01((t - 340) / 420);
+    if (hp > 0) {
+      ctx.save();
+      ctx.globalAlpha = hp * 0.95;
+      drawStickmanV2(ctx, W * 0.905, H * 0.70, 1.9, t,
+        { pose: POSES.wry, look: -0.9, talk: clamp01((t - 700) / 600) * 0.7, faceScale: 1.15 }, 61);
+      ctx.restore();
+    }
+  }
+
 }
 
 // ── quoteCard: caveats, quotes, disclaimer ───────────────────────────────────
@@ -616,7 +654,7 @@ export function quoteCardScene(g: SceneCtx): void {
       setFont(ctx, 360, 700, FONT_DISPLAY);
       ctx.textAlign = 'left';
       ctx.fillStyle = accent;
-      ctx.fillText('\u201C', ruleX - 74, 560);
+      ctx.fillText('\u201C', ruleX - 96, 560); // P3-3: shifted clear of the staged host's head
       ctx.restore();
     }
   }

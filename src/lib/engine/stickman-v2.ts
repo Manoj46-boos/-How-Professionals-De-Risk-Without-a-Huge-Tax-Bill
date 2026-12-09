@@ -94,7 +94,11 @@ const BODY_MASS = '#143829';
 // deep-bronze rolled-sleeve cuff (#A8851B) as the only second tone. The
 // trouser joins the ink family: one step lighter than the near-limb ink
 // (#232E27), never sage-khaki — legs and shoes draw as one system.
-const OUTFIT = { tee: '#0E2F24', vest: PALETTE.gold, trouser: '#35423B' } as const;
+const OUTFIT = { tee: '#0E2F24', vest: '#B08A1E', trouser: '#35423B' } as const;
+// P0-4 (upgrade report — ONE GOLD RULE): the vest panel demotes one step
+// (#C9A227 -> #B08A1E) so the scarf knot + tail are the frame's ONLY
+// bright gold on the body — the silhouette reads "the gold scarf" first,
+// which is the brand cue the hero renders were losing.
 /** AUDIT-ROUND-3 iter-2 (ONE INK, ALL FOUR LIMBS): the gold near-arm
  *  sleeve (ARM_MASS) read to the re-review panel as "the near limb
  *  darker/warmer in tone than the far — the mismatched limb shading
@@ -887,8 +891,12 @@ export function handGlyph(
   // frame, exactly the blob the audit convicts. At rig ≥ 1.4 the grip
   // now renders the OPEN four-finger hand (the fingers wrap the held
   // edge); below, the fist mass holds (the feed twin).
+  // P1-1 (upgrade report — HANDS THAT READ): the open tier drops to 1.25
+  // — the editorial side-host band where the mitten read as a paddle —
+  // with the finger geometry's screen floors (below) keeping the breaks
+  // legible down to that band.
   if (mode === 'grip') {
-    mode = rigScale >= 1.4 ? 'open' : 'fist';
+    mode = rigScale >= 1.25 ? 'open' : 'fist';
   }
   // 100-JUDGE VISUAL AUDIT (Phase 1 — HANDS TO FIVE GLYPHS): the hero-tier
   // swap. At rig ≥ 2 (the editorial and reaction stagings — the frames the
@@ -901,7 +909,10 @@ export function handGlyph(
   // the DEFAULT resting hand from rig 1.4 up — one hand language on every
   // staging a viewer can see a face at, not just the hero frames; below
   // 1.4 the mitten holds (fingers dissolve to noise at feed scale).
-  if (!mode && rigScale >= 1.4) {
+  // P1-1 (upgrade report — HANDS THAT READ): the resting-hand tier follows
+  // the grip tier down to 1.25 — one hand language on every staging a
+  // viewer can see a face at; below 1.25 the mitten holds.
+  if (!mode && rigScale >= 1.25) {
     mode = 'open';
   }
   if (mode === 'count1' && rigScale >= 2) {
@@ -1214,7 +1225,9 @@ export function handGlyph(
     const pxs = Math.sin(a + Math.PI / 2), pys = Math.cos(a + Math.PI / 2);
     for (const f of [-1, 0, 1]) {
       const sx = fxc + pxs * f * 0.24 * s, sy = fyc + pys * f * 0.24 * s;
-      const fr = s * 0.13;
+      // P1-1: the scallop radius floors at 4.5 SCREEN px so the knuckle
+      // breaks stay readable at the 1.25-1.4 band the open tier now covers.
+      const fr = Math.max(s * 0.13, 4.5 / Math.max(0.5, rigScale));
       ctx.moveTo(sx + Math.sin(a) * s * 0.12 + fr, sy + Math.cos(a) * s * 0.12);
       ctx.arc(sx + Math.sin(a) * s * 0.12, sy + Math.cos(a) * s * 0.12, fr, 0, Math.PI * 2);
     }
@@ -2349,9 +2362,13 @@ export function drawStickmanV2(
     // SCREEN tip floor — identity at data scale stops depending on the
     // vest alone. r.scarfTone lets a scene's register echo on the tail
     // (killCard's red stakes keyline).
-    if (scale >= 1.4) {
+    // P0-4 (upgrade report — THE INVISIBLE BRAND): the gate drops to 1.2
+    // (the editorial side-host band where the identity was collapsing to
+    // 'yellow vest'); with the knot enlarged below, the gold flick escapes
+    // the shoulder line at every rig the film stages.
+    if (scale >= 1.2) {
       scarfTail(ctx, neckX - 3, neckY + 12, wave0 * 0.5, r.scarfTone ?? PALETTE.gold, '#A8851B',
-        t, seed, r.walkPhase !== undefined ? 3.2 : 1, 1 + talkEnv0 * 1.4, Math.max(4.5, 4.5 / scale));
+        t, seed, r.walkPhase !== undefined ? 3.2 : 1, 1 + talkEnv0 * 1.4, Math.max(3.5, 4.5 / scale));
     }
     // (knot-only below 1.2, per the audit)
   }
@@ -2604,9 +2621,15 @@ export function drawStickmanV2(
     // further (8×5.5, wrap 16×7.5) — with the cuff retired this is the
     // shoulder zone's ONLY garment knot, and the vest's gold panel keeps
     // its top edge at every rig.
+    // P0-4 (upgrade report — THE INVISIBLE BRAND): the compaction went one
+    // step too far — at the hero editorial rig the knot hid behind the
+    // crew-neck wedge and at side rigs it read as a vest highlight. The
+    // knot returns to 11×7 (between the two previous registers) with the
+    // ink seam kept: visible as a TIED SCARF at every rig, still smaller
+    // than the chest-plate the original 13×8 drew.
     ctx.fillStyle = PALETTE.gold;
     ctx.beginPath();
-    ctx.ellipse(neckX, neckY + 9, 8, 5.5, leanR * 0.6, 0, Math.PI * 2);
+    ctx.ellipse(neckX, neckY + 9, 11, 7, leanR * 0.6, 0, Math.PI * 2);
     ctx.fill();
     // v10 (panel CHAR-3): a goldDeep outline on the knot — at side-host
     // scale the solid knot read as "a stain"; the two-tone knot reads as
@@ -2620,7 +2643,7 @@ export function drawStickmanV2(
     ctx.strokeStyle = scale < 1.6 ? PALETTE.ink : PALETTE.goldDeep;
     ctx.lineWidth = Math.max(2.2, 5.1 / scale);
     ctx.beginPath();
-    ctx.ellipse(neckX, neckY + 9, 8, 5.5, leanR * 0.6, 0, Math.PI * 2);
+    ctx.ellipse(neckX, neckY + 9, 11, 7, leanR * 0.6, 0, Math.PI * 2);
     ctx.stroke();
     // P1 scarf v3 (100-judge dossier): the neck-wrap collar — a gold band
     // around the neck base, drawn after the torso so it sits ON the body.

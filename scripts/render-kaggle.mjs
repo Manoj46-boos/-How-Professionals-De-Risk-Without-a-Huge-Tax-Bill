@@ -43,6 +43,11 @@ const CUT = arg('cut', 'full');
 const OUT = arg('out', path.join(REPO, 'film.mp4'));
 const SECONDS = Number(arg('seconds', 0)); // smoke-test cap (0 = full)
 const CHUNK_SECONDS = Number(arg('chunk-seconds', 90)); // A2: ~90 s of film per process
+// P2-3 (upgrade report — RENDER ROBUSTNESS): cap V8's heap so memory
+// pressure reclaims V8 garbage before the OOM killer takes the process
+// (the native canvas buffers live outside this cap; the 90s chunk design
+// keeps those bounded).
+process.env.NODE_OPTIONS = [process.env.NODE_OPTIONS || '', '--max-old-space-size=2048'].join(' ').trim();
 
 // 1) compile the engine headless (same file list as tools/preview-frames.mjs)
 if (!fs.existsSync(path.join(BUILD, 'director.js'))) {
