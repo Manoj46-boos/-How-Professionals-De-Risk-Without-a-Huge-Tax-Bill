@@ -724,15 +724,20 @@ export function limb2(
   // in sage-khaki under a tunic. The spine is a HIGHLIGHT again: narrow
   // (34% -> 18% feather) and one step off the ink itself, so legs, shoes
   // and torso read as ONE ink family — the Alan-Becker one-silhouette rule.
-  const inner = hexLerp(col, '#E8DFC8', 0.18);
+  // UPGRADE F-14 (the plastic-shine stripe): the spine's lift drops one
+  // register (0.18 → 0.10 toward the ivory) and narrows (34/20/16% →
+  // 26/14/12% widths) — at hero scale on dark trousers the old spine read
+  // as a plastic highlight stripe; one step off the ink keeps the drawn-
+  // cylinder read without the second value.
+  const inner = hexLerp(col, '#E8DFC8', 0.10);
   const ls1 = (n1x * 0.7 + n1y * -0.7 >= 0) ? 1 : -1;
   const ls2 = (n2x * 0.7 + n2y * -0.7 >= 0) ? 1 : -1;
   drawnBone(ctx, x + n1x * ls1 * w0 * t0 * 0.15, y + n1y * ls1 * w0 * t0 * 0.15,
              jx + n1x * ls1 * wJ * t0 * 0.15, jy + n1y * ls1 * wJ * t0 * 0.15,
-             w0 * t0 * 0.34, wJ * t0 * 0.20, inner, side1 * BOW * 0.85);
+             w0 * t0 * 0.26, wJ * t0 * 0.14, inner, side1 * BOW * 0.85);
   drawnBone(ctx, jx + n2x * ls2 * wJ * t1 * 0.15, jy + n2y * ls2 * wJ * t1 * 0.15,
              ex + n2x * ls2 * w1 * t1 * 0.15, ey + n2y * ls2 * w1 * t1 * 0.15,
-             wJ * t1 * 0.34, w1 * t1 * 0.16, inner, side2 * BOW * 0.85);
+             wJ * t1 * 0.26, w1 * t1 * 0.12, inner, side2 * BOW * 0.85);
   // the knuckle — the joint mass (elbow/knee) that kills the miter read.
   // 100-JUDGE PANEL REPORT (fix A4): the disc draws ONLY on a real bend.
   // PHASE-1 VISUAL AUDIT (report Phase 1 — Joints, frame evidence
@@ -1235,15 +1240,20 @@ export function handGlyph(
   }
   // the thumb lobe — a rounded bump on the wrist side, one subpath
   // (A2 FIX: tucked reach — thumb, not a second mass)
+  // UPGRADE U-01/F-13 (thumb floor): the lobe's reach rides a floored hand
+  // size (≥20px) — at side rigs the old s-scaled lobe shrank to a bump the
+  // width of the palm's edge notch; floored, every mitten reads thumb-first
+  // at 1080p.
   {
+    const sL = Math.max(s, 20);
     const fa = a + 1.05;
-    const bx = x + Math.sin(a) * s * 0.4, by = y + Math.cos(a) * s * 0.4;
-    const ex = x + Math.sin(fa) * s * 0.64, ey = y + Math.cos(fa) * s * 0.64;
+    const bx = x + Math.sin(a) * sL * 0.4, by = y + Math.cos(a) * sL * 0.4;
+    const ex = x + Math.sin(fa) * sL * 0.64, ey = y + Math.cos(fa) * sL * 0.64;
     ctx.moveTo(bx, by);
-    ctx.quadraticCurveTo(ex + Math.sin(a) * s * 0.15, ey + Math.cos(a) * s * 0.15, ex, ey);
+    ctx.quadraticCurveTo(ex + Math.sin(a) * sL * 0.15, ey + Math.cos(a) * sL * 0.15, ex, ey);
     ctx.quadraticCurveTo(
-      x + Math.sin(a) * s * 0.26 + Math.sin(a + Math.PI / 2) * s * 0.26,
-      y + Math.cos(a) * s * 0.26 + Math.cos(a + Math.PI / 2) * s * 0.26,
+      x + Math.sin(a) * sL * 0.26 + Math.sin(a + Math.PI / 2) * sL * 0.26,
+      y + Math.cos(a) * sL * 0.26 + Math.cos(a + Math.PI / 2) * sL * 0.26,
       bx, by
     );
     ctx.closePath();
@@ -2613,8 +2623,13 @@ export function drawStickmanV2(
     // from the collar down the chest center (a narrow kite with a knot
     // dot). A tie + dark mass = "a different person in the room" at any
     // scale, the same accessory-per-role rule the worker's cap follows.
+    // UPGRADE F-16 (cast silhouettes): the tie fills IVORY (the rolled-
+    // sleeve cloth tone) instead of ink — an ink tie on the suit's dark
+    // mass was invisible at side rigs, so the suit read as "the host with
+    // the lights off"; the ivory kite reads at every rig as the suit's
+    // one accent.
     if (suit) {
-      ctx.fillStyle = ink;
+      ctx.fillStyle = '#F7EFD8';
       ctx.beginPath();
       ctx.moveTo(neckX - 3.2, neckY + 6);
       ctx.lineTo(neckX + 3.2, neckY + 6);
@@ -3228,8 +3243,11 @@ export function drawStickmanV2(
     notePropDraw('coinStack');
     const sway = Math.sin(t / 2400 + seed * 3.1) * 1.6;
     for (let c = 0; c < 5; c++) {
-      const cy2 = hand.ey - 8 - c * 7.5;
-      const cxo = hand.ex + 14 + sway * (c / 4);
+      // UPGRADE F-23: the stack seats ON the palm (bottom coin's lower edge
+      // touches the hand point; the column centers over the palm) — the
+      // old +14/-8 offsets floated it just above the hand line.
+      const cy2 = hand.ey - 5 - c * 7.5;
+      const cxo = hand.ex + 10 + sway * (c / 4);
       ctx.fillStyle = PALETTE.goldDisplay;
       ctx.beginPath();
       ctx.ellipse(cxo, cy2, 13, 5.2, 0, 0, Math.PI * 2);
@@ -3604,11 +3622,14 @@ export function drawStickmanV2(
     // single tapered sweep along the chain's settled tip — one stroke, one
     // shape, a signature the feed can name.
     ctx.fillStyle = ink;
+    // UPGRADE U2 (crown-anchored hair comma): the tuft lives ON the skull's
+    // upper arc (base y −40, sweeping up-right to −52) instead of mid-face —
+    // a silhouette crest, not a squiggle between the brows.
     ctx.beginPath();
-    ctx.moveTo(-13, -26);
-    ctx.quadraticCurveTo(tn1.x, tn1.y, tn2.x, tn2.y);
-    ctx.quadraticCurveTo(tn2.x * 0.35, tn2.y * 0.55, -4, -30);
-    ctx.quadraticCurveTo(-10, -33, -13, -26);
+    ctx.moveTo(-12, -40);
+    ctx.quadraticCurveTo(tn1.x * 0.7 - 2, Math.min(tn1.y, -44), Math.max(4, Math.min(tn2.x * 0.55, 14)), -52 + (tn2.y + 26) * 0.2);
+    ctx.quadraticCurveTo(8, -46, 2, -40);
+    ctx.quadraticCurveTo(-6, -44, -12, -40);
     ctx.closePath();
     ctx.fill();
   }
@@ -3658,13 +3679,16 @@ export function drawStickmanV2(
   // feature". The becker head's design contract is ZERO interior
   // clutter; the nose broke it at both scales. The legacy cream heads
   // keep their ink hint (they are not the shipped style).
-  if (!becker) {
+  if (!becker && scale >= 1.8) {
     // 100-JUDGE VISUAL AUDIT (Fix 1 — THE OWNED FACE): the retired 0.22-alpha
     // wedge floated between the eyes like an artifact. The replacement is a
     // DRAWN nose in the caricature grammar — one confident side stroke from
     // the glasses bridge down to a small tip shadow, ink at 0.5 so it reads
     // as line work at every rig, not as a blush. The face gains its third
     // anchor (eyes / nose / mouth) and stops reading as a blank egg.
+    // UPGRADE U-01/F-12 (three-mark face): the nose draws only at hero rigs
+    // (≥2) — below that the face runs eyes/brows/mouth and stops reading as
+    // a scribbled egg at side-host scale.
     ctx.strokeStyle = rgba(ink, 0.5);
     ctx.lineWidth = 2.6;
     ctx.lineCap = 'round';
@@ -3912,16 +3936,22 @@ export function drawStickmanV2(
     // at 74% of its radius — still ink-dominant (the drawn-caricature
     // standard), but a visible ivory crescent survives at every scale and
     // the gasp can no longer swallow the eye.
-    const pup = Math.min(ivoryPupR * (1 + surprise * 0.1), surSclera * (0.84 - 0.12 * surprise)); // A4: fuller pupil, crescent survives the gasp
+    const pupBase = Math.min(ivoryPupR * (1 + surprise * 0.1), surSclera * (0.84 - 0.12 * surprise)); // A4: fuller pupil, crescent survives the gasp
+    // UPGRADE U1 (per-eye pupil cap): the cap is enforced per eye AGAINST
+    // THAT EYE's own sclera radius, so a wry/shock eye-scale multiplier can
+    // never inflate the pupil past its own white — the "one black goggle"
+    // close-up is geometrically impossible.
+    const pupL = Math.min(pupBase * eyeSL, surSclera * eyeSL * 0.78);
+    const pupR = Math.min(pupBase * eyeSR, surSclera * eyeSR * 0.78);
     ctx.beginPath();
-    ctx.ellipse(-14 + eyeDX, -6, pup * eyeSL, pup * eyeOpen * eyeSL, 0, 0, Math.PI * 2);
-    ctx.ellipse(14 + eyeDX, -6, pup * eyeSR, pup * eyeOpen * eyeSR, 0, 0, Math.PI * 2);
+    ctx.ellipse(-14 + eyeDX, -6, pupL, pupL * eyeOpen, 0, 0, Math.PI * 2);
+    ctx.ellipse(14 + eyeDX, -6, pupR, pupR * eyeOpen, 0, 0, Math.PI * 2);
     ctx.fill();
     // pupil glints — the alive eye. Fix 1 keeps them but shrinks the share
     // (0.3 → 0.22 of the pupil) so the whites never re-dominate the eye.
     ctx.fillStyle = '#FFFFFF';
-    ctx.beginPath(); ctx.arc(-14 + eyeDX - pup * 0.38, -6 - pup * 0.42, Math.max(0.8, pup * 0.22), 0, Math.PI * 2); ctx.fill();
-    ctx.beginPath(); ctx.arc(14 + eyeDX + pup * 0.38, -6 - pup * 0.42, Math.max(0.8, pup * 0.22), 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(-14 + eyeDX - pupL * 0.38, -6 - pupL * 0.42, Math.max(0.8, pupL * 0.22), 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(14 + eyeDX + pupR * 0.38, -6 - pupR * 0.42, Math.max(0.8, pupR * 0.22), 0, Math.PI * 2); ctx.fill();
   } else if (pose.browRaise > 0.55) {
     ctx.fillStyle = '#FFFFFF';
     ctx.beginPath();
@@ -4139,7 +4169,9 @@ export function drawStickmanV2(
   // cheek warmth — very subtle (P1-1 'becker': skipped — no interior clutter)
   // 100-JUDGE PANEL REPORT (fix A4): cheek warmth 0.16 → 0.09 — the plush
   // circles read as doll blush on a presenter; a whisper keeps the warmth.
-  if (!becker) {
+  if (!becker && scale >= 1.8) {
+    // UPGRADE U-01/F-12: cheek warmth is a hero-rig feature — at side rigs
+    // the two dots read as clutter between the glasses and the mouth.
     ctx.fillStyle = rgba(PALETTE.down, 0.09);
     ctx.beginPath(); ctx.ellipse(-21, 7, 5, 3.5, 0, 0, Math.PI * 2); ctx.fill();
     ctx.beginPath(); ctx.ellipse(21, 7, 5, 3.5, 0, 0, Math.PI * 2); ctx.fill();

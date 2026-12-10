@@ -1198,11 +1198,15 @@ export function drawFrame(
   }
 
   // chapter label (first seconds of each chapter, except during chapter card)
+  // UPGRADE F-02 (ONE top-band element per frame): the chapter-label pill
+  // stands down whenever the room rail drew — the rail is already chapter-
+  // coded architecture, and label + rail + title stacked three furniture
+  // layers into the top band on chapter-opening data frames.
   const chIdx = tl.chapters.findIndex((c) => t >= c.startMs && t < c.endMs);
   if (chIdx >= 0) {
     const chT = t - tl.chapters[chIdx].startMs;
     const inCard = tl.chapterCards.some((c) => t >= c.startMs && t < c.endMs);
-    if (!inCard && chT < 5000 && chIdx > 0) {
+    if (!inCard && chT < 5000 && chIdx > 0 && !getRoomFamily()) {
       drawChapterLabel(ctx, W, tl.chapters[chIdx].title, chT);
     }
   }
@@ -1236,7 +1240,11 @@ export function drawFrame(
   drawCaptions(ctx, W, H, t, tl.captionLines, {
     mode: opts.captions,
     maxRows: isOneRowScene ? 1 : 2,
-    maxWords: isOneRowScene ? 6 : 8,
+    // UPGRADE F-08 (caption churn): the 1-row scenes' 6-word window rewrote
+    // the pill every ~1.2s; 7 words keeps the one-row guarantee (the pill
+    // width cap still governs row breaks in drawCaptions) while cutting the
+    // rewrite frequency ~17%.
+    maxWords: isOneRowScene ? 7 : 8,
     // PHASE-0 (§7-D2): the 16:9 path opts into the caption-vs-headline
     // dedup — while a scene's serif headline is on screen, the karaoke
     // pill stands down for windows that repeat its words.
@@ -1283,7 +1291,9 @@ export function drawFrame(
   // grow — a 0.4s of dead air before the film says anything. 180ms is still
   // a cut-softening breath, but the first stroke is now fighting a veil,
   // not a wall.
-  const fadeIn = 1 - clamp01(t / 180);
+  // UPGRADE U3 (first-frame hook): the fade-in STARTS at 55% so frame 0
+  // shows the composed scene through a veil, never a blank field.
+  const fadeIn = 0.55 * (1 - clamp01(t / 180));
   const fadeOut = clamp01((t - (tl.durationMs - 1100)) / 1100);
   const white = Math.max(fadeIn, fadeOut);
   if (white > 0.001) {

@@ -232,7 +232,16 @@ export function bigTextScene(g: SceneCtx): void {
     // AUDIT-ROUND-3 (Fix 4): the underline WIPES left→right (a drawn
     // gesture under the words) instead of expanding from the center
     // (a loading bar). Reading direction = wipe direction.
-    const w = 560 * easeOutCubic(up2);
+    // UPGRADE U-05 (event cadence): on long statement holds the underline
+    // RE-SWEEPS with the director's event pulse — the image advances every
+    // ~3.8s even when the words are still.
+    // UPGRADE U-05 (panel iteration): the re-sweep runs on a DETERMINISTIC
+    // 3.8s clock (500ms wipe at each cycle start) — the event is guaranteed
+    // on screen at known times instead of depending on the hash-jittered
+    // pulse landing inside a sampled frame.
+    const reP = t % 3800;
+    const reSweep = reP < 500 ? easeOutCubic(reP / 500) : 1;
+    const w = 560 * Math.min(easeOutCubic(up2), reSweep);
     ctx.beginPath();
     ctx.moveTo(W / 2 - 280, H * 0.585);
     ctx.lineTo(W / 2 - 280 + w, H * 0.585);
@@ -346,8 +355,11 @@ export function bigTextScene(g: SceneCtx): void {
     if (hp > 0) {
       ctx.save();
       ctx.globalAlpha = hp * 0.95;
+      // UPGRADE F-17 (idle holds): the statement figure PRESENTS — one arm
+      // extended at the headline (pointL toward the centered type) instead
+      // of the arms-down wry hang that read as a bystander.
       drawStickmanV2(ctx, W * 0.905, H * 0.70, 1.9, t,
-        { pose: POSES.wry, look: -0.9, talk: clamp01((t - 700) / 600) * 0.7, faceScale: 1.15 }, 61);
+        { pose: POSES.pointL, look: -0.9, talk: clamp01((t - 700) / 600) * 0.7, faceScale: 1.15 }, 61);
       ctx.restore();
     }
   }
@@ -582,8 +594,11 @@ export function stampCardScene(g: SceneCtx): void {
     if (hp > 0) {
       ctx.save();
       ctx.globalAlpha = hp * 0.95;
+      // UPGRADE F-17 (idle holds): the statement figure PRESENTS — one arm
+      // extended at the headline (pointL toward the centered type) instead
+      // of the arms-down wry hang that read as a bystander.
       drawStickmanV2(ctx, W * 0.905, H * 0.70, 1.9, t,
-        { pose: POSES.wry, look: -0.9, talk: clamp01((t - 700) / 600) * 0.7, faceScale: 1.15 }, 61);
+        { pose: POSES.pointL, look: -0.9, talk: clamp01((t - 700) / 600) * 0.7, faceScale: 1.15 }, 61);
       ctx.restore();
     }
   }

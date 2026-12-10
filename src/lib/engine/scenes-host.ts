@@ -1116,12 +1116,35 @@ export function hostSceneV2(g: SceneCtx): void {
   // ("THE K-SHAPED ECONOMY") — both printing under THIS film's headlines on
   // every one-sentence beat. Derive-or-omit: a beat with no sub renders no
   // sub; a beat with no kicker renders no chip. The fallback copy is gone.
+  // UPGRADE U-04 (whole-sentence subs): pull.rest is the tail of sentence 1
+  // after the headline consumed its head — on many beats it STARTS
+  // mid-sentence ("complexity, and a large exit tax —…"). The sub now
+  // prefers sentence 2 WHOLE (a sentence-boundary start) and falls back to
+  // pull.rest only when the beat ships a single sentence.
   const sub = (g.s.sub as string) ??
-    (pull.rest ? (pull.rest.length > 110 ? pull.rest.slice(0, 109) + '…' : pull.rest)
-    : (voSentences[1] ? voSentences[1].slice(0, 110) : ''));
+    (voSentences[1] ? (voSentences[1].length > 110 ? voSentences[1].slice(0, 109) + '…' : voSentences[1])
+    // single-sentence beats: the rest is mid-sentence BY CONSTRUCTION — it
+    // renders only when it reads as a start (capital/numeral head, ≥12
+    // chars); otherwise the headline stands alone (the derive-or-omit law).
+    : (pull.rest && pull.rest.length >= 12 && /^[A-Z0-9$"\u2018\u201c]/.test(pull.rest.trim())
+       ? (pull.rest.length > 110 ? pull.rest.slice(0, 109) + '…' : pull.rest)
+    : ''));
 
   // kicker chip — derived or omitted (S3)
-  const kick = (g.s.kicker as string) ?? '';
+  // UPGRADE U6 (duplicate-copy guard): a kicker that restates the headline
+  // or the sub (≥70% token overlap, same rule srcCite uses) stands down —
+  // the beat's sentence renders ONCE, in the serif, never twice on a frame.
+  const kickRaw = (g.s.kicker as string) ?? '';
+  const tokSet = (v: string): Set<string> =>
+    new Set(v.toLowerCase().split(/[^a-z0-9]+/).filter((w) => w.length > 3));
+  const kickTok = tokSet(kickRaw);
+  const headTok = tokSet(lines.join(' '));
+  const subTok = tokSet(sub || '');
+  const kickDup =
+    kickTok.size > 0 &&
+    (([...kickTok].filter((w) => headTok.has(w)).length / kickTok.size) >= 0.7 ||
+     (subTok.size > 0 && [...kickTok].filter((w) => subTok.has(w)).length / kickTok.size >= 0.7));
+  const kick = kickDup ? '' : kickRaw;
   let kw = 0;
   if (kick) {
   setFont(ctx, 34, 600); // v9 (D-07): floor

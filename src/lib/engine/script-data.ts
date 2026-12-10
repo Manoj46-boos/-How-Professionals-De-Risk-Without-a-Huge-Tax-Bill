@@ -49,7 +49,8 @@ const KILL: Record<number, { items: string[]; hazards: Array<[string, string]>; 
     src: 'SEC Rule 10b5-1; Form 4 filings',
     items: [
       'WRONG ANSWER IF — you think it trades on what you know',
-      'WRONG ANSWER IF — you need the tax gone (it does nothing for it)',
+      // UPGRADE U-07: on-screen row shortened to clear the 40px floor (VO unchanged)
+      'WRONG ANSWER IF — you need the tax gone (it does nothing)',
       'WRONG ANSWER IF — you cannot commit to a schedule',
     ],
     hazards: [['90–120d', 'COOLING-OFF'], ['MNPI', 'CERTIFICATION'], ['10-Q/10-K', 'DISCLOSURE'], ['FORM 4', 'CHECKBOX']],

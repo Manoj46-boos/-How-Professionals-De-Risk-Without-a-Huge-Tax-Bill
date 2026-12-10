@@ -866,10 +866,14 @@ export function scenePlate(
     const bandTop = H * 0.66;
     const fg = ctx.createLinearGradient(0, bandTop, 0, H);
     fg.addColorStop(0, rgba(PALETTE.ink, 0));
-    // fix 6.3: 0.16/0.22 -> 0.20/0.28 — the ground must read as a FLOOR the
-    // figure stands on at the 320px gate, not a whisper under the plate.
-    fg.addColorStop(0.45, rgba(PALETTE.ink, 0.2));
-    fg.addColorStop(1, rgba(PALETTE.ink, 0.28));
+    // UPGRADE U-08 (F-04: BOTTOM-THIRD MUD): the 0.20/0.28 ink band stacked
+    // with paintBg's floor gradient, the perspective floor lines and the
+    // 0.42 vignette corners over bgBottom #D3BE8B into a brown smear under
+    // the figures. One register down across the stack (this band 0.20/0.28
+    // → 0.13/0.18; the vignette 0.42 → 0.34) — the ground still reads as a
+    // floor at the 320px gate, but the lower third stops drying into mud.
+    fg.addColorStop(0.45, rgba(PALETTE.ink, 0.13));
+    fg.addColorStop(1, rgba(PALETTE.ink, 0.18));
     ctx.fillStyle = fg;
     ctx.fillRect(0, bandTop, W, H - bandTop);
   }
@@ -1059,29 +1063,36 @@ export function drawRoomRail(
       ctx.stroke();
       // the rail starts past the channel lockup (x >= 0.17W — the
       // lockup owns 0.02-0.14W; the rail never plates it)
-      const tags: [number, string, string][] = [
-        [0.17, '+18%', PALETTE.up], [0.36, '+20%', PALETTE.up],
-        [0.56, '-7%', PALETTE.down], [0.76, '+11%', PALETTE.up],
+      // UPGRADE U-06 (F-03: REAL NUMBERS ON THE TAPE): the rail carried the
+      // previous film's fabricated +18%/+20%/−7%/+11% tags and a fake LIVE
+      // dot — invented numbers on a sourced-numbers channel. The tape now
+      // shows THIS film's four sourced headline stats (cold-open beats 1-2,
+      // the framework chapter and the tax chapter all state these on screen):
+      // 2/3 underperform · 40% catastrophic loss · $3.7M the bill · 6 exits.
+      const tags: [string, string][] = [
+        ['2/3 UNDERPERFORM', PALETTE.up], ['40% −70%+', PALETTE.down],
+        ['$3.7M BILL', PALETTE.down], ['6 EXITS', PALETTE.goldDeep],
       ];
-      tags.forEach(([fx, label, col]) => {
-        const tx = W * fx;
-        ctx.fillStyle = rgba(col, 0.42);
-        roundRect(ctx, tx, fy - 10, 86, 34, 8);
+      let tx = W * 0.17;
+      const tapeEnd = W * 0.94;
+      // measure first so the four chips share the tape evenly
+      ctx.font = '700 20px Inter, sans-serif';
+      const widths = tags.map(([label]) => Math.max(86, ctx.measureText(label).width + 34));
+      const gap = Math.max(24, (tapeEnd - tx - widths.reduce((a, b) => a + b, 0)) / (tags.length - 1));
+      tags.forEach(([label, col], i) => {
+        const cw = widths[i];
+        ctx.fillStyle = rgba(col, 0.30);
+        roundRect(ctx, tx, fy - 10, cw, 34, 8);
         ctx.fill();
         ctx.strokeStyle = rgba(PALETTE.ink, 0.34);
         ctx.lineWidth = 2.5;
-        roundRect(ctx, tx, fy - 10, 86, 34, 8);
+        roundRect(ctx, tx, fy - 10, cw, 34, 8);
         ctx.stroke();
         ctx.fillStyle = rgba(PALETTE.ink, 0.62);
-        ctx.font = '700 20px Inter, sans-serif';
         ctx.textAlign = 'center';
-        ctx.fillText(label, tx + 43, fy + 14);
+        ctx.fillText(label, tx + cw / 2, fy + 14);
+        tx += cw + gap;
       });
-      // the LIVE dot — the tape is alive
-      ctx.fillStyle = rgba(PALETTE.down, 0.55);
-      ctx.beginPath();
-      ctx.arc(W * 0.905, fy + 16, 6, 0, Math.PI * 2);
-      ctx.fill();
     } else if (family === 'charts') {
       // THE PEGBOARD STRIP — the analyst's wall: a dotted peg row with two
       // hanging tools (ruler, pencil) silhouettes.

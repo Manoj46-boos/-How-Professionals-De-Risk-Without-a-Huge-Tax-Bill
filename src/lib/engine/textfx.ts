@@ -513,13 +513,13 @@ export function drawChapterCard(
     const total = Math.max(2, Math.min(totalChapters, 12));
     const pitch = total > 1 ? 0.68 / (total - 1) : 0;
     const mapY = H * 0.76;
-    setFont(ctx, 44, 700, FONT_DISPLAY);
+    setFont(ctx, 48, 700, FONT_DISPLAY);
     ctx.textAlign = 'center';
     ctx.textBaseline = 'alphabetic';
     for (let i = 1; i <= total; i++) {
       const mx = W * (0.5 + (i - (total + 1) / 2) * pitch);
       const cur = i === index;
-      ctx.fillStyle = cur ? PALETTE.goldNumeral : rgba(PALETTE.ink, 0.28);
+      ctx.fillStyle = cur ? PALETTE.goldNumeral : rgba(PALETTE.ink, 0.38);
       ctx.fillText(String(i).padStart(2, '0'), mx, mapY);
       if (i < total) {
         ctx.strokeStyle = rgba(PALETTE.ink, 0.16);
@@ -692,8 +692,12 @@ export function drawChapterCard(
     // mid-stride at every chapter break. The arrival now completes at 620ms,
     // inside the card's visible window (an action must land within the shot
     // it belongs to — basic cut discipline).
-    const w = walkIn(t, -50, 150, 620, arrivePose, 0.55, 3);
-    drawStickmanV2(ctx, w.x, sy + 58, 0.55, t, { pose: w.pose, alpha: a, look: 0.9, scarf: true }, 3);
+    // UPGRADE F-36: the guide walks at 0.85 rig (was 0.55 — a 142px mark,
+    // not a character) and settles clear of the signpost pole; the chapter
+    // map numerals step 44 → 48 with one register more ink so the map
+    // survives the 320px gate.
+    const w = walkIn(t, -60, 108, 620, arrivePose, 0.85, 3);
+    drawStickmanV2(ctx, w.x, sy + 58, 0.85, t, { pose: w.pose, alpha: a, look: 0.9, scarf: true }, 3);
     ctx.restore();
   }
   ctx.restore();
@@ -837,13 +841,16 @@ export function drawProgressBar(
   ctx.fillStyle = rgba(PALETTE.muted, 0.28);
   roundRect(ctx, 0, y, W, 8, 0);
   ctx.fill();
-  ctx.fillStyle = PALETTE.up;                 // v5: teal progress
+  // UPGRADE F-09 (gold identity): the progress fill rides the film's gold
+  // (the teal read was the previous film's brand) and the chapter ticks
+  // double to 6px — the 3.4px white dots were invisible at feed scale.
+  ctx.fillStyle = PALETTE.gold;
   roundRect(ctx, 0, y, W * clamp01(progress), 8, 0);
   ctx.fill();
   for (const f of chapterFracs) {
-    ctx.fillStyle = rgba('#FFFFFF', 0.9);
+    ctx.fillStyle = rgba(PALETTE.ink, 0.55);
     ctx.beginPath();
-    ctx.arc(f * W, y + 4, 3.4, 0, Math.PI * 2);
+    ctx.arc(f * W, y + 4, 6, 0, Math.PI * 2);
     ctx.fill();
   }
   ctx.restore();

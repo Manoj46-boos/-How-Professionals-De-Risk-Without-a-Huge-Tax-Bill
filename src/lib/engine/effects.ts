@@ -475,7 +475,11 @@ export function lightVignette(ctx: CanvasRenderingContext2D, W: number, H: numbe
   // report's prescribed 0.40-0.45 band. The corners stop drying the frame
   // into the grey-sage fog; the drawn alpha is this constant × the
   // call-site strength (the director's post-pass).
-  g.addColorStop(1, rgba(PALETTE.shadow, 0.42 * strength));
+  // UPGRADE U-08 (F-04: BOTTOM-THIRD MUD): the 0.42 corners stack with the
+  // scenePlate floor band and the paintBg floor gradient into a brown
+  // smear. One register down: 0.42 → 0.34 (inside the report's own
+  // 0.30-0.45 band; the edges keep their value structure without mud).
+  g.addColorStop(1, rgba(PALETTE.shadow, 0.34 * strength));
   ctx.fillStyle = g;
   ctx.fillRect(0, 0, W, H);
 }
