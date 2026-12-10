@@ -12,7 +12,7 @@ import { drawParticles, emitterKindFor } from './particles';
 import { drawCaptions, drawChapterCard, drawChapterLabel, drawProgressBar, drawWatermark } from './textfx';
 import { Timeline, beatAt } from './timeline';
 import { SceneCtx, SceneDrawer, REACTIONS, reactionAt, resetHeadlineDedup } from './scene-context';
-import { collisionGuard, collisionGuard as guardRef, resetGuard, setGuardOverlay, setGuardCamera, collectViolations } from './collision';
+import { collisionGuard, collisionGuard as guardRef, resetGuard, setGuardOverlay, setGuardCamera, collectViolations, setReactionLive } from './collision';
 import { AMP, HERO } from './perception';
 // PHASE 1 (100-Judge audit Table 6): per-frame registry resets for the
 // scale law + the prop ledger (the harness asserts them per evidence frame).
@@ -23,6 +23,8 @@ import { resetFigureRegistry } from './scale-law';
 import { setFrameContext, resetOccupancy, familyOf } from './composition';
 import { resetPropLedger, resetPropDraws } from './scene-props';
 import { hostScene, splitNumbersScene, divergeKScene, channelIntroScene, recapSplitScene, paradoxResolveScene } from './scenes-host';
+// U6 (Frame Quality Review — MOTION CADENCE): the beat-event scheduler
+import { eventDue } from './cadence';
 import {
   chartTwinScene, chartJourneyScene, pieChartScene, dotGridScene, magChipsScene,
   barsCompareScene, trioConvergeScene, kDefScene, credibilityChipsScene, gasPumpScene,
@@ -667,7 +669,14 @@ function cameraV2(
   // whole-camera hard cap holds at 1.12 (the hero-move ceiling). This
   // is the structural fix — layouts no longer depend on per-scene
   // hand-tuning to stay inside the frame.
-  if (camScale > 1.12) camScale = 1.12;
+  // U8 (Frame Quality Review — THE REACTION REGISTER): the hard 1.12 cap
+  // meant reaction pushes calibrated 0.32-0.40 peaked at 1.12 — the
+  // "close-up" read shipped as a nudge. While a reaction window is live
+  // the cap rises to 1.20 (the certified crop headroom for the face zone;
+  // the guard keeps asserting the pre-reaction steady camera, and reactions
+  // never co-occur with the exit grammar). Steady framing keeps 1.12.
+  const CAM_CAP = rP > 0.04 ? 1.20 : 1.12;
+  if (camScale > CAM_CAP) camScale = CAM_CAP;
   if (groupDur > 1400) {
     const exitP0 = clamp01((gt - (groupDur - 420)) / 420);
     if (exitP0 > 0 && camScale > 1.06) {
@@ -878,6 +887,10 @@ export function drawFrame(
     t: bt,
     sceneT: bt + (beat.startMs - tl.beats[group.beatIdx].startMs),
     d: groupDur,
+    // U6 (Frame Quality Review — MOTION CADENCE): the deterministic event
+    // pulse every ~3.8s on groups >= 4s (seeded by group index so events
+    // never metronome). Drawers wire one of their own events to it.
+    eventPulse: eventDue(gt, groupDur, group.beatIdx),
     p: clamp01(gt / groupDur),
     beatP: clamp01(bt / beatDur),
     s: sceneProps,
@@ -910,6 +923,9 @@ export function drawFrame(
   const groupIdx = allGroups.indexOf(group);
   cameraV2(ctx, gt, groupDur, beat.beat.scene.type, beat.chapter, groupIdx, beat.beat.scene.sceneKey,
     groupIdx === allGroups.length - 1, beat.beat.scene.numberNamed === true);
+  // U13: publish the reaction-window state so the collision guard asserts
+  // figure-vs-pill during reaction close-ups too (same clock as cameraV2).
+  setReactionLive(reactionAt(beat.beat.scene.sceneKey, gt, groupDur) > 0.04);
   // 1-2% scale punch that decays over 160ms right after each hard cut
   // PANEL-12 / P2-3 (report §14.3): bigText and stampCard land the film's
   // loudest words — their punch amplifies 0.035 → 0.05 so the cut itself
@@ -1205,6 +1221,16 @@ export function drawFrame(
   // texts fighting). One row keeps the pill high; the strip keeps its band.
   const isOneRowScene =
     isHostScene || beat.beat.scene.type === 'splitNumbers' || beat.beat.scene.type === 'endScreen';
+  // U9 (Frame Quality Review — ATMOSPHERE NEVER TOUCHES READING FURNITURE):
+  // the vignette drew LAST — after captions, the watermark and the progress
+  // bar — darkening their outer corners every frame. It now finishes the
+  // SCENE (after chapter overlays, before the reading furniture), which is
+  // the cinematic-focus job it exists for.
+  // B15 (MINT MONOTONY): the mint rooms carry the mud complaint — the
+  // vignette's edge ring over the sage wash grey-greened the lower third.
+  // Mint chapters run a lighter edge (0.30 -> 0.22); the gold/coral rooms
+  // keep the full cinematic focus.
+  lightVignette(ctx, W, H, [0, 1, 4, 5, 6, 7].includes(beat.chapter) ? 0.22 : 0.30);
   drawCaptions(ctx, W, H, t, tl.captionLines, {
     mode: opts.captions,
     maxRows: isOneRowScene ? 1 : 2,
@@ -1216,7 +1242,11 @@ export function drawFrame(
     // S19: statement beats — where the serif headline IS the message —
     // suppress near-duplicate captions at a lower overlap so the same idea
     // never renders twice in one frame.
-    dedupThreshold: (beat.beat.scene.type === 'bigText' || beat.beat.scene.type === 'stampCard') ? 0.35 : undefined,
+    // S-16 (Frame Quality Review): statement dedup threshold 0.35 → 0.55 —
+    // at 0.35 a window sharing a third of its words with the headline stood
+    // down while still carrying new information (the unspoken-words rule in
+    // scene-context is the second guard).
+    dedupThreshold: (beat.beat.scene.type === 'bigText' || beat.beat.scene.type === 'stampCard') ? 0.55 : undefined,
   });
 
   // watermark — PANEL-10 (guard v2): drawn BEFORE collectViolations so its
@@ -1244,11 +1274,6 @@ export function drawFrame(
   // rule ("delete what cannot clear the 320 gate, do not fade it")
   // finally applied to this layer. The vignette below carries the frame's
   // finishing weight alone.
-  // B15 (MINT MONOTONY): the mint rooms carry the mud complaint — the
-  // vignette's edge ring over the sage wash grey-greened the lower third.
-  // Mint chapters run a lighter edge (0.30 -> 0.22); the gold/coral rooms
-  // keep the full cinematic focus.
-  lightVignette(ctx, W, H, [0, 1, 4, 5, 6, 7].includes(beat.chapter) ? 0.22 : 0.30);
 
   // global fades: from white at start, to white at end
   // P1-8 (report §12.8): the cold-open white fade 600ms → 180ms. The 600ms

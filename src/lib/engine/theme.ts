@@ -267,6 +267,20 @@ export function safeY(y: number, H: number, h = 56): number {
   return Math.min(y, progTop - h);
 }
 
+/**
+ * U2 (Frame Quality Review — THE HOST-IN-FRAME LAW): the drawn torso spans
+ * ±56 rig units about the host anchor; several side hosts were anchored at
+ * x where the torso crossed a frame edge (sequenceStack −30px, lockup −34px,
+ * ruleChange −20px, taxStack −12px, killCard −7px, barsCompare 8px margin).
+ * Every host anchor goes through this clamp: torso half-width + a 40px
+ * screen margin at BOTH x-edges, walk entrances included. Design space is
+ * the 1920-wide grid; W is passed so portrait pipelines inherit the law.
+ */
+export function hostXInFrame(x: number, scale: number, W = 1920): number {
+  const half = 56 * scale;
+  return Math.max(half + 40, Math.min(W - half - 40, x));
+}
+
 /** rgba() helper: pass a #rrggbb color and alpha. */
 export function rgba(hex: string, a: number): string {
   const h = hex.replace('#', '');

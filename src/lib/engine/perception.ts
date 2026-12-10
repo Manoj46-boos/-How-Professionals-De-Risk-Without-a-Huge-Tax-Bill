@@ -48,7 +48,11 @@ export const AMP = {
    *  stroke-shared 60% coupling keeps it a CURVE wobble, not a shiver.
    *  The sub-1.5 clean-vector gate is untouched (half a texture reads
    *  worse than none — the verdict's own call). */
-  boilPx: 1.2,
+  // U8 (Frame Quality Review — THE INK TEXTURE SHIPPED AT HALF AMP): the
+  // audit text commits 2.2 but the constant shipped 1.2 — the hand-drawn
+  // boil read as clean vectors at working rigs. 1.8 restores the texture;
+  // the per-draw screen caps (4px mid / 6px hero) still bound it.
+  boilPx: 1.8,
   /* A7 MARKET-STANDARD FIX (review report A7 [P2] — THE AGITATED STILL):
    * the three boil systems (pose jitter, width texture, head contour) ran
    * at independent registers and the combined still-frame read was

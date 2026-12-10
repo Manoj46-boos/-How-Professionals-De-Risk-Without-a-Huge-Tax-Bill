@@ -20,6 +20,11 @@ export interface SceneCtx {
   sceneT: number;
   /** scene group duration ms */
   d: number;
+  /** U6 (Frame Quality Review — MOTION CADENCE): the deterministic event
+   *  pulse for this group (0 when nothing is due, else a 0..1 envelope over
+   *  a 500ms window every ~3.8s). Long single-staging groups wire ONE of
+   *  their own events to it so the image advances with the script. */
+  eventPulse?: number;
   /** scene group progress 0..1 */
   p: number;
   /** current beat progress 0..1 */
@@ -161,6 +166,10 @@ export function captionDuplicatesHeadline(windowWords: string[], threshold = DED
   const head = new Set(headlineWords);
   let hits = 0;
   for (const w of ws) if (head.has(w)) hits++;
+  // S-16 (Frame Quality Review): a window carrying MORE new words than
+  // shared ones is new information, not a restatement — it never stands
+  // down, whatever the threshold.
+  if (ws.length - hits > hits) return false;
   return hits / ws.length >= threshold;
 }
 

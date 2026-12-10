@@ -6,7 +6,7 @@
  */
 
 import { clamp, clamp01, easeInOutCubic, easeOutBack, easeOutCubic, hash01, hashStr, lerp, seamArrival, springTo } from './easing';
-import { PALETTE, TONE, card, chip, chipWidth, rgba, roundRect, setFont, paintBg, glowBlob, scenePlate, chapterFamily, CAPTION_ZONE_TOP, TYPE_FLOOR, LABEL_FLOOR, FONT_DISPLAY, toneRoom, deskRule, valuePlaneFor, roomFill } from './theme';
+import { PALETTE, TONE, card, chip, chipWidth, rgba, roundRect, setFont, paintBg, glowBlob, scenePlate, chapterFamily, CAPTION_ZONE_TOP, TYPE_FLOOR, LABEL_FLOOR, FONT_DISPLAY, toneRoom, deskRule, valuePlaneFor, roomFill, safeY, hostXInFrame, fitText } from './theme';
 import { bokehField, kMotifs, lightRays, drawK, drawK3D, sparkles, hazeBands, impactRing, microShake, depthShift } from './effects';
 import { SceneCtx } from './scene-context';
 import { REACTIONS, reactionAt, reactionStart } from './scene-context';
@@ -159,7 +159,7 @@ export function hostSmall(
   // hand-prop slot ('holdCard' | 'coinStack'); the call site resolves it
   // through the prop ledger before passing. LAST position — existing call
   // sites are untouched.
-  prop?: 'holdCard' | 'coinStack',
+  prop?: 'holdCard' | 'coinStack' | 'padlock',
   // B6 MARKET-STANDARD FIX (review report B6 [P2] — OCCLUSION WITHOUT
   // INTENT): passthrough of the split-draw phase — a scene that stages the
   // host BEHIND its data draws 'far' (shadow + far limbs) before the data
@@ -1291,7 +1291,11 @@ export function dotGridScene(g: SceneCtx): void {
   // ON the field's bottom-right corner (the counted dots) every frame —
   // the declared in-data depth beat the other drawers stage.
   declareHostContact('dotGrid:field@190');
-  hostSmall(g, 1330, 'present', 8, H * 0.66, 1.5, 0, 'aha', 1.4, 1, true, 0.4,
+  // U3 (Frame Quality Review — REACH-TRUE CONTACTS): the host steps to
+  // 1265 so the declared palm lands ON the field's bottom-right corner
+  // inside 1.02x span (the 1330 anchor left the solve 1.30x over reach —
+  // the hovering-palm class).
+  hostSmall(g, 1265, 'present', 8, H * 0.66, 1.5, 0, 'aha', 1.4, 1, true, 0.4,
     undefined, undefined, { x: 1188, y: 676, hand: 'palm', easeAt: 700 }, 'left', undefined,
     // P2 (Verdict report — BALANCE THE NUMBERS): the counting beat's coin
     // stack rides the near palm, ledger-resolved.
@@ -1396,7 +1400,15 @@ export function magChipsScene(g: SceneCtx): void {
     // premium staging: the left margin at 1.2 (+29% area over the shipped
     // 1.1), palm ON the stat card's left edge — the contact verb holds.)
     hostSmall(g, 185, 'present', 22, H * 0.66, 1.3, 0, 'aha', 1.4, 1, false, 0.4, // B2: 1.2 → 1.3 — clears the data family's new 3% presenter floor
-      undefined, undefined, { x: 261, y: H * 0.50 + 60, hand: 'palm' as const }, 'right', true);
+      undefined, undefined,
+      // U3 (Frame Quality Review — GRIP STARTS WHEN THE PROP EXISTS): the
+      // palm solved onto the card's left edge from t=0 — 2.4s of gripping
+      // empty air before the first stat card lands. The contact now waits
+      // for the card (sceneT > 2400) and targets the card edge within
+      // 1.02x span (118px vs the 131px reach at 1.3 — the old (261, 600)
+      // sat 1.11x over, the hovering class).
+      (g.sceneT ?? g.t) > 2400 ? { x: 269, y: H * 0.50 + 20, hand: 'palm' as const } : undefined,
+      'right', true);
   }
   sourceTag(ctx, W, s.source as string, H - 60);
 }
@@ -1416,7 +1428,7 @@ export function barsCompareScene(g: SceneCtx): void {
   // cap) draws OVER them. Two forearms at two depths around one data
   // edge: occlusion becomes staging. Both passes run the identical pose
   // math (pure f(t)) — the two passes reassemble one figure.
-  hostSmall(g, 84, 'present', 13, H * 0.66, 1.6,
+  hostSmall(g, hostXInFrame(84, 1.6), 'present', 13, H * 0.66, 1.6,
     // U2 (Visual QA report — REACTIONS ON THE HERO NUMBERS): the Valur
     // verdict beat's window drives the take on its own clock; other
     // barsCompare beats are unaffected (keyed by sceneKey).
@@ -1575,7 +1587,7 @@ export function barsCompareScene(g: SceneCtx): void {
   // natural reach (no P2 root pull needed).
   // B6: the NEAR pass — drawn after the rows, the grip and near leg ride
   // IN FRONT of the data while the far plane sits behind it (above).
-  hostSmall(g, 84, 'present', 13, H * 0.66, 1.35, 0, 'aha', 1.4, 1, true, 0.4,
+  hostSmall(g, hostXInFrame(84, 1.35), 'present', 13, H * 0.66, 1.35, 0, 'aha', 1.4, 1, true, 0.4,
     undefined, undefined, { x: 198, y: 458, hand: 'fist' as const }, 'right',
     undefined, undefined, 'rest');
 }
@@ -3349,9 +3361,18 @@ export function statCardsScene(g: SceneCtx): void {
     // at hw−140 = 1010px (the full card interior below the numeral and
     // clear of the 40px plate pad), two lines max — the tag chip sits at
     // the card's TOP right (y≈hy0+62), the label at y≥hy0+306: no overlap.
+    // U12 (Frame Quality Review — NEVER SILENT-SLICE): the label wrapped at
+    // 40px and .slice(0, 2) dropped a third line without telling anyone.
+    // The label fit-shrinks (40 → 30 floor) until the COMPLETE string fits
+    // two lines; the slice stays as the last resort.
     setFont(ctx, 40, 600);
     ctx.fillStyle = valuePlane === 'room' ? PALETTE.ink : PALETTE.inkSoft;
-    const labelLines = wrapText(ctx, String(hero.label ?? ''), hw - 140, 40, 600).slice(0, 2);
+    let lsz = 40;
+    while (wrapText(ctx, String(hero.label ?? ''), hw - 140, lsz, 600).length > 2 && lsz > 30) {
+      lsz -= 2;
+      setFont(ctx, lsz, 600);
+    }
+    const labelLines = wrapText(ctx, String(hero.label ?? ''), hw - 140, lsz, 600).slice(0, 2);
     labelLines.forEach((ln, j) => ctx.fillText(ln, hx0 + 72, hy0 + 306 + j * 48));
     // the tag — a tone chip at the card's top right, RIGHT-ALIGNED so it
     // can never reach the side host's envelope (the guard caught the

@@ -1530,7 +1530,7 @@ export function drawStickmanV2(
      * a stat card's edge (grip + lean); 'coinStack' — a coin stack balanced
      * on the near palm (the counting beats). Silhouette events, ledger-
      * governed like every other prop. */
-    prop?: 'coffee' | 'thumb' | 'holdCard' | 'coinStack';
+    prop?: 'coffee' | 'thumb' | 'holdCard' | 'coinStack' | 'padlock';
     /** v10.1 (panel 11 re-review): register the FULL-BODY envelope as a
      * 'host' rect for the guard's host-vs-content check. Side hosts /
      * walk hosts set this; diagram characters (ownerWorker figures, the
@@ -1809,9 +1809,34 @@ export function drawStickmanV2(
   // step shrinks to a honest weight transfer (0.55 of the excess, capped at
   // 0.15 of reach) and scenes must stage the mark within reach (the B1/B2
   // staging pass); the residual gap reads as a lean, never a stretch.
+  // ── U3 (Frame Quality Review — REACH-TRUE CONTACTS) ───────────────────────
+  // The honest step cap grows 0.15 → 0.50 of reach: the measured contacts on
+  // the shipped beats ran 1.15x-1.32x over reach and the old cap could not
+  // close them (hovering palms). And when the step STILL cannot close the
+  // gap, the contact is declared a POINT instead of a touch — a declared
+  // point never lies about touching.
+  // U1b (HEAD-CROSSING GATE): a contact target above the shoulder line makes
+  // the bent arm swing ACROSS the face (the "arm-beam" defect on the
+  // editorial reprises). Such targets are downgraded to a pointAt clearance
+  // solve before any reach math runs — the arm points AT the chip, never
+  // bends across the head to reach it.
   if (r.contact) {
     // rig skeleton literals (the rig constants below are declared after the
     // body plan): legs 54+50, torso 78 → span proxy 182; arms 58+54 = 112.
+    const REACH = 1.0 * scale * 182 * 0.62;
+    const shSceneX0 = cx + (r.flip ? -1 : 1) * 4 * scale;
+    const shSceneY0 = groundY - 182 * scale;
+    if (r.contact.y < shSceneY0) {
+      // head-crossing class: downgrade to a clearance point (keep the
+      // contact registration for the guard — the point target rect).
+      const headGateTarget = {
+        x: r.contact.x - 30, y: r.contact.y - 20, w: 120, h: 56,
+        hand: 'point' as const, strength: 0.9,
+      };
+      r = { ...r, pointAt: headGateTarget, contact: undefined };
+    }
+  }
+  if (r.contact) {
     const REACH = 1.0 * scale * 182 * 0.62;
     const shSceneX0 = cx + (r.flip ? -1 : 1) * 4 * scale;
     const shSceneY0 = groundY - 182 * scale;
@@ -1819,18 +1844,36 @@ export function drawStickmanV2(
     const pdy = r.contact.y - shSceneY0;
     const pdist = Math.hypot(pdx, pdy) || 1;
     if (pdist > REACH) {
-      const pull = (pdist - REACH) / pdist;
       const shift = (pdx / pdist) * (pdist - REACH) * 0.55;
-      const maxShift = REACH * 0.15;
+      const maxShift = REACH * 0.5; // U3: was 0.15 — measured cases need up to 0.5
       cx += Math.max(-maxShift, Math.min(maxShift, shift));
+      // U3: if still out of reach after the step, declare a POINT.
+      const rootX2 = cx + (r.flip ? -1 : 1) * 4 * scale;
+      const rootY2 = groundY - 182 * scale;
+      const stillFar = Math.hypot(r.contact.x - rootX2, r.contact.y - rootY2) > REACH * 1.02;
+      if (stillFar) {
+        r = {
+          ...r,
+          pointAt: {
+            x: r.contact.x - 26, y: r.contact.y - 26, w: 52, h: 52,
+            hand: 'point' as const, strength: 0.85,
+          },
+          contact: undefined,
+        };
+      }
     }
     // REACH LAW: the referee gate — the drawn chain (root-to-target after
-    // the honest 0.55/0.15 step) may never exceed 1.15x the rig's span.
+    // the honest step) may never exceed 1.15x the rig's span.
     {
       const rootX = cx + (r.flip ? -1 : 1) * 4 * scale;
       const rootY = groundY - 182 * scale;
-      auditArmLength('contact', Math.hypot(r.contact.x - rootX, r.contact.y - rootY), REACH,
-        rootX, rootY, r.contact.x, r.contact.y);
+      const ref = (r as { contact?: { x: number; y: number }; pointAt?: { x: number; y: number } });
+      const tx = ref.contact ? ref.contact.x : (ref.pointAt ? ref.pointAt.x : 0);
+      const ty = ref.contact ? ref.contact.y : (ref.pointAt ? ref.pointAt.y : 0);
+      if (ref.contact || ref.pointAt) {
+        auditArmLength('contact', Math.hypot(tx - rootX, ty - rootY), REACH,
+          rootX, rootY, tx, ty);
+      }
     }
     void pdy;
   }
@@ -1932,15 +1975,25 @@ export function drawStickmanV2(
     // the sweep asserts. The old 48·scale height put the band bottom at
     // groundY + 36·scale = 825 at the dip — 102 sweep violations.
     const feetHalf = r.walkPhase !== undefined ? 80 : (r.contact ? 70 : 48);
+    // U13 (Frame Quality Review): the edge exemption is a WALKING privilege —
+    // a parked figure whose envelope crosses a frame edge flags again (the
+    // guard's old id-based test exempted any crossing stickman forever,
+    // which is how the parked left-edge hosts shipped unseen). Walking
+    // figures register edge:false (the mid-entrance staging); parked ones
+    // register edge-true.
+    const walking = r.walkPhase !== undefined;
     registerRect(
       `stickman@${Math.round(cx)},${Math.round(groundY)}`,
       cx - feetHalf * scale, groundY - 12 * scale, feetHalf * 2 * scale, 37 * scale,
-      'host'
+      'host',
+      { edge: !walking }
     );
   } else {
     registerRect(
       `stickman@${Math.round(cx)},${Math.round(groundY)}`,
-      cx - 122 * scale, groundY - 12 * scale, 244 * scale, 48 * scale
+      cx - 122 * scale, groundY - 12 * scale, 244 * scale, 48 * scale,
+      'content',
+      { edge: r.walkPhase !== undefined ? false : true }
     );
   }
   // AUDIT-ROUND-2 (fix 19 — the split draw): 'far' renders shadow + far
@@ -2790,20 +2843,37 @@ export function drawStickmanV2(
       const t2 = Math.min(exX, exY);
       return { x: cxr + (dx2 / l2) * t2, y: cyr + (dy2 / l2) * t2, inside: true };
     };
+    // U1 (Frame Quality Review — THE ARM-BEAM): the enforce solve used to
+    // drag a hand that entered the clearance zone ABOVE the band to the
+    // band's TOP edge — near the frame's top corner — and the bent arm
+    // swung across the face to get there (the "arm-beam" on the editorial
+    // reprises). Three guards now: (1) a hand already clear ABOVE the
+    // column is left where the gesture put it (it plates no text there);
+    // (2) the push target must be inside 1.15x arm span — the enforce
+    // never stretches; (3) unchanged: only a hand inside the clearance
+    // zone of the TRUE rect fires.
     let fire = false;
+    let target: { x: number; y: number; inside: boolean } | null = null;
     if (pt.enforce) {
-      // fire only when the pose's own hand enters the clearance zone of the
-      // TRUE rect (distance < cl) or the rect itself
       const dRect = Math.hypot(
         Math.max(pt.x - ownSceneX, 0, ownSceneX - (pt.x + pt.w)),
         Math.max(pt.y - ownSceneY, 0, ownSceneY - (pt.y + pt.h))
       );
-      fire = dRect < cl;
+      const aboveBand = ownSceneY < pt.y - 8;
+      if (!aboveBand && dRect < cl) {
+        const cand = nearOn(ownSceneX, ownSceneY);
+        const tLx = ((cand.x - cx) / scale) * flipP;
+        const tLy = (cand.y - groundY) / scale;
+        if (Math.hypot(tLx - shXp, tLy - shYp) <= (U_ARM + L_ARM) * 1.15) {
+          target = cand;
+          fire = true;
+        }
+      }
     } else {
       fire = (pt.strength ?? 1) > 0.02;
+      if (fire) target = nearOn(shSceneX, shSceneY);
     }
-    if (fire) {
-      const target = nearOn(pt.enforce ? ownSceneX : shSceneX, pt.enforce ? ownSceneY : shSceneY);
+    if (fire && target) {
       const tLxp = ((target.x - cx) / scale) * flipP;
       const tLyp = (target.y - groundY) / scale;
       const ikP = armIk(shXp, shYp, tLxp, tLyp, U_ARM, L_ARM, pt.bend ?? 1);
@@ -2889,6 +2959,8 @@ export function drawStickmanV2(
     ctx.stroke();
     ctx.restore();
   }
+  const handX0 = neckX + 4 + Math.sin(shT) * 4;
+  const handY0 = neckY + 3 - Math.sin(shT) * 9 + shDrop;
   // BLUEPRINT Phase 2: near arm 13/11/9 -> 17/13/10 (INK.armNear); the
   // shoulder anchor rides the shoulder-line counter-tilt (Phase 2's
   // second rotation term — the near shoulder rises when shT is positive)
@@ -2939,7 +3011,32 @@ export function drawStickmanV2(
     }
     ctx.restore();
   }
-  const hand = limb2(ctx, neckX + 4 + Math.sin(shT) * 4, neckY + 3 - Math.sin(shT) * 9 + shDrop, pose.rAU, pose.rAL, U_ARM, L_ARM, INK.armNear[0], INK.armNear[1], INK.armNear[2], nearArmCol, 0, 0.92); // iter-3: elbow mass
+  // U1 (Frame Quality Review — THE FACE-CLEARANCE SOLVE): the gesture
+  // cycle's raised-fist terms (climb / leanOnK family) fold the forearm
+  // back so the final hand lands INSIDE the head disc — at hero scale the
+  // ascending upper arm + descending forearm read as a bent beam growing
+  // out of the face (S-01's "arm-beam"), the worst thing a presenter frame
+  // can do. The rig now self-checks: when the FINAL solved hand falls
+  // within the drawn head disc (+20 units pad), the near arm blends to the
+  // presenting register (the elbow drops, the hand clears the face to the
+  // front-right) — no limb ever crosses the face, whatever the pose.
+  {
+    const faceHX = neckX + Math.sin((pose.lean + pose.headTilt) * D2R) * 29;
+    const faceHY = neckY - Math.cos((pose.lean + pose.headTilt) * D2R) * 29;
+    const faceR = 24 * (r.faceScale ?? 1) + 20;
+    const elbLX = handX0 + Math.sin(pose.rAU * D2R) * U_ARM;
+    const elbLY = handY0 + Math.cos(pose.rAU * D2R) * U_ARM;
+    const handLX = elbLX + Math.sin(pose.rAL * D2R) * L_ARM;
+    const handLY = elbLY + Math.cos(pose.rAL * D2R) * L_ARM;
+    const dHand = Math.hypot(handLX - faceHX, handLY - faceHY);
+    const dElbow = Math.hypot(elbLX - faceHX, elbLY - faceHY);
+    if (dHand < faceR || dElbow < faceR) {
+      const K = 0.85;
+      pose.rAU = pose.rAU + (34 - pose.rAU) * K;
+      pose.rAL = pose.rAL + (16 - pose.rAL) * K;
+    }
+  }
+  const hand = limb2(ctx, handX0, handY0, pose.rAU, pose.rAL, U_ARM, L_ARM, INK.armNear[0], INK.armNear[1], INK.armNear[2], nearArmCol, 0, 0.92); // iter-3: elbow mass
   bbTouch(hand.ex, hand.ey, 18); // PHASE 3 bbox: near hand glyph
   // 100-JUDGE PANEL REPORT (fix A3 — THE ROLLED SLEEVE, near arm): same
   // band as the far arm — the near limb is the one the camera reads.
@@ -2966,7 +3063,14 @@ export function drawStickmanV2(
   // hand meets the presented object — the K's stem (leanOnK / kContact) and
   // every CONTACT-VERB staging (pie rim, rack face, 493 wall). Drawn just
   // UNDER the hand glyph so the hand lands ON the object.
-  if (r.kContact || r.contact) {
+  // U1c (Frame Quality Review — PRESS SHADOW ONLY WHERE THE FIGURE OWNS THE
+  // SURFACE): on generic contact beats the solved hand can land UNDER a
+  // later-drawn pill/card (the chip contact), and the press shadow then
+  // floats beside the plate as a grey smudge attached to nothing. The
+  // press-point shadow now draws ONLY on kContact stagings (leanOnK, the
+  // K's stem) where the figure owns the pressed surface; generic contact
+  // keeps the hand glyph's own contact-size step as the pressure cue.
+  if (r.kContact) {
     // 100-JUDGE PANEL REPORT (defect D6 — THE SHADOW IN THE AIR): the
     // contact ellipse drew at hand + (+2, +7) — BELOW the hand — so on
     // vertical surfaces (the K stem) it floated in the air BESIDE the
@@ -3051,6 +3155,46 @@ export function drawStickmanV2(
     ctx.fillStyle = ink;
     roundRect(ctx, hand.ex + 2, hand.ey - 34, 12, 30, 5);
     ctx.fill();
+  }
+  if (r.prop === 'padlock') {
+    // U14 (Frame Quality Review C-11 — THE PROP MUST READ INSTANTLY): the
+    // seven-year lockup beat's prop was a coin stack that read as a gold
+    // toy spring at feed scale. The lock IS the story: three ink chain
+    // links hang from the near hand into a gold-shackled padlock body —
+    // a held lock, swinging one hair with the weight-shift clock.
+    notePropDraw('padlock');
+    const swing = Math.sin(t / 2100 + seed * 2.3) * 0.06;
+    ctx.save();
+    ctx.translate(hand.ex + 10, hand.ey);
+    ctx.rotate(swing);
+    ctx.strokeStyle = ink;
+    ctx.lineWidth = 5.5;
+    for (let li = 0; li < 3; li++) {
+      ctx.beginPath();
+      ctx.ellipse(0, 16 + li * 13, 6.5, 8.5, li % 2 ? 0.7 : -0.7, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+    // the shackle
+    ctx.strokeStyle = PALETTE.goldDeep;
+    ctx.lineWidth = 6;
+    ctx.beginPath();
+    ctx.arc(0, 62, 12, Math.PI, Math.PI * 2);
+    ctx.stroke();
+    // the body — the film's gold register, ink outline
+    ctx.fillStyle = PALETTE.goldDisplay;
+    roundRect(ctx, -15, 60, 30, 26, 6);
+    ctx.fill();
+    ctx.strokeStyle = ink;
+    ctx.lineWidth = 3;
+    roundRect(ctx, -15, 60, 30, 26, 6);
+    ctx.stroke();
+    // the keyhole
+    ctx.fillStyle = ink;
+    ctx.beginPath();
+    ctx.arc(0, 71, 3.4, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillRect(-1.6, 72, 3.2, 7);
+    ctx.restore();
   }
   if (r.prop === 'coinStack') {
     // P2 (Verdict report — BALANCE A COIN STACK ON A PALM): five coins on

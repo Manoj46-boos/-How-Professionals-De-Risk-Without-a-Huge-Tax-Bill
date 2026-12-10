@@ -229,7 +229,12 @@ export function lineChart(ctx: CanvasRenderingContext2D, opts: LineChartOpts): v
     // now claim their horizontal interval in draw order; a label whose
     // clamped interval would overlap an already-drawn one yields (its
     // tick still marks the true position).
-    const claimed: Array<[number, number]> = [];
+    // S-15 (Frame Quality Review — NO SILENT DROP): colliding x-labels used
+    // to `continue` — the axis lost an anchor the VO names. Labels now claim
+    // intervals per ROW: a colliding label drops to a second row (one step
+    // lower, still inside the caption-safe band when the plot allows it)
+    // before yielding.
+    const claimedRows: Array<Array<[number, number]>> = [[], []];
     for (const xl of opts.xLabels) {
       const trueLx = x + (xl.at / lastX) * w;
       // PANEL-9 R2b: the v1 guard SKIPPED labels inside 10px of the plot
@@ -265,11 +270,14 @@ export function lineChart(ctx: CanvasRenderingContext2D, opts: LineChartOpts): v
       ctx.moveTo(trueLx, y + h);
       ctx.lineTo(trueLx, y + h + 6);
       ctx.stroke();
-      if (claimed.some(([a, b]) => lo < b && hi > a)) continue;
-      claimed.push([lo, hi]);
+      const rowY2 = y + h - 12 + axSize + 4;
+      const fitsRow2 = rowY2 <= 796; // CAPTION_ZONE_TOP margin
+      let row = claimedRows.findIndex((rw, ri) => (ri === 0 || fitsRow2) && !rw.some(([a, b]) => lo < b && hi > a));
+      if (row === -1) continue; // both rows busy at this interval (rare)
+      claimedRows[row].push([lo, hi]);
       ctx.fillStyle = axColor;
       ctx.textAlign = xl.anchor === 'start' ? 'left' : xl.anchor === 'end' ? 'right' : 'center';
-      ctx.fillText(xl.label, lx, y + h - 12); // inside the plot band — clear of the caption zone
+      ctx.fillText(xl.label, lx, y + h - 12 + row * (axSize + 4)); // inside the plot band — clear of the caption zone
     }
     ctx.restore();
   }
@@ -1150,14 +1158,24 @@ export function barRow(
       // bar rode past the chart's right bound toward the frame edge — it
       // now clamps inside (the value numeral keeps its place; only the chip
       // yields).
-      const tagX = Math.min(x + Math.max(30, bw) + 18, x + w - tw - 150);
+      // S-15 (Frame Quality Review): the clamped chip could land ON the
+      // value text (both anchor right of the bar tip). The chip is placed
+      // AFTER measuring the value text: when the clamped x would cross it,
+      // the chip stacks one row BELOW the bar instead — measured, never
+      // painted over the value.
+      const valueW = ctx.measureText(shown).width;
+      const valueEnd = x + Math.max(30, bw) + 18 + valueW;
+      const rawTagX = Math.min(x + Math.max(30, bw) + 18, x + w - tw - 150);
+      const chipBelow = rawTagX + 108 < valueEnd + 14;
+      const tagX = chipBelow ? Math.min(x + 120, x + w - tw - 150) : rawTagX;
+      const tagY = chipBelow ? by + 44 : by - 1;
       ctx.globalAlpha = ap;
-      registerRect(`barTag:${opts.tag.slice(0, 12)}`, tagX + 108, by - 1, tw + 30, 34);
+      registerRect(`barTag:${opts.tag.slice(0, 12)}`, tagX + 108, tagY, tw + 30, 34);
       ctx.fillStyle = PALETTE.goldWash;
-      roundRect(ctx, tagX + 108, by - 1, tw + 30, 34, 17);
+      roundRect(ctx, tagX + 108, tagY, tw + 30, 34, 17);
       ctx.fill();
       ctx.fillStyle = PALETTE.goldDeep;
-      ctx.fillText(opts.tag, tagX + 123, by + 23);
+      ctx.fillText(opts.tag, tagX + 123, tagY + 24);
       ctx.globalAlpha = 1;
     }
   }
@@ -1249,7 +1267,10 @@ export function gauge(
   // caught the mismatch. Lockstep: displayed = value*wob, and the NEEDLE
   // angle = lerp(a0, a1, displayed/100). One instrument, one reading.
   const wob = springTo(0, 1, clamp01(p / 0.8) * 900, 60, 7.5);
-  const displayed = Math.max(0, Math.min(118, value * wob));
+  // S-15 (Frame Quality Review): the readout clamped at 118 — an overshoot
+  // spring could print 101-118% while the needle pinned at 100. The dial is
+  // a percentage: the DISPLAYED number pins with the needle (≤100).
+  const displayed = Math.max(0, Math.min(100, value * wob));
   const frac = clamp01(displayed / 100) * easeOutCubic(clamp01(p / 0.8));
   const needleA = lerp(a0, a1, frac);
   // arc track

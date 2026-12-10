@@ -1010,18 +1010,24 @@ export function hostSceneV2(g: SceneCtx): void {
   // card; the pointAt enforce band still guards the type column.
   const numberNamed = g.s.numberNamed === true;
   const exitsContact = g.s.exitsContact === true;
+  // U1a (Frame Quality Review — REACHABLE, VISIBLE CONTACT TARGET): the old
+  // targets sat ON the kicker chip's face at (hx2+10, 194). The chip is
+  // drawn LATER in the type block, so the solved hand was plated by the pill
+  // — and the far target made the bent arm swing across the face. The
+  // target now sits at the chip's LEFT EDGE at mid-height: the enforce
+  // boundary for the type column starts exactly at hx2, so the arm solves
+  // to the boundary and the fingertip points ON the chip's edge — visible,
+  // reachable, never under the pill or across the head.
   const chipContact = numberNamed
-    ? { x: hx2 + 10, y: 194, hand: 'point' as const }
+    ? { x: hx2 - 6, y: 194, hand: 'point' as const }
     : undefined;
   // REACH LAW (Frame Quality Review rig table — THE CONTACT MUST BE A
-  // TOUCH): the tile edge at y 648 sits ~420px BELOW the 2.65 rig's
-  // shoulder (y ~226) — beyond any 2-segment chain (span 299). The exits
-  // touch re-aims to the card column's kicker chip at y 194 — the same
-  // designed touch surface the number beats use — and the hero WALKS his
-  // mark 64px toward the card so the drawn chain lands inside 1.15x span
-  // (the gate audits every contact at <= 1.15x).
+  // TOUCH): the exits touch re-aims at the same designed touch surface —
+  // the card column's kicker-chip left edge — and the hero WALKS his mark
+  // 64px toward the card so the drawn chain lands inside 1.15x span (the
+  // gate audits every contact at <= 1.15x).
   const tileContact = exitsContact
-    ? { x: hx2 + 12, y: 194, hand: 'palm' as const }
+    ? { x: hx2 - 8, y: 194, hand: 'palm' as const }
     : undefined;
   if (chipContact || tileContact) hx += 64;
   const rEnv = reactionAt(g.s.sceneKey, t, g.d);

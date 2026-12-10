@@ -424,20 +424,24 @@ export function dofPass(
   ctx.rect(0, 0, W, H);
   ctx.arc(subject.x, subject.y, subject.r, 0, Math.PI * 2, true);
   ctx.clip('evenodd');
-  ctx.globalAlpha = 0.85 * k;
+  // U7 (Frame Quality Review — THE LENS, NOT THE CUTOUT): the base draw
+  // carried the FULL 0.85k blur right up to the disc edge and the annulus
+  // stacked MORE on top with alpha strongest at the edge — five concentric
+  // step-rings circled the subject on every reaction window. A lens ramps
+  // blur UP with distance: the base now carries the NEAR-EDGE register
+  // (0.34k) and the five annulus bands ADD the remaining ramp outward
+  // (0.51k spread over the steps) — total 0.44k at the disc edge rising
+  // smoothly to 0.85k in the far field. Same outer strength, no bands.
+  ctx.globalAlpha = 0.34 * k;
   ctx.imageSmoothingQuality = 'high';
   ctx.drawImage(buf, 0, 0, 960, 540, 0, 0, W, H);
-  // the soft edge: the same blurred field once more through the
-  // transition annulus at a graded alpha ramp — inside the annulus the
-  // blur fades from strong to none approaching the subject's disc, so
-  // the transition reads as a lens, not a cutout. The ramp is drawn as
-  // successive annulus bands (5 steps), each at descending alpha —
-  // cheap, deterministic, no composite tricks that darken the plate.
+  // the soft edge: the transition annulus, graded from the near-edge
+  // register to the full field blur — the ramp points OUTWARD.
   const STEPS = 5;
   for (let i = 0; i < STEPS; i++) {
     const rInner = subject.r + (subject.r * 1.2) * (i / STEPS);
     const rOuter = subject.r + (subject.r * 1.2) * ((i + 1) / STEPS);
-    ctx.globalAlpha = 0.85 * k * (1 - i / STEPS);
+    ctx.globalAlpha = 0.51 * k * ((i + 1) / STEPS);
     ctx.save();
     ctx.beginPath();
     ctx.arc(subject.x, subject.y, rOuter, 0, Math.PI * 2);
@@ -1253,7 +1257,11 @@ export function softBloom(
 export function scalePunch(age: number, dur = 200, amp = 0.035): number {
   if (age < 0 || age > dur) return 1;
   const p = age / dur;
-  return 1 + amp * Math.sin(p * Math.PI) * (1 - p);
+  // U8 (Frame Quality Review — TRUE PEAK): sin(p·π)·(1−p) peaks at 0.577·amp
+  // — a "5% punch" landed 2.9% and the slam register read as a nudge. The
+  // steeper sin^1.4 envelope peaks at ~amp exactly (1.0 at p ≈ 0.36), so the
+  // documented overshoot is the overshoot the viewer sees.
+  return 1 + amp * Math.pow(Math.sin(p * Math.PI), 1.4);
 }
 
 // ── v8: the K-WIPE — the brand-owned chapter transition ────────────────────
@@ -1415,7 +1423,11 @@ export function floatCoins(
  */
 export function microShake(t: number, t0: number, amp?: number): { dx: number; dy: number } {
   const age = t - t0;
-  if (age < 0 || age > 60) return { dx: 0, dy: 0 };
+  // U8 (Frame Quality Review — COMPLETE THE DECAY): the life gate cut the
+  // 80ms decay sine at 60ms — every shake terminated mid-decay at ~70%
+  // amplitude, a visible pop on the last frame of every slam. The life
+  // window now matches the decay (80ms), so the shake settles to zero.
+  if (age < 0 || age > 80) return { dx: 0, dy: 0 };
   const decay = Math.sin((age / 80) * Math.PI);
   const f = Math.floor(t / 33.33);
   const a = amp ?? AMP.microShakePx;

@@ -68,6 +68,17 @@ if (cutIds) {
 
 const canvas = createCanvas(1920, 1080);
 const ctx = canvas.getContext('2d');
+
+// U13 (Frame Quality Review — CI-READY DEFECT LIST): --guard enables the
+// collision guard for this chunk and writes violations.json next to the
+// chunk — a Kaggle run then ships a machine-readable defect list alongside
+// the video (the harness reads the same shape).
+const GUARD = process.argv.includes('--guard');
+let guardViolations = [];
+if (GUARD) {
+  const col = require(path.join(BUILD, 'collision.js'));
+  col.collisionGuard.enabled = true;
+}
 const OPTS = {
   captions: 'karaoke', channelName: 'The Data Desk',
   nextVideoTitle: 'The Zero-Cost Collar, Explained in 12 Minutes',
@@ -92,6 +103,12 @@ const t0 = Date.now();
 async function main() {
   for (let f = FROM; f < TO; f++) {
     drawFrame(ctx, tl, (f / FPS) * 1000, OPTS);
+    if (GUARD) {
+      const col = require(path.join(BUILD, 'collision.js'));
+      if (col.collisionGuard.violations && col.collisionGuard.violations.length) {
+        guardViolations.push(...col.collisionGuard.violations);
+      }
+    }
     const buf = canvas.toBuffer('raw');
     if (!ff.stdin.write(buf)) {
       await new Promise((res) => ff.stdin.once('drain', res));
@@ -109,3 +126,9 @@ ff.on('close', (code) => {
   console.log(`chunk ${FROM}-${TO}: ${TO - FROM} frames in ${((Date.now() - t0) / 60000).toFixed(1)} min → ${OUT} (exit ${code})`);
   process.exit(code === 0 ? 0 : 1);
 });
+
+if (GUARD) {
+  const vout = OUT.replace(/\.mp4$/, '.violations.json');
+  fs.writeFileSync(vout, JSON.stringify({ chunk: OUT, count: guardViolations.length, violations: guardViolations.slice(0, 4000) }, null, 1));
+  console.log(`guard: ${guardViolations.length} violations -> ${vout}`);
+}

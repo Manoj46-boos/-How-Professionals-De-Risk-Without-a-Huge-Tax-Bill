@@ -253,7 +253,11 @@ export const PROP_LEDGER: Record<string, string[]> = {
   // B8 RE-SPEC (Frame Quality Review §B8): poolFund's contribute beat joins
   // the ledger — the host balances the pool's coin count on his palm, the
   // film's third coinStack site. S13: the lockup's seal count joins.
-  coinStack: ['dotGrid', 'taxStack', 'poolFund', 'lockup'],
+  // U14 (Frame Quality Review C-11): the lockup prop swaps coinStack →
+  // padlock — the seven-year lock IS the beat's object; a coin stack read
+  // as a gold toy spring at feed scale.
+  coinStack: ['dotGrid', 'taxStack', 'poolFund'],
+  padlock: ['lockup'],
   // U5 (Visual QA report — CHAPTER-CONTINUITY PROPS): the magnifier is the
   // direct-indexing chapter's held object (the host inspects the 200-tile
   // grid through it); the J.P. Morgan distribution card joins distBars.

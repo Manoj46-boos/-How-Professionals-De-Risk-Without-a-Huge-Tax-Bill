@@ -119,19 +119,24 @@ export function bigTextScene(g: SceneCtx): void {
       ctx.arc(cx, cy, isGold ? 10 : 7, 0, Math.PI * 2);
       ctx.fill();
     }
-    // the bracket cradles the gold members
+    // U10 (Frame Quality Review — THE BRACKET MUST ENCLOSE WHAT THE LABEL
+    // COUNTS): the bracket spanned the FULL field height (fh+24) while only
+    // row 0 is gold — the geometry claimed ~70 members for a count of 4-10.
+    // The bracket now cradles row 0 exactly (pitchY + 24), and the count
+    // label moves ABOVE its bracket (it used to sit under the field at
+    // fy+fh+46 — a caption-band resident plated by 2-row pills).
     ctx.strokeStyle = rgba(PALETTE.goldDeep, 0.85);
     ctx.lineWidth = 3;
-    roundRect(ctx, fx - 14, fy - 12, goldN * pitchX + 22, fh + 24, 14);
+    roundRect(ctx, fx - 14, fy - 12, goldN * pitchX + 22, pitchY + 24, 14);
     ctx.stroke();
-    // the label under the bracket
+    // the label above the bracket
     if (payoff.label) {
       setFont(ctx, 30, 700);
       ctx.textAlign = 'left';
       ctx.fillStyle = PALETTE.goldDeep;
-      ctx.fillText(String(goldN), fx - 14, fy + fh + 46);
+      ctx.fillText(String(goldN), fx - 14, fy - 44);
       ctx.fillStyle = PALETTE.inkSoft;
-      ctx.fillText(payoff.label, fx + 6, fy + fh + 46);
+      ctx.fillText(payoff.label, fx + 6, fy - 44);
     }
     ctx.restore();
   }
@@ -658,6 +663,17 @@ export function quoteCardScene(g: SceneCtx): void {
       ctx.restore();
     }
   }
+  // S-05 (Frame Quality Review — Z-ORDER): the quoted speaker stood BEHIND
+  // his own words in draw order — his opaque body plated the quote's right
+  // side on the e1-peizer beats. He now draws BEFORE the text block: the
+  // quote renders over him, the arrest reads as a person behind his words.
+  if (String(g.s.sceneKey || '').startsWith('e1-peizer')) {
+    const suitP = clamp01((t - 500) / 600);
+    if (suitP > 0) {
+      drawStickmanV2(ctx, 1245, H * 0.652, 1.12, t,
+        { pose: POSES.crossed, variant: 'suit', look: 0.6, scarf: false, alpha: suitP }, 34);
+    }
+  }
   // the quote text — Fraunces 58px/700, measured wrap (the R7h cursor
   // logic survives; the type is now the display face the masthead uses,
   // sized so a row survives the 320px gate at a readable 9.7px)
@@ -697,7 +713,12 @@ export function quoteCardScene(g: SceneCtx): void {
   });
   // the foot rule + the stamped icon — the quote's editorial foot; the
   // hairline sweeps in from the left, the glyph pops at its far end
-  const footY = 596;
+  // C-23 (Frame Quality Review): the rule sat at a FIXED 596 — with the
+  // long-quote leading (64px) the 5th row's baseline landed exactly on it
+  // and the hairline (drawn after the text) sliced through the line. The
+  // rule now tracks the wrapped block's last baseline (+52px air).
+  const lastBaseline = qY0 + Math.max(0, rows - 1) * leading + (lines.length - 1) * 14;
+  const footY = Math.max(596, lastBaseline + 52);
   {
     const fp = clamp01((t - 560) / 500);
     if (fp > 0) {
@@ -786,13 +807,6 @@ export function quoteCardScene(g: SceneCtx): void {
     // variant, no scarf, planted at the quote plane's left edge, cuffed
     // (the wrists-behind read of the crossed refusal). The quote gets a
     // body: the arrest beat is a person, not a pull-quote plane.
-    if (String(g.s.sceneKey || '').startsWith('e1-peizer')) {
-      const suitP = clamp01((t - 500) / 600);
-      if (suitP > 0) {
-        drawStickmanV2(ctx, 1245, H * 0.652, 1.12, t,
-          { pose: POSES.crossed, variant: 'suit', look: 0.6, scarf: false, alpha: suitP }, 34);
-      }
-    }
     // v3 (panel P0-3): v2 renderer
     // P1-1 (report): +30% (0.94 → 1.22).
     // PANEL-12 / P2-1: foreground parallax.
@@ -819,7 +833,11 @@ export function takeawaysScene(g: SceneCtx): void {
   // 0.22 steady + drift ±22 + exit truck −26) crops a y=150 title ≈65px
   // off the left edge and grazes the fixed watermark band at the top;
   // the guard sweep is the referee.
-  sceneTitleLocal(ctx, focus === 0 ? 'Three things worth sitting with' : `Takeaway ${focus}`, 180, 220, clamp01(t / 600), W);
+  // C-19 (Frame Quality Review — THE TITLE TAIL): the focused 2.0 rig's
+  // crown (y ~194) printed over the 'Takeaway N' title tail (glyph band
+  // 176-232, x to ~480 vs the head 372-468) — the same class chartJourney
+  // fixed. The title lifts 44px: glyphs 132-188, the crown clears it.
+  sceneTitleLocal(ctx, focus === 0 ? 'Three things worth sitting with' : `Takeaway ${focus}`, 180, 176, clamp01(t / 600), W);
   if (focus === 0) {
     // intro: three cards float + host counting
     // 100-JUDGE VISUAL AUDIT (Fix 2 — THE PLACEHOLDER CARDS): each card now
@@ -1129,13 +1147,24 @@ export function commentPromptScene(g: SceneCtx): void {
   ctx.save();
   ctx.globalAlpha = ap;
   ctx.textAlign = 'center';
+  // S-12/C-20 (Frame Quality Review — MEASURE EVERYTHING): the hero
+  // question was ONE naked 84px fillText — any question over ~40 characters
+  // ran off BOTH frame edges mid-word (the bubbles got the D29 clamp; the
+  // question never did). The question fit-shrinks (84 → 56 floor) and wraps
+  // to two measured lines; the sub rides below the wrapped block.
   setFont(ctx, 84, 700);
+  let qsz = 84;
+  while (wrapText(ctx, q, W - 420, qsz, 700).length > 2 && qsz > 56) {
+    qsz -= 4;
+    setFont(ctx, qsz, 700);
+  }
+  const qLines = wrapText(ctx, q, W - 420, qsz, 700).slice(0, 2);
   ctx.fillStyle = PALETTE.ink;
-  ctx.fillText(q, W / 2, H * 0.32);
+  qLines.forEach((ln, i) => ctx.fillText(ln, W / 2, H * 0.32 + i * (qsz + 14)));
   setFont(ctx, 34, 600);
   ctx.fillStyle = PALETTE.inkSoft;
   const sub = s.sub as string;
-  ctx.fillText(sub, W / 2, H * 0.42);
+  ctx.fillText(sub, W / 2, H * 0.32 + qLines.length * (qsz + 14) + 16);
   ctx.restore();
 
   // floating comment bubbles — v8: white cards with teal/gold borders
@@ -1155,6 +1184,15 @@ export function commentPromptScene(g: SceneCtx): void {
     'would i buy it today?', 'skill — survivorship for the rest',
     'six exits, one sequence', 'the collar first, then decide',
   ];
+  const pose = Stickman.poseAt(t, { gesture: 'pointR', speaking: false });
+  // v3 (panel P0-3): v2 renderer · P1-1: +30% (0.96 → 1.25) · PANEL-12/P2-1
+  // parallax · QA-SWEEP/PLAYBOOK D3: anchor 0.83 → 0.80, ground 0.635.
+  // S-05 (Frame Quality Review — Z-ORDER): the host drew LAST and his body
+  // plated the right bubble column (~100px of two shipped bubbles). He now
+  // draws BEFORE the bubbles: the comment UI floats OVER the presenter,
+  // never the reverse — and his anchor pulls left one step so the body core
+  // stays visible between the bubble rows.
+  drawStickmanV2(ctx, W * 0.80, H * 0.635, 1.25, t, { pose, alpha: clamp01(t / 700), look: -0.5, parallax: true }, 36);
   comments.forEach((c, i) => {
     const bp = clamp01((t - 600 - i * 500) / 800);
     if (bp <= 0) return;
@@ -1202,17 +1240,6 @@ export function commentPromptScene(g: SceneCtx): void {
     ctx.fillText(c, x - tw / 2 + 6, y + 6);
     ctx.restore();
   });
-  const pose = Stickman.poseAt(t, { gesture: 'pointR', speaking: false });
-  // v3 (panel P0-3): v2 renderer
-  // P1-1 (report): +30% (0.96 → 1.25); ground → H*0.667 (envelope 765).
-  // PANEL-12 / P2-1: foreground parallax.
-  // QA-SWEEP: W*0.855 → W*0.845 — under the raised camera register
-  // (scenePush 0.22 steady + drift +22, no hero move on this scene) the
-  // feet+shadow envelope crossed the right frame edge at worst; the guard
-  // sweep is the referee.
-  // PLAYBOOK D3: anchor 0.845 → 0.83 and ground 0.667 → 0.635 — the feet
-  // band clears both the frame edge and the 2-row pill at max camera.
-  drawStickmanV2(ctx, W * 0.83, H * 0.635, 1.25, t, { pose, alpha: clamp01(t / 700), look: -0.5, parallax: true }, 36);
 }
 
 // ── endScreen v2: next-video teaser + host, YouTube-safe (PATCH 6) ──────────
@@ -1361,7 +1388,16 @@ export function endScreenScene(g: SceneCtx): void {
   ctx.fillText('NEXT', nx + 24, ny + 330);
   setFont(ctx, 34, 600);
   ctx.fillStyle = PALETTE.ink;
-  wrapText(ctx, nextVideoTitle, 600, 29, 600).forEach((ln, i) => {
+  // S-12/C-21 (Frame Quality Review): the teaser title wrapped unbounded —
+  // a 3rd line spilled below its card. It fit-shrinks (29 → 23 floor) until
+  // the COMPLETE title wraps into two lines inside the card.
+  setFont(ctx, 29, 600);
+  let tsz2 = 29;
+  while (wrapText(ctx, nextVideoTitle, 600, tsz2, 600).length > 2 && tsz2 > 23) {
+    tsz2 -= 2;
+    setFont(ctx, tsz2, 600);
+  }
+  wrapText(ctx, nextVideoTitle, 600, tsz2, 600).slice(0, 2).forEach((ln, i) => {
     ctx.fillText(ln, nx + 24, ny + 366 + i * 38);
   });
   ctx.restore();
@@ -1568,9 +1604,12 @@ export function endScreenScene(g: SceneCtx): void {
       // the sourcing promise — the box's second line (it rides INSIDE the
       // target now: the caption band below runs the whole end beat, and a
       // promise under the pill was a promise nobody reads).
+      // S-12/C-21 (Frame Quality Review): the promise drew 30px BELOW its
+      // gold box — an orphan line under the click target. It now rides as
+      // the box's kicker ABOVE it (still in the caption-free top band).
       setFont(ctx, 24, 600);
       ctx.fillStyle = rgba(PALETTE.ink, 0.62);
-      ctx.fillText('every source, linked below', bx + 104, by + 104);
+      ctx.fillText('every source, linked below', bx + 4, by - 16);
       ctx.restore();
     }
   }

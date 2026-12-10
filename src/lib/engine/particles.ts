@@ -24,6 +24,8 @@
 import { clamp01, hash01, hashRange, drift } from './easing';
 import { PALETTE, rgba } from './theme';
 import { camState } from './effects';
+// U9: the per-frame registry of reading content (collision guard)
+import { registeredRectsForMask } from './collision';
 
 /** The report's hard cap: 120 particles per frame, across all emitters. */
 export const PARTICLE_CAP = 120;
@@ -103,7 +105,10 @@ function particle(
     const y = H * (0.92 - ph * 0.55) - camY + Math.sin(t / 2600 + i * 2.1) * 14 * depth;
     const x = (h2 * W + drift(t / 4000 + i * 3, i) * 26 * depth - camX + W) % W;
     const fade = Math.sin(ph * Math.PI); // born at the floor, dies mid-air
-    return { x, y, r: (2.2 + h3 * 3.0) * (0.5 + depth * 0.5), alpha: 0.34 * fade * (0.4 + depth * 0.6), color: '#E8963B' };
+    // U9 (Frame Quality Review): 0.34 speckled serif numerals and source
+    // tags — atmosphere must stay UNDER reading content. The register caps
+    // at 0.16 (visible as weather, silent over type).
+    return { x, y, r: (2.2 + h3 * 3.0) * (0.5 + depth * 0.5), alpha: 0.16 * fade * (0.4 + depth * 0.6), color: '#E8963B' };
   }
   if (kind === 'gold') {
     // GOLD MOTES over the money scenes: rise off the content, sparkle
@@ -121,7 +126,7 @@ function particle(
     return {
       x, y,
       r: (band === 0 ? 2.4 : band === 1 ? 1.8 : 1.2) * (0.7 + h3 * 0.6),
-      alpha: 0.34 * fade * sparkle * (0.35 + depth * 0.65),
+      alpha: 0.16 * fade * sparkle * (0.35 + depth * 0.65),
       color: isGold ? PALETTE.goldDisplay : '#D9C79A',
     };
   }
@@ -178,10 +183,20 @@ export function drawParticles(
   // biggest nominal budget; heat/gold/cold run continuous.
   const budget = kind === 'dust' ? 64 : kind === 'heat' ? 48 : kind === 'gold' ? 56 : 44;
   const n = Math.min(budget, PARTICLE_CAP);
+  // U9: the motes never land INSIDE registered reading content (titles,
+  // numerals, source tags — the rects the collision guard already holds).
+  const rects = registeredRectsForMask();
   ctx.save();
   for (let i = 0; i < n; i++) {
     const p = particle(i, t, W, H, kind, seed);
     if (!p || p.alpha < 0.01) continue;
+    if (rects && rects.length) {
+      let masked = false;
+      for (const rc of rects) {
+        if (p.x >= rc.x && p.x <= rc.x + rc.w && p.y >= rc.y && p.y <= rc.y + rc.h) { masked = true; break; }
+      }
+      if (masked) continue;
+    }
     ctx.globalAlpha = p.alpha;
     ctx.fillStyle = p.color;
     ctx.beginPath();

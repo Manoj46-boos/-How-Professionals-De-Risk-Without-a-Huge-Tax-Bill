@@ -86,6 +86,8 @@ interface State {
   fixed: Array<GuardRect & { id: string }>;
   /** chapter cards / overlays intentionally cover the frame — suppress */
   overlay: boolean;
+  /** U13: a reaction window is live — the transition exemption pauses. */
+  reactionLive?: boolean;
   violations: CollisionViolation[];
   /** CONTACT VERBS (P2 grammar, dossier follow-up): the content-rect ids the
    *  host is ALLOWED to touch this frame. A scene that stages a contact verb
@@ -185,6 +187,26 @@ export function setGuardCamera(dx: number, dy: number, scale: number): void {
 export function setGuardOverlay(on: boolean): void {
   if (!collisionGuard.enabled) return;
   collisionGuard.overlay = on;
+}
+
+/** U13 (Frame Quality Review): mark the frame as INSIDE a reaction window
+ *  — the transition exemption above stops swallowing reaction frames, so
+ *  figure-vs-pill asserts against the steady camera the reaction beat
+ *  returns to. The director calls this from the reaction clock. */
+let reactionLive = false;
+export function setReactionLive(on: boolean): void {
+  reactionLive = on;
+  collisionGuard.reactionLive = on;
+}
+
+/** U9 (particles): the frame's registered reading-content rects for the
+ *  mote mask. Empty when the guard is disabled (production) — the alpha
+ *  cap carries the atmosphere rule there; the mask is the harness-mode
+ *  belt-and-braces. */
+export function registeredRectsForMask(): Array<{ x: number; y: number; w: number; h: number }> {
+  const g = collisionGuard;
+  if (!g.enabled) return [];
+  return g.content.map((r) => ({ x: r.x, y: r.y, w: r.w, h: r.h }));
 }
 
 /** Register a painted content rect (design-grid px). No-op when disabled.
@@ -315,7 +337,11 @@ export function collectViolations(): CollisionViolation[] {
       // transition window figure-class rects exempt vs the caption and the
       // top furniture. Every plate/chip/text still flags at every frame,
       // and figures still flag against everything at rest.
-      const transitioning = Math.abs(cam.dy) > 30 || cam.scale > 1.08;
+      // U13 (Frame Quality Review): the transition exemption no longer
+      // swallows REACTION windows — the steady camera returns during a
+      // reaction beat (the emotional close-up is resting framing for the
+      // furniture beneath it), so figure-vs-pill asserts there too.
+      const transitioning = (Math.abs(cam.dy) > 30 || cam.scale > 1.08) && !g.reactionLive;
       const isFigure = r0.cls === 'host' || r0.id.startsWith('stickman@');
       if (transitioning && isFigure && (ob.kind === 'pill' || ob.kind === undefined)) continue;
       // The crown band (hostBodyApex) can only geometrically overlap the
@@ -385,7 +411,11 @@ export function collectViolations(): CollisionViolation[] {
       // dive window; the x rules stay live at every frame.
       const diving = Math.abs(cam.dy) > 120 || cam.scale > 1.08;
       const overT = r0.cls === 'host' && !diving ? EDGE_PAD - r.y : 0;
-      const depth = Math.max(overL, overR, overT);
+      // U13: the BOTTOM edge is checked too — with captions deduped or off,
+      // content could crop at the frame's bottom unchecked (the old rule
+      // was x + top only). The band reserves the progress-bar strip.
+      const overB = !diving ? r.y + r.h - (1080 - 24) : 0;
+      const depth = Math.max(overL, overR, overT, overB);
       if (depth >= MIN_DEPTH) {
         out.push({
           frame: g.frame,

@@ -53,7 +53,7 @@ process.env.NODE_OPTIONS = [process.env.NODE_OPTIONS || '', '--max-old-space-siz
 if (!fs.existsSync(path.join(BUILD, 'director.js'))) {
   const files = [
     'theme', 'easing', 'effects', 'particles', 'stickman', 'stickman-v2', 'charts', 'textfx',
-    'scene-context', 'scene-props', 'scale-law', 'composition', 'stage', 'collision', 'perception',
+    'cadence', 'scene-context', 'scene-props', 'scale-law', 'composition', 'stage', 'collision', 'perception',
     'scenes-host', 'scenes-data', 'scenes-text', 'scenes-finance', 'analytics', 'script-data',
     'timeline', 'director', 'thumbnail', 'shorts', 'performances',
   ].filter((f) => fs.existsSync(path.join(REPO, 'src', 'lib', 'engine', f + '.ts')))
@@ -130,7 +130,8 @@ for (let c0 = 0; c0 < totalFrames; c0 += CHUNK_FRAMES) {
   if (fs.existsSync(part) && fs.statSync(part).size > 4096) continue; // resume: finished chunk
   const r = spawnSync('node', [path.join(REPO, 'scripts', 'render-chunk.mjs'),
     '--from', String(c0), '--to', String(c1), '--out', part, '--cut', CUT,
-    ...(SECONDS ? ['--seconds', String(SECONDS)] : [])], { stdio: 'inherit' });
+    ...(SECONDS ? ['--seconds', String(SECONDS)] : []),
+    ...(process.argv.includes('--guard') ? ['--guard'] : [])], { stdio: 'inherit' });
   if (r.status !== 0) {
     console.error(`chunk ${c0}-${c1} failed (exit ${r.status}); re-run the same command to resume.`);
     process.exit(r.status ?? 1);
