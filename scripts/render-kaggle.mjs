@@ -36,6 +36,8 @@ import { spawnSync, execSync } from 'node:child_process';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 
+import { buildCutTimeline } from './rebase-timeline.mjs';
+
 const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const BUILD = path.join(REPO, '.render-check-build');
 const arg = (n, d = undefined) => { const i = process.argv.indexOf('--' + n); return i >= 0 ? process.argv[i + 1] : d; };
@@ -78,41 +80,22 @@ const { SCRIPT, FIRST_UPLOAD_CUT } = require(path.join(BUILD, 'script-data.js'))
 const { splitSentences } = require(path.join(BUILD, 'easing.js'));
 const { buildTimeline } = require(path.join(BUILD, 'timeline.js'));
 
-// 3) the timeline — with REAL audio the manifest comes from the TTS pass
-//    (api/tts caches lines to disk); without network, the deterministic
-//    per-word estimate keeps the same beat structure and word-sync grammar.
-function estWords(text) {
-  const words = text.split(/\s+/).filter(Boolean);
-  const out = []; let t = 0;
-  for (const w of words) { const d = Math.min(650, 180 + w.length * 38); out.push({ t: Math.round(t), d: Math.round(d), w }); t += d + 45; }
-  return { words: out, durMs: Math.round(t) };
+// 3) the timeline — U1/F-48: built + rebased by the SHARED module
+//    (scripts/rebase-timeline.mjs) so render-chunk's frame math matches this
+//    meta exactly. Real VO durations (F-49) come from --audio-dir's
+//    durations.json; without them the deterministic estimator keeps the same
+//    beat structure and word-sync grammar.
+const AUDIO_DIR = arg('audio-dir', null);
+const PLAN_ONLY = process.argv.includes('--plan-only');
+const { tl, placements } = buildCutTimeline({ buildDir: BUILD, cut: CUT, audioDir: AUDIO_DIR });
+fs.writeFileSync(path.join(BUILD, 'voice-placement.json'), JSON.stringify(placements, null, 1));
+if (PLAN_ONLY) {
+  const missing = placements.filter((p) => !(AUDIO_DIR && (fs.existsSync(path.join(AUDIO_DIR, p.key + '.mp3')) || fs.existsSync(path.join(AUDIO_DIR, p.key + '.wav')))));
+  console.log(`plan-only: ${placements.length} lines (${missing.length} missing audio files) → ${path.join(BUILD, 'voice-placement.json')}`);
+  if (missing.length) console.log(`next: node scripts/make-voice.mjs --placements ${path.join(BUILD, 'voice-placement.json')} --out ${AUDIO_DIR || 'audio'}`);
+  process.exit(0);
 }
-// A3: the cut is a subset of SCRIPT (script-data builds FIRST_UPLOAD_CUT with
-// SCRIPT.filter), so manifest keys are cut-independent and beats outside the
-// cut are dropped from the built timeline instead of strobing by unheard.
-const cutIds = CUT === 'first' ? new Set(FIRST_UPLOAD_CUT.map((ch) => ch.id)) : null;
-const manifest = { lines: {} };
-SCRIPT.forEach((chapter, ci) => {
-  if (cutIds && !cutIds.has(chapter.id)) return;   // chapters outside the cut: no audio lines
-  chapter.beats.forEach((beat, bi) => {
-    splitSentences(beat.vo).forEach((text, si) => {
-      const { words, durMs } = estWords(text);
-      manifest.lines[`${ci}-${bi}-${si}`] = { key: `s-${ci}-${bi}-${si}`, durationMs: durMs, words };
-    });
-  });
-});
 const FPS = 30;
-let tl = buildTimeline(manifest, FPS);
-// A3: beats carry a chapter index; map indexes → ids from SCRIPT and keep
-// only the cut's beats, so the built duration matches the cut's audio.
-if (cutIds) {
-  const idxToId = SCRIPT.map((ch) => ch.id);
-  const kept = tl.beats.filter((b) => cutIds.has(idxToId[b.chapter]));
-  const durMs = kept.length ? kept[kept.length - 1].endMs : 0;
-  tl = { ...tl, beats: kept, durationMs: durMs, totalFrames: Math.ceil((durMs / 1000) * FPS) };
-  // chapter cards / caption lines outside kept beats are harmless (they key off
-  // absolute ms); the kept span's own cards land inside it by construction.
-}
 console.log(`timeline (${CUT} cut): ${(tl.durationMs / 60000).toFixed(1)} min · ${tl.beats.length} beats · ${tl.totalFrames} frames`);
 fs.writeFileSync(path.join(BUILD, 'timeline-meta.json'), JSON.stringify({ totalFrames: tl.totalFrames, cut: CUT }));
 
@@ -130,6 +113,7 @@ for (let c0 = 0; c0 < totalFrames; c0 += CHUNK_FRAMES) {
   if (fs.existsSync(part) && fs.statSync(part).size > 4096) continue; // resume: finished chunk
   const r = spawnSync('node', [path.join(REPO, 'scripts', 'render-chunk.mjs'),
     '--from', String(c0), '--to', String(c1), '--out', part, '--cut', CUT,
+    ...(AUDIO_DIR ? ['--audio-dir', AUDIO_DIR] : []),
     ...(SECONDS ? ['--seconds', String(SECONDS)] : []),
     ...(process.argv.includes('--guard') ? ['--guard'] : [])], { stdio: 'inherit' });
   if (r.status !== 0) {
@@ -143,5 +127,26 @@ fs.writeFileSync(list, fs.readdirSync(tmp).filter((f) => /^part-\d+\.mp4$/.test(
   .map((f) => `file '${path.join(tmp, f)}'`).join('\n') + '\n');
 execSync(`ffmpeg -y -f concat -safe 0 -i "${list}" -c copy "${OUT}"`, { stdio: 'inherit' });
 console.log(`done: ${OUT} in ${((Date.now() - t0) / 60000).toFixed(1)} min (${totalFrames} frames, ${Math.ceil(totalFrames / CHUNK_FRAMES)} chunks)`);
-console.log('next: scripts/encode-upload.sh ' + OUT + '  # two-pass upload master');
-console.log('then: hf upload <repo-id> ' + OUT.replace(/\.mp4$/, '-upload.mp4') + ' film.mp4');
+
+// F-47/U2: the headless master is VIDEO-ONLY by construction — mux the VO
+// (and optional bed) whenever an audio dir is provided; otherwise stop short
+// of pretending the file is upload-ready.
+if (AUDIO_DIR) {
+  const haveVoice = placements.some((p) => fs.existsSync(path.join(AUDIO_DIR, p.key + '.mp3')) || fs.existsSync(path.join(AUDIO_DIR, p.key + '.wav')));
+  if (haveVoice) {
+    execFileSync('node', [path.join(REPO, 'scripts', 'mix-audio.mjs'),
+      '--video', OUT, '--audio-dir', AUDIO_DIR,
+      '--placements', path.join(BUILD, 'voice-placement.json'),
+      '--out', OUT.replace(/\.mp4$/, '-final.mp4')], { stdio: 'inherit', cwd: REPO });
+    console.log(`next: hf upload <repo-id> ${OUT.replace(/\.mp4$/, '-final.mp4')} film.mp4`);
+  } else {
+    console.warn('WARNING: --audio-dir given but contains no <key>.mp3 files.');
+    console.warn('Run: node scripts/make-voice.mjs --placements ' + path.join(BUILD, 'voice-placement.json') + ' --out ' + AUDIO_DIR);
+    console.warn(`The master at ${OUT} is VIDEO-ONLY.`);
+  }
+} else {
+  console.warn('WARNING: headless master is VIDEO-ONLY (no audio). For the upload master:');
+  console.warn('  node scripts/render-kaggle.mjs --cut first --plan-only');
+  console.warn('  node scripts/make-voice.mjs --placements .render-check-build/voice-placement.json --out audio');
+  console.warn(`  node scripts/render-kaggle.mjs --cut first --audio-dir audio --out film.mp4`);
+}

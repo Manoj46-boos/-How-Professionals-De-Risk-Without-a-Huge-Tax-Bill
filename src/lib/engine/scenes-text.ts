@@ -95,9 +95,13 @@ export function bigTextScene(g: SceneCtx): void {
     const cols = 50;
     const rows = Math.ceil(totalDots / cols);
     const fx = W * 0.115;
-    const fy = H * 0.60;
+    // F-27 (audit): the field bottomed at 0.60H+0.21H = 875 — inside the
+    // caption band (> CAPTION_ZONE_TOP 800) and unregistered, so 2-row
+    // pills plated the last dot rows. The field lifts and compresses to
+    // bottom at 778, clear of every pill envelope.
+    const fy = H * 0.585;
     const fw = W * 0.77;
-    const fh = H * 0.21;
+    const fh = H * 0.135;
     const pitchX = fw / cols;
     const pitchY = fh / rows;
     ctx.save();
@@ -1273,7 +1277,12 @@ export function endScreenScene(g: SceneCtx): void {
   // C8 (review report C8 [P1] — THE END SCREEN ~70% EMPTY): the furniture
   // clocks pull in — the teaser card lands at 500ms, the subscribe strip
   // at 1400ms — so the closing beat's sampled frames carry the function.
-  const ap = clamp01(t / 500);
+  // F-44 (audit): the card used to ghost in from ZERO — the first ~1s of
+  // the end screen showed a blank white plate (verified on motion strip G).
+  // The card now lands at full strength from 160ms; the interior's chart
+  // and copy carry their own staggered reveals. Benchmark: YouTube end
+  // elements must be legible for the full 20s window — no dead open.
+  const ap = clamp01((t - 40) / 160);
   const nx = W * 0.06;
   const ny = H * 0.25;
   ctx.save();
@@ -1462,7 +1471,10 @@ export function endScreenScene(g: SceneCtx): void {
   // the eye line: the host now faces the CAMERA (look -0.3, near-front —
   // the conversion-frame gaze) while the hand keeps the card and the
   // pointL pose still sells the WATCH NEXT chip below.
-  drawStickmanV2(ctx, W * 0.44, H * 0.645, 1.62, t, { pose, alpha: clamp01((t - 800) / 600), look: -0.3, parallax: true, parallaxAmt: 0.45, contact: { x: 820, y: 505, hand: 'fist' } }, 37);
+  // F-44 (audit): the host's face landed on the teaser badge at x 0.44W —
+  // shifted to 0.50W, clear of the badge (ends x 727) and inside the
+  // left-55% safe zone; the fist contact at (820, 505) stays inside reach.
+  drawStickmanV2(ctx, W * 0.50, H * 0.645, 1.62, t, { pose, alpha: clamp01((t - 800) / 600), look: -0.3, parallax: true, parallaxAmt: 0.45, contact: { x: 820, y: 505, hand: 'fist' } }, 37);
 
   // ── v8: the WATCH NEXT arrow — the end screen's click mechanism ────────
   // The panel's verdict: "no thumbnail target = the most commercially
@@ -1489,14 +1501,20 @@ export function endScreenScene(g: SceneCtx): void {
       // solid broadcast CHIP: teal plate, white 700 label, gold chevron
       // riding inside the chip's right end. Same slot under the card.
       const chipW = 470, chipH = 74;
-      const chx = ax - chipW / 2, chy = ay - chipH / 2 - 4;
+      // F-45 (audit): the 18.1s hold was one static composition. Phase 2
+      // at the 9s seam: the CTA chip gives one 6% attention pulse (spring
+      // settle) — a real mid-hold event on the frame's money element.
+      // Benchmark: visual change every few seconds on long holds (the
+      // engine's own 50%-seam doctrine).
+      const ctaPulse = 1 + 0.06 * (1 - easeOutCubic(clamp01((t - 9000) / 700)));
+      const chx = ax - (chipW * ctaPulse) / 2, chy = ay - (chipH * ctaPulse) / 2 - 4;
       // PANEL-12 / P3-3: one-light rule — the CTA chip's shadow falls
       // lower-left like every other shadow in the film
       ctx.fillStyle = rgba(PALETTE.shadow, 0.16);
-      roundRect(ctx, chx - 6, chy + 12, chipW, chipH, 37);
+      roundRect(ctx, chx - 6, chy + 12, chipW * ctaPulse, chipH * ctaPulse, 37);
       ctx.fill();
       ctx.fillStyle = PALETTE.up;
-      roundRect(ctx, chx, chy, chipW, chipH, 37);
+      roundRect(ctx, chx, chy, chipW * ctaPulse, chipH * ctaPulse, 37);
       ctx.fill();
       setFont(ctx, 42, 700, FONT_UI);
       ctx.textAlign = 'center';
@@ -1615,14 +1633,24 @@ export function endScreenScene(g: SceneCtx): void {
   }
 
   // ── channel name + tagline, top band above the card ──
+  // F-46 (audit): the name is drawn at a fixed 48px with no fit check — a
+  // long channel name ran into the subscribe box at x 748. It now shrinks
+  // (floor 34) to the measured space left of the box, tagline following.
   const tp = clamp01((t - 500) / 700);
   if (tp > 0) {
     ctx.save();
     ctx.globalAlpha = tp;
     ctx.textAlign = 'center';
-    setFont(ctx, 48, 700);
+    const nameMax = 748 - 40 - (W * 0.28 - 300);
+    let nameSize = 48;
+    setFont(ctx, nameSize, 700);
+    const nm = channelName.toUpperCase();
+    while (ctx.measureText(nm).width > Math.max(280, nameMax) && nameSize > 34) {
+      nameSize -= 2;
+      setFont(ctx, nameSize, 700);
+    }
     ctx.fillStyle = PALETTE.ink;
-    ctx.fillText(channelName.toUpperCase(), W * 0.28, H * 0.155);
+    ctx.fillText(nm, W * 0.28, H * 0.155);
     setFont(ctx, 34, 600);
     ctx.fillStyle = PALETTE.inkSoft;
     // S22: the tagline comes from the beat/config, not the previous film's

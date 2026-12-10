@@ -784,10 +784,13 @@ export function scenePlate(
     const tint: Record<number, [string, number]> = {
       0: [PALETTE.gold, 0.28],
       1: [PALETTE.up, 0],
+      2: [PALETTE.sage, 0.30],  // F-17 (audit): exit 1 had no tint — the room rode the flat base
+      3: [PALETTE.gold, 0.18],  // F-17: exit 2 (the pool) — quiet warm cast
       4: [PALETTE.down, 0.22],
       5: [PALETTE.down, 0.34],
       6: [PALETTE.gold, 0.26],
       7: [PALETTE.gold, 0.30],
+      8: [PALETTE.inkSoft, 0.14], // F-17: the framework chapter — graphite cast
     };
     const t2 = tone === 'up' || tone === 'neutral' ? tint[washChapter] : undefined;
     if (t2 && t2[1] > 0) soft = mixHex(soft, t2[0], t2[1]);
@@ -1309,7 +1312,7 @@ export function drawRoomRail(
       ctx.moveTo(W * 0.17, fy + 16);
       ctx.lineTo(W * 0.62, fy + 16);
       ctx.stroke();
-      ctx.font = '700 16px Inter, sans-serif';
+      ctx.font = '700 22px Inter, sans-serif'; // F-16/U11 (audit): rail micro-labels 16 to 22px (feed readability)
       ctx.fillStyle = rgba(PALETTE.ink, 0.5);
       ctx.textAlign = 'left';
       ctx.fillText('$205', W * 0.625, fy - 4);
@@ -1336,7 +1339,7 @@ export function drawRoomRail(
       ctx.fillStyle = rgba(PALETTE.down, 0.44);
       roundRect(ctx, W * 0.18, fy + 24, 70, 18, 5);
       ctx.fill();
-      ctx.font = '700 16px Inter, sans-serif';
+      ctx.font = '700 22px Inter, sans-serif'; // F-16/U11 (audit): rail micro-labels 16 to 22px (feed readability)
       ctx.fillStyle = rgba(PALETTE.ink, 0.5);
       ctx.textAlign = 'left';
       ctx.fillText('130', W * 0.18 + 216, fy + 12);
@@ -1439,10 +1442,13 @@ export function paintBg(
     const tint: Record<number, [string, number]> = {
       0: [PALETTE.gold, 0.40],  // the open — warm mint
       1: [PALETTE.up, 0],       // the charts chapter — true mint (reference)
+      2: [PALETTE.sage, 0.34],  // F-17 (audit): exit 1 — deeper green room
+      3: [PALETTE.gold, 0.22],  // F-17: exit 2 — quiet warm cast
       4: [PALETTE.down, 0.30],  // data — celadon
       5: [PALETTE.down, 0.44],  // debt — seafoam-gray
       6: [PALETTE.gold, 0.36],  // odds — sage-gold
       7: [PALETTE.gold, 0.40],  // the close — warm mint
+      8: [PALETTE.inkSoft, 0.16], // F-17: the framework — graphite cast
     };
     const t2 = tint[washChapter];
     if (t2 && t2[1] > 0) wash = mixHex(wash, t2[0], t2[1]);

@@ -1428,7 +1428,11 @@ export function barsCompareScene(g: SceneCtx): void {
   // cap) draws OVER them. Two forearms at two depths around one data
   // edge: occlusion becomes staging. Both passes run the identical pose
   // math (pure f(t)) — the two passes reassemble one figure.
-  hostSmall(g, hostXInFrame(84, 1.6), 'present', 13, H * 0.66, 1.6,
+  // F-23/F-22 (audit): the far pass rides the SAME rig as the near pass —
+  // at 1.6 vs 1.35 the split window showed an 18% size jump (a ghost
+  // double-exposure of the same figure), and the valur beat's drawn body
+  // was clipped by the left frame edge. One rig, one lane (130).
+  hostSmall(g, hostXInFrame(130, 1.35), 'present', 13, H * 0.66, 1.35,
     // U2 (Visual QA report — REACTIONS ON THE HERO NUMBERS): the Valur
     // verdict beat's window drives the take on its own clock; other
     // barsCompare beats are unaffected (keyed by sceneKey).
@@ -1451,9 +1455,11 @@ export function barsCompareScene(g: SceneCtx): void {
       // the numeral matches the narration's units.
       valueText: b.valueText as string | undefined,
       // P4 (CHART IMPACT GRAMMAR): each bar LANDS — shake + ring from the
-      // cap at the exact grow-complete instant (row start + 55% of the
-      // 900ms grow envelope).
-      t, landT: 400 + i * 450 + 495,
+      // cap at the exact grow-complete instant (row start + the 700ms
+      // grow + 60ms settle). F-24 (audit): the old 895+i*450 clock drifted
+      // up to ~345ms from the grow envelope (rings fired after the bar had
+      // already stopped) — the land now keys to the grow's own clock.
+      t, landT: 1000 + i * 300 + 60,
     });
   });
   // flip counter (ownership rate)
@@ -1587,7 +1593,11 @@ export function barsCompareScene(g: SceneCtx): void {
   // natural reach (no P2 root pull needed).
   // B6: the NEAR pass — drawn after the rows, the grip and near leg ride
   // IN FRONT of the data while the far plane sits behind it (above).
-  hostSmall(g, hostXInFrame(84, 1.35), 'present', 13, H * 0.66, 1.35, 0, 'aha', 1.4, 1, true, 0.4,
+  // B6: the NEAR pass — drawn after the rows, the grip and near leg ride
+  // IN FRONT of the data while the far plane sits behind it (above).
+  // F-22 (audit): same lane as the far pass (130) — the valur beat's body
+  // no longer clips at the frame edge.
+  hostSmall(g, hostXInFrame(130, 1.35), 'present', 13, H * 0.66, 1.35, 0, 'aha', 1.4, 1, true, 0.4,
     undefined, undefined, { x: 198, y: 458, hand: 'fist' as const }, 'right',
     undefined, undefined, 'rest');
 }
@@ -3261,10 +3271,10 @@ export function statCardsScene(g: SceneCtx): void {
   // 190px numeral; the other two stats demote to pill chips in a single
   // quiet row beneath it. The two demoted labels' full text is already
   // carried by the VO (the script speaks both numbers).
-  {
-    const shake = microShake(t, 1300);
-    if (shake.dx !== 0 || shake.dy !== 0) ctx.translate(shake.dx, shake.dy);
-  }
+  // F-26 (audit): the land-shake translate was applied OUTSIDE any save —
+  // it leaked into every draw after it (chips row, host) while the guard
+  // certified unshifted geometry. The shake now rides the hero rack's own
+  // mid-plane translate below (same clock, same 1300ms land key).
   const cards = (s.cards as any[]) || [];
   // pick the hero — S6 FIX (Visual QA report — THE HEURISTIC THAT PICKED
   // "3 · sleep at night"): the old rule matched /\$[\d.]+T/ (the old film's
@@ -3319,7 +3329,8 @@ export function statCardsScene(g: SceneCtx): void {
   // data-beat floor (the harness asserts it).
   registerHeroObject(g.beat.scene.sceneKey ?? g.beat.scene.type, 'hero-card', hw, hh, W, H);
   ctx.save();
-  ctx.translate(heroDepth.dx, heroDepth.dy);
+  const landShake = microShake(t, 1300); // F-26: shake rides THIS translate (restored with the rack)
+  ctx.translate(heroDepth.dx + landShake.dx, heroDepth.dy + landShake.dy);
   const heroP0 = clamp01((t - 300) / 900);
   if (valuePlane === 'card') {
     card(ctx, hx0, hy0, hw, hh, { r: 34, tint: tone.main });
@@ -3400,27 +3411,31 @@ export function statCardsScene(g: SceneCtx): void {
     const cp2 = clamp01((t - 1500 - i * 550) / 700);
     if (cp2 <= 0) return;
     const ct = TONE(c.tone || 'up');
-    const cx2 = 180 + i * (hw / 2);
+    // F-25 (audit): chip lane width was hw/2 with n chips at 180+i*(hw/2) —
+    // with 3 demoted chips the third ran under the staged host. The lane
+    // now divides by the ACTUAL chip count and clears a 470px host lane.
+    const laneW = (W - 360 - 470) / Math.max(1, chips.length);
+    const cx2 = 180 + i * laneW;
     const cy2 = hy0 + hh + 34;
     ctx.save();
     ctx.globalAlpha = cp2;
-    registerRect(`statCards:chip${i}`, cx2, cy2, hw / 2 - 40, 84);
+    registerRect(`statCards:chip${i}`, cx2, cy2, laneW - 40, 84);
     // 4.3: the demoted chips ride their chapter's plane too — cream pill
     // ('card'), tone slab ('room'), or a bare ledger entry ('desk'). Same
     // rect in all three.
     if (valuePlane === 'card') {
       ctx.fillStyle = PALETTE.white;
-      roundRect(ctx, cx2, cy2, hw / 2 - 40, 84, 42);
+      roundRect(ctx, cx2, cy2, laneW - 40, 84, 42);
       ctx.fill();
       ctx.lineWidth = 2;
       ctx.strokeStyle = rgba(ct.main, 0.5);
-      roundRect(ctx, cx2, cy2, hw / 2 - 40, 84, 42);
+      roundRect(ctx, cx2, cy2, laneW - 40, 84, 42);
       ctx.stroke();
     } else if (valuePlane === 'room') {
       // the room slab, one register down (theme.toneRoom's mix) and sharp —
       // unmistakably NOT a pill
       ctx.fillStyle = roomFill(String(c.tone || 'up'));
-      roundRect(ctx, cx2, cy2, hw / 2 - 40, 84, 3);
+      roundRect(ctx, cx2, cy2, laneW - 40, 84, 3);
       ctx.fill();
       // 100-JUDGE VISUAL AUDIT (Fix 2 — THE GHOST CHIP): the bare room slab
       // on the toned plate measured near-invisible, so the demoted numeral
@@ -3428,7 +3443,7 @@ export function statCardsScene(g: SceneCtx): void {
       // rule anchor the chip: a deliberate entry, not a stray number.
       ctx.lineWidth = 2;
       ctx.strokeStyle = rgba(PALETTE.ink, 0.28);
-      roundRect(ctx, cx2, cy2, hw / 2 - 40, 84, 3);
+      roundRect(ctx, cx2, cy2, laneW - 40, 84, 3);
       ctx.stroke();
       ctx.fillStyle = PALETTE.gold;
       roundRect(ctx, cx2 + 30, cy2 + 16, 44 * easeOutCubic(cp2), 5, 2.5);
@@ -3452,7 +3467,7 @@ export function statCardsScene(g: SceneCtx): void {
     setFont(ctx, 34, 600);
     ctx.fillStyle = valuePlane === 'room' ? PALETTE.ink : PALETTE.inkSoft;
     const short = String(c.label ?? '').split(' · ')[0];
-    const maxLW = cx2 + (hw / 2 - 40) - 24 - (cx2 + 34 + bw + 22);
+    const maxLW = cx2 + (laneW - 40) - 24 - (cx2 + 34 + bw + 22);
     if (maxLW > 140) {
       // S6 FIX (THE TRUNCATED CHIP): a 34px wrap that needed 3 rows dropped
       // its tail ("direct-indexing assets, end of" — "2024" vanished). The

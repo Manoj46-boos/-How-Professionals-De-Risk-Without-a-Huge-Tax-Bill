@@ -9,6 +9,7 @@ import { bokehField, drawK3D, drawK, drawIngot, softBloom, kMotifs, lightRays, s
 import { Stickman, POSES, blendPose, walkIn, nodPulse, accentPulse, launchPulse, walkSmear, take, heroTake } from './stickman';
 import { camState } from './effects';
 import { drawStickmanV2, talkAt } from './stickman-v2';
+import { registerKeepOut } from './keepout';
 import { HERO } from './perception';
 import { SceneCtx, declareOnScreenHeadline } from './scene-context';
 import { pivotTakeStart, stageMoves, stageRestIdx, stageStartIdx } from './pivots';
@@ -907,7 +908,12 @@ export function hostSceneV2(g: SceneCtx): void {
     }
     return { head: hLines.join('\n'), rest: words.slice(i).join(' ') };
   };
-  let pull = voSentences[0] ? mkPull(voSentences[0]) : { head: 'Two numbers\nthat don’t add up.', rest: '' };
+  // F-09 (audit): the previous film's fallback headline is retired — a beat
+  // with no first sentence derives its pull-quote from its own VO, falling
+  // back to a neutral line rather than stale copy.
+  let pull = voSentences[0]
+    ? mkPull(voSentences[0])
+    : { head: (g.beat.vo || '').split(/\s+/).slice(0, 6).join(' ') || 'The main point.', rest: '' };
   // P3-5 (upgrade report — THE ORPHAN SUB): when the headline consumed
   // almost the whole first sentence, `rest` degenerated to a 1-2 word
   // fragment ("disappear entirely.") printed alone under the headline —
@@ -935,6 +941,11 @@ export function hostSceneV2(g: SceneCtx): void {
   // (kept for the glyph-band text registry below)
   const ruleY = 330 + (Math.min(lines.length, 3) - 1) * hSizeFit * 1.11 + 40;
   void ruleY;
+  // U2/F-07 (audit): the editorial headline column is a READING rect — the
+  // rig re-solves any hand that would land inside it (see keepout.ts /
+  // stickman-v2 draw pass). Benchmark: nothing occludes the film's serif
+  // display type, ever (premium broadcast rule).
+  registerKeepOut(hx2 - 12, 176, W - hx2 - 150, ruleY + 78 - 176, 'hostV2:headline');
   const nodP = g.speaking ? nodPulse(g.beatT, g.wordTimes) : 0;
   const talk = g.speaking ? talkAt(g.beatT, g.wordTimes) : 0;
   // 100-JUDGE PANEL / Phase 2 item 4 — TAKE GRAMMAR WIRING (report §6
@@ -1168,7 +1179,14 @@ export function hostSceneV2(g: SceneCtx): void {
   // edge on long lines ("vs actually understanding one." clipped mid-word —
   // gold ink measured at x1912). The headline now auto-shrinks to the
   // available column (W - hx2 - 110 safe margin), floor 54px.
-  const hp = clamp01((t - 300) / 650);
+  // F-08 (audit): the headline lands AFTER the entrance walk settles — a
+  // walking host plated the serif line on every right-anchored reprise
+  // (verified on motion strip F). Mid-scene stage blocks are certified left
+  // of the type column, so only the entrance gates the type block.
+  // Benchmark: figure enters first, then his line lands (After Skool /
+  // Sprouts staging grammar).
+  const typeGate = entrance === 'walk' ? clamp01((t - 1600 * 0.88) / 260) : 1;
+  const hp = clamp01((t - 300) / 650) * typeGate;
   if (hp > 0) {
     // PHASE-0 (panel report §7-D2 — the caption-vs-headline dedup): the
     // moment this serif headline is on screen it is DECLARED, and the
@@ -1319,11 +1337,19 @@ export function hostSceneV2(g: SceneCtx): void {
     // the cap — U8 (visual audit B6 — ONE MARK): the INGOT on the tallest bar
     drawIngot(ctx, lx0 + (barsN - 1) * (barW + 14) + barW / 2, baseY - (26 + (barsN - 1) * 15) - 26, 15, PALETTE.up);
     // the label — right-aligned inside the card; on a reprise beat it
-    // prints the exit counter state (the progress tick's caption)
+    // prints the COMPLETION state (F-40, audit): the old label read
+    // "EXIT 1 OF 6 — 10B5-1 PLAN" on the beat that ANNOUNCES exit 2 —
+    // narration and data disagreed (verified on motion strip F). The rail
+    // lights row N as DONE, so the label states completion and names the
+    // next exit — the caption and the kicker now agree with the panel.
     setFont(ctx, TYPE_FLOOR, 700);
     ctx.textAlign = 'right';
     ctx.fillStyle = rp > 0 ? PALETTE.goldDeep : PALETTE.ink;
-    ctx.fillText(rp > 0 ? `EXIT ${rp} OF 6 — ${DT_ROWS[rp - 1][0].toUpperCase()}` : 'THE SIX EXITS', fx0 + fw - 24, fy0 + 44);
+    ctx.fillText(
+      rp > 0
+        ? `${rp} OF 6 DONE${rp < 6 ? ` — NEXT: ${DT_ROWS[rp][0].toUpperCase()}` : ''}`
+        : 'THE SIX EXITS',
+      fx0 + fw - 24, fy0 + 44);
     ctx.restore();
   }
   // D9: on chartstand beats the presented exhibit lives in the SAME
@@ -1559,9 +1585,12 @@ export function splitNumbersScene(g: SceneCtx): void {
         const cols = 62;
         const rows2 = Math.ceil(500 / cols);
         const fx = W * 0.08;
-        const fy = H * 0.655;
+        // F-10 (audit): the band bottomed at 0.655H+0.12H = 837 — inside the
+        // caption band, unregistered; 2-row pills plated the last dot row.
+        // Lift + compress to bottom at 783.
+        const fy = H * 0.62;
         const fw = W * 0.72; // clears the host column at the right edge
-        const fh = H * 0.12;
+        const fh = H * 0.105;
         const pitX = fw / cols;
         const pitY = fh / rows2;
         for (let i = 0; i < 500; i++) {
@@ -2502,7 +2531,9 @@ export function channelIntroScene(g: SceneCtx): void {
     ctx.textAlign = 'center';
     setFont(ctx, 34, 600);
     ctx.fillStyle = PALETTE.goldDeep;
-    ctx.fillText('the whole range — never just the best headline', cx, cy + 380);
+    // F-12 (audit): the motto baseline sat at cy+380 = 812 — inside the
+    // caption band (CAPTION_ZONE_TOP 800). Lifted to +330 = 762.
+    ctx.fillText('the whole range — never just the best headline', cx, cy + 330);
     ctx.restore();
   }
 
@@ -2998,14 +3029,21 @@ export function paradoxResolveScene(g: SceneCtx): void {
     // host owns the right column now: the push pivot moves WITH him, the
     // pull on the text reverses inward, and the strike clears by a whole
     // column at rest and at every push frame.
-    ctx, W * 0.80, H * 0.667, 1.5, t,
+    // F-11 (audit): the fist contact was unreachable — the host stood at
+    // 0.80W (x 1536) while the contact target sat at (772, 565): 764px past
+    // any arm envelope, so the "grip on the letter" verb never landed. He
+    // now stands at 0.46W — body core clear of the K's face wall (the K at
+    // 0.30W, size 150, spans to ≈666) — and the fist SOLVES onto the stem
+    // at (660, 565): shoulder (803, 483) → stem = 143px, inside the 1.5
+    // rig's reach envelope. The grip on the letter is finally true.
+    ctx, W * 0.46, H * 0.667, 1.5, t,
     {
       pose, alpha: clamp01((t - 600) / 500), look: 0.9, talk, // B4: the reaction close-up faces the content it reacts to (was 0.5)
       // AUDIT-PHASE-3: faceScale peak 1.65 -> 1.8 — the paradox reaction
       // beat finally reads as a face close-up at phone scale.
       faceScale: 1 + 0.8 * rP,
       parallax: true,
-      contact: { x: 772, y: 565, hand: 'fist' },
+      contact: { x: 660, y: 565, hand: 'fist' },
     },
     23
   );

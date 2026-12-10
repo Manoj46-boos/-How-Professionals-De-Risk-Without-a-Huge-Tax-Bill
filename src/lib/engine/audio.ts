@@ -1189,13 +1189,19 @@ export async function renderMix(input: MixInput): Promise<AudioBuffer> {
       for (const b of tl.beats) {
         if (sw.end >= b.startMs && sw.end < b.endMs) chapter = b.chapter;
       }
-      if (chapter === 6) {
+      // U12 (audit): the theme quote keyed to chapter 6 only — this film's
+      // dropOuts live in chapters 1 and 8, so the designed "theme under the
+      // twist" never fired. It rides every silence window now.
+      if (chapter >= 0) {
         renderTheme(L, R, themeScore(2), sw.end / 1000 + 1.0, themeGain);
       }
     }
-    // 3) end screen — bars 1-4, then the resolution coda (held C5/Cmaj9)
+    // 3) end screen — bars 1-4, then the resolution coda (held C5/Cmaj9).
+    // U12 (audit): the coda keyed on the last beat being type 'endScreen' —
+    // this film closes on the fw- framework beat, so the bookend never
+    // played. It keys to the close either way now.
     const endBeat = tl.beats[tl.beats.length - 1];
-    if (endBeat?.beat.scene.type === 'endScreen') {
+    if (endBeat?.beat.scene.type === 'endScreen' || String(endBeat?.beat.scene.sceneKey || '').startsWith('fw-')) {
       const es = endBeat.startMs / 1000 + 0.6;
       renderTheme(L, R, themeScore(4), es, themeGain * 0.85);
       renderTheme(L, R, themeCoda(), es + 4 * (60 / BPM) * 4, themeGain * 0.85);

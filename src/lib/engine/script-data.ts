@@ -44,8 +44,9 @@ const P = (type: string, sceneKey: string, props: Record<string, unknown> = {}) 
 // items verbatim (item-1 beats show the first two; item-2 beats show all)
 // and the hazards as the slab's footer chips — the collar's §1259/§1092
 // chips no longer print under Exit 1.
-const KILL: Record<number, { items: string[]; hazards: Array<[string, string]> }> = {
+const KILL: Record<number, { items: string[]; hazards: Array<[string, string]>; src: string }> = {
   1: {
+    src: 'SEC Rule 10b5-1; Form 4 filings',
     items: [
       'WRONG ANSWER IF — you think it trades on what you know',
       'WRONG ANSWER IF — you need the tax gone (it does nothing for it)',
@@ -54,6 +55,7 @@ const KILL: Record<number, { items: string[]; hazards: Array<[string, string]> }
     hazards: [['90–120d', 'COOLING-OFF'], ['MNPI', 'CERTIFICATION'], ['10-Q/10-K', 'DISCLOSURE'], ['FORM 4', 'CHECKBOX']],
   },
   2: {
+    src: 'IRC §721; §704(c)(1)(B); fund prospectuses',
     items: [
       'WRONG ANSWER IF — you need liquidity inside seven years',
       'WRONG ANSWER IF — there is little gain (the fees eat you)',
@@ -62,6 +64,7 @@ const KILL: Record<number, { items: string[]; hazards: Array<[string, string]> }
     hazards: [['7 YRS', 'THE LOCK-UP'], ['20%', 'ILLIQUID'], ['§721', 'BASIS CARRIED'], ['ACCREDIT', 'QUALIFIED']],
   },
   3: {
+    src: 'IRC §1091 wash-sale rule; SSA fee disclosures',
     items: [
       'WRONG ANSWER IF — no regular gains to offset',
       'WRONG ANSWER IF — the account is an IRA',
@@ -70,6 +73,7 @@ const KILL: Record<number, { items: string[]; hazards: Array<[string, string]> }
     hazards: [['WASH', '31 DAYS'], ['IRA', 'NO GAINS'], ['FEE', 'THE DRAG'], ['N', 'THE POSITIONS']],
   },
   4: {
+    src: 'Business Insider / Real Vision, June 2020; OCC option guides',
     items: [
       'WRONG ANSWER IF — you are bullish (the ceiling resents you)',
       'WRONG ANSWER IF — you need diversification, not a hedge',
@@ -78,6 +82,7 @@ const KILL: Record<number, { items: string[]; hazards: Array<[string, string]> }
     hazards: [['§1259', 'CONSTRUCTIVE SALE'], ['§1092', 'THE WHIPSAW'], ['NO SAFE', 'HARBOR'], ['OTC', 'COUNTERPARTY']],
   },
   5: {
+    src: 'IRC §170; §664; §7520 CRT rules',
     items: [
       'WRONG ANSWER IF — no real philanthropic intent',
       'WRONG ANSWER IF — you might need the principal',
@@ -86,6 +91,7 @@ const KILL: Record<number, { items: string[]; hazards: Array<[string, string]> }
     hazards: [['IRREVOC.', 'NO TAKE-BACKS'], ['30% AGI', 'THE LIMIT'], ['§7520', 'THE RATE'], ['2026', 'NEW FLOORS']],
   },
   6: {
+    src: 'Form 13F filings; fund fee disclosures',
     items: [
       'WRONG ANSWER IF — you are leverage-averse',
       'WRONG ANSWER IF — you are fee-sensitive',
@@ -93,6 +99,19 @@ const KILL: Record<number, { items: string[]; hazards: Array<[string, string]> }
     ],
     hazards: [['FEE', '2 LAYERS'], ['BORROW', 'THE MARGIN'], ['VOL', 'THE SWING'], ['EXIT', 'THE LUMP']],
   },
+};
+
+// F-41 (audit): the two e5-traps beats narrated the CHARITABLE TRAPS
+// (irrevocability, anticipatory assignment) while rendering KILL[5]'s
+// kill conditions — one card, three beats, mismatched VO. The traps carry
+// their own props now; KILL[5] renders only on e5-kill.
+const TRAPS: { items: string[]; hazards: Array<[string, string]>; src: string } = {
+  items: [
+    'TRAP — the contribution is irrevocable: once it is in, it is out of your estate, forever',
+    'TRAP — donate stock under a binding sale agreement and the anticipatory-assignment doctrine taxes the sale anyway',
+  ],
+  hazards: [['IRREVOC.', 'NO TAKE-BACKS'], ['§ CLAIM', 'ASSIGNMENT'], ['LOCKED', 'LIQUIDITY'], ['APPRAISAL', 'NON-PUBLIC']],
+  src: 'IRC §170(e); anticipatory assignment doctrine',
 };
 
 export const SCRIPT: ChapterSpec[] = [
@@ -1706,8 +1725,9 @@ export const SCRIPT: ChapterSpec[] = [
         vo:
           'Two more traps. The contribution is irrevocable — once it is in, it is out of your estate, forever. And timing: if you donate stock that is already subject to a binding sale agreement, the IRS can invoke the anticipatory-assignment-of-income doctrine and tax you on the sale anyway.',
         pauseAfter: 450,
-        scene: P('killCard', 'e5-traps', { ...KILL[5],
+        scene: P('killCard', 'e5-traps', { ...TRAPS,
           mode: 'item-1',
+          stakeLabel: 'TRAP —',
           title: 'Exit 5 — the traps',
         }),
       },
@@ -1715,8 +1735,13 @@ export const SCRIPT: ChapterSpec[] = [
         vo:
           'Donate before a liquidity event is legally locked, and get a qualified appraisal for non-public stock.',
         pauseAfter: 600,
-        scene: P('killCard', 'e5-traps', { ...KILL[5],
+        scene: P('killCard', 'e5-traps', { ...TRAPS,
+          items: [
+            'TRAP — donate before a liquidity event is legally locked',
+            'TRAP — non-public stock needs a qualified appraisal',
+          ],
           mode: 'item-2',
+          stakeLabel: 'TRAP —',
           title: 'Exit 5 — the traps',
         }),
       },
@@ -2010,11 +2035,27 @@ export const SCRIPT: ChapterSpec[] = [
         scene: P('decisionTable', 'fw-table', { mode: 'row-6', title: 'The framework — six tools, six jobs, six kill conditions' }),
       },
       {
+        // F-52 (audit): the 28.3s single beat was the film's longest static
+        // hold. Split at the layer seam into two ~14s stagings — the stack
+        // builds in two acts (core first, then the satellites), each beat
+        // under 20s. Same words, same total runtime; durations derive.
         vo:
-          'And the real answer is almost never one row. It is a sequence. A ten-million-dollar position might put six million into an exchange fund for the core, run a 10b5-1 ladder for every new vest, drop a million into a donor-advised fund if you are charitably inclined, and retain a million with a collar — if your employer permits it — for the upside you cannot emotionally let go of.',
+          'And the real answer is almost never one row. It is a sequence. A ten-million-dollar position might put six million into an exchange fund for the core, and run a 10b5-1 ladder for every new vest.',
         pauseAfter: 450,
+        voStyle: 'reveal',
         scene: P('sequenceStack', 'fw-sequence', {
           title: 'The real answer is a sequence, not a row',
+          stage: 1,
+        }),
+      },
+      {
+        vo:
+          'Then drop a million into a donor-advised fund if you are charitably inclined, and retain a million with a collar — if your employer permits it — for the upside you cannot emotionally let go of.',
+        pauseAfter: 450,
+        voStyle: 'reveal',
+        scene: P('sequenceStack', 'fw-sequence', {
+          title: 'The real answer is a sequence, not a row',
+          stage: 2,
         }),
       },
       {

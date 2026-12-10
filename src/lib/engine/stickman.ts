@@ -1673,7 +1673,7 @@ export function take(pose: Pose, t: number, t0: number): Pose {
     lean: (pose.lean ?? 0) + 2.4 * bounce,
     rootY: (pose.rootY ?? 0) + 1.5 * bounce,
     // the blink: closed through the overshoot, opening across the settle
-    blinkT: dt < 200 ? 0 : undefined,
+    blinkT: dt < 200 ? 1 : undefined, // U11 (audit): 0 was a no-op — takes never blinked; 1 = lids close through the overshoot
   };
 }
 
@@ -1720,7 +1720,7 @@ export function heroTake(pose: Pose, t: number, t0: number): Pose {
     headTilt: (pose.headTilt ?? 0) - 6 * bounce,
     lean: (pose.lean ?? 0) + 4.5 * bounce,
     rootY: (pose.rootY ?? 0) + 2.5 * bounce,
-    blinkT: dt < 200 ? 0 : undefined,
+    blinkT: dt < 200 ? 1 : undefined, // U11 (audit): 0 was a no-op — takes never blinked; 1 = lids close through the overshoot
   };
 }
 

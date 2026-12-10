@@ -636,7 +636,11 @@ export function chapterAccent(
   ctx.save();
   const x = Math.min(W - 300, W * 0.84 + Math.sin(t / 7000) * 8
     - camState.dx * (1 - BG_PARALLAX) * 0.6);
-  const y = H * 0.72 + Math.cos(t / 6000) * 6;
+  // F-13 (audit): the accent anchor sat at 0.72H — its silhouettes (up to
+  // ~80px tall) grazed the chapter map's numeral row at 0.76H (the sheet
+  // read the framework table glyph as a stray box beside "08"). The accent
+  // lifts to 0.65H — one clear band between the kicker and the map.
+  const y = H * 0.65 + Math.cos(t / 6000) * 6;
   if (index > 0) {
     // the chapter's OWN silhouette — bolder than the tone motif (alpha
     // 0.2), drawn at the accent corner, one object per chapter

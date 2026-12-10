@@ -13,6 +13,7 @@ import fs from 'node:fs';
 import { spawn } from 'node:child_process';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
+import { buildCutTimeline } from './rebase-timeline.mjs';
 import { createCanvas, registerFont } from 'canvas';
 
 const require = createRequire(import.meta.url);
@@ -40,31 +41,17 @@ const { splitSentences } = require(path.join(BUILD, 'easing.js'));
 const { buildTimeline } = require(path.join(BUILD, 'timeline.js'));
 const { drawFrame } = require(path.join(BUILD, 'director.js'));
 
+// U1/F-48: identical timeline construction + rebase as render-kaggle.mjs —
+// one shared module so chunk frame math can never diverge from the meta.
 function estWords(text) {
   const words = text.split(/\s+/).filter(Boolean);
   const out = []; let t = 0;
   for (const w of words) { const d = Math.min(650, 180 + w.length * 38); out.push({ t: Math.round(t), d: Math.round(d), w }); t += d + 45; }
   return { words: out, durMs: Math.round(t) };
 }
-const cutIds = CUT === 'first' ? new Set(FIRST_UPLOAD_CUT.map((ch) => ch.id)) : null;
-const manifest = { lines: {} };
-SCRIPT.forEach((chapter, ci) => {
-  if (cutIds && !cutIds.has(chapter.id)) return;
-  chapter.beats.forEach((beat, bi) => {
-    splitSentences(beat.vo).forEach((text, si) => {
-      const { words, durMs } = estWords(text);
-      manifest.lines[`${ci}-${bi}-${si}`] = { key: `s-${ci}-${bi}-${si}`, durationMs: durMs, words };
-    });
-  });
-});
+const AUDIO_DIR = arg('audio-dir', null);
+const { tl } = buildCutTimeline({ buildDir: BUILD, cut: CUT, audioDir: AUDIO_DIR });
 const FPS = 30;
-let tl = buildTimeline(manifest, FPS);
-if (cutIds) {
-  const idxToId = SCRIPT.map((ch) => ch.id);
-  const kept = tl.beats.filter((b) => cutIds.has(idxToId[b.chapter]));
-  const durMs = kept.length ? kept[kept.length - 1].endMs : 0;
-  tl = { ...tl, beats: kept, durationMs: durMs, totalFrames: Math.ceil((durMs / 1000) * FPS) };
-}
 
 const canvas = createCanvas(1920, 1080);
 const ctx = canvas.getContext('2d');

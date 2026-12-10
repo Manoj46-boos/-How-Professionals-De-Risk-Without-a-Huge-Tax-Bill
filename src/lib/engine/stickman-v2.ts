@@ -27,6 +27,7 @@
 import { PALETTE, rgba, roundRect, hexLerp } from './theme';
 import { clamp, clamp01, hash01, easeOutCubic } from './easing';
 import { registerRect, auditArmLength } from './collision';
+import * as keepout from './keepout';
 import { camState } from './effects';
 import { AMP, INK } from './perception';
 // PHASE 3 COMPOSITION (Visual Audit — Composition & value): subject
@@ -3036,7 +3037,29 @@ export function drawStickmanV2(
       pose.rAL = pose.rAL + (16 - pose.rAL) * K;
     }
   }
-  const hand = limb2(ctx, handX0, handY0, pose.rAU, pose.rAL, U_ARM, L_ARM, INK.armNear[0], INK.armNear[1], INK.armNear[2], nearArmCol, 0, 0.92); // iter-3: elbow mass
+  const hand = (() => {
+    // U2/F-07 (audit): gesture keep-out — before the near arm draws, FK the
+    // hand; if it lands inside a registered reading rect (headline block,
+    // table column…), re-solve the arm onto the nearest point OUTSIDE the
+    // rect with the same 2-bone IK the contact verbs use, keeping the elbow
+    // on its original side. The gesture keeps its shape; the type column
+    // stays readable. Pure function of (pose, rects) — scrub-safe.
+    const blocked = keepout.handBlocked(handX0, handY0, cx, groundY, scale, 30);
+    if (blocked) {
+      const elbLX = handX0 + Math.sin(pose.rAU * D2R) * U_ARM;
+      const elbLY = handY0 + Math.cos(pose.rAU * D2R) * U_ARM;
+      const ik = armIk(handX0, handY0, blocked.x, blocked.y, U_ARM, L_ARM, 1);
+      const ik2 = armIk(handX0, handY0, blocked.x, blocked.y, U_ARM, L_ARM, -1);
+      // keep the elbow on the side it started on (same continuity rule as
+      // poseAt's arc solver): pick the solution whose elbow is nearest.
+      const e1 = Math.hypot(handX0 + Math.sin(ik.aU * D2R) * U_ARM - elbLX, handY0 + Math.cos(ik.aU * D2R) * U_ARM - elbLY);
+      const e2 = Math.hypot(handX0 + Math.sin(ik2.aU * D2R) * U_ARM - elbLX, handY0 + Math.cos(ik2.aU * D2R) * U_ARM - elbLY);
+      const sol = e1 <= e2 ? ik : ik2;
+      pose.rAU = sol.aU;
+      pose.rAL = sol.aL;
+    }
+    return limb2(ctx, handX0, handY0, pose.rAU, pose.rAL, U_ARM, L_ARM, INK.armNear[0], INK.armNear[1], INK.armNear[2], nearArmCol, 0, 0.92); // iter-3: elbow mass
+  })();
   bbTouch(hand.ex, hand.ey, 18); // PHASE 3 bbox: near hand glyph
   // 100-JUDGE PANEL REPORT (fix A3 — THE ROLLED SLEEVE, near arm): same
   // band as the far arm — the near limb is the one the camera reads.

@@ -1,0 +1,182 @@
+/**
+ * rebase-timeline — U1/F-48 (audit Part 2+3): shared timeline construction for
+ * the headless renderers. Fixes two defects the old inline code had:
+ *
+ *   1. Beats of chapters outside a cut still occupied the timeline (each as a
+ *      ~420 ms "strobe" slot), so --cut first printed 17.3 min for ~15.9 min of
+ *      VO, ghost chapter cards of unrendered chapters flashed mid-cut, and the
+ *      progress bar showed 9 chapters for a 4-chapter film.
+ *   2. render-kaggle and render-chunk each rebuilt (and rebased) the timeline
+ *      independently — any divergence desyncs chunk frame math from the
+ *      declared total. One module, one math.
+ *
+ * Rebase rule: kept beats are laid end-to-end on a fresh clock; a kept
+ * chapter's 900 ms card is re-inserted before its first beat (exactly what
+ * buildTimeline does for ci>0). Sentence/caption/voice times are shifted by
+ * the same per-beat delta, so karaoke sync is frame-identical.
+ *
+ * Real VO support (F-49): pass --audio-dir with `<key>.mp3` files and an
+ * optional durations.json { "<key>": realDurationMs }. Real durations replace
+ * the estimator and word offsets are scaled to the real audio length.
+ */
+import path from 'node:path';
+import fs from 'node:fs';
+import { createRequire } from 'node:module';
+import { fileURLToPath } from 'node:url';
+
+const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+
+export function estWords(text) {
+  const words = text.split(/\s+/).filter(Boolean);
+  const out = []; let t = 0;
+  for (const w of words) { const d = Math.min(650, 180 + w.length * 38); out.push({ t: Math.round(t), d: Math.round(d), w }); t += d + 45; }
+  return { words: out, durMs: Math.round(t) };
+}
+
+/**
+ * @param {object} opts
+ * @param {string} opts.buildDir   compiled engine dir (.render-check-build)
+ * @param {string} opts.cut        'full' | 'first'
+ * @param {string|null} opts.audioDir  dir with <key>.mp3 + optional durations.json
+ * @returns {{ tl, manifest, placements, cutIds }}
+ */
+export function buildCutTimeline({ buildDir, cut, audioDir = null }) {
+  const require = createRequire(import.meta.url);
+  const { SCRIPT, FIRST_UPLOAD_CUT } = require(path.join(buildDir, 'script-data.js'));
+  const { splitSentences } = require(path.join(buildDir, 'easing.js'));
+  const { buildTimeline } = require(path.join(buildDir, 'timeline.js'));
+  const FPS = 30;
+
+  const cutIds = cut === 'first' ? new Set(FIRST_UPLOAD_CUT.map((ch) => ch.id)) : null;
+
+  // real durations from the TTS pass (F-49): <audioDir>/durations.json
+  let realDur = null;
+  if (audioDir && fs.existsSync(path.join(audioDir, 'durations.json'))) {
+    try { realDur = JSON.parse(fs.readFileSync(path.join(audioDir, 'durations.json'), 'utf8')); } catch { realDur = null; }
+  }
+
+  const manifest = { lines: {} };
+  SCRIPT.forEach((chapter, ci) => {
+    if (cutIds && !cutIds.has(chapter.id)) return;
+    chapter.beats.forEach((beat, bi) => {
+      splitSentences(beat.vo).forEach((text, si) => {
+        const key = `s-${ci}-${bi}-${si}`;
+        const est = estWords(text);
+        let durMs = est.durMs;
+        let words = est.words;
+        if (realDur && realDur[key] != null && est.durMs > 0) {
+          durMs = Math.round(realDur[key]);
+          const f = durMs / est.durMs;
+          words = est.words.map((w) => ({ t: Math.round(w.t * f), d: Math.max(40, Math.round(w.d * f)), w: w.w }));
+        }
+        manifest.lines[`${ci}-${bi}-${si}`] = { key, durationMs: durMs, words };
+      });
+    });
+  });
+
+  let tl = buildTimeline(manifest, FPS);
+
+  // voice placements (F-47): per-line file + absolute start + text for TTS
+  const placements = [];
+  SCRIPT.forEach((chapter, ci) => {
+    if (cutIds && !cutIds.has(chapter.id)) return;
+    chapter.beats.forEach((beat, bi) => {
+      const sents = splitSentences(beat.vo);
+      sents.forEach((text, si) => placements.push({ key: `s-${ci}-${bi}-${si}`, text }));
+    });
+  });
+
+  if (cutIds) {
+    const idxToId = SCRIPT.map((ch) => ch.id);
+    const kept = tl.beats.filter((b) => cutIds.has(idxToId[b.chapter]));
+    const CHAPTER_CARD_DUR = 900;
+
+    // re-base: kept beats end-to-end; re-insert each kept chapter's card.
+    const newBeats = [];
+    let cur = 0;
+    let prevChapter = -1;
+    const cardDefs = [];
+    for (const b of kept) {
+      if (b.chapter !== prevChapter) {
+        prevChapter = b.chapter;
+        if (b.chapter > 0) {
+          cardDefs.push({ startMs: cur, endMs: cur + CHAPTER_CARD_DUR, index: b.chapter, title: b.chapterTitle, chapter: b.chapter });
+          cur += CHAPTER_CARD_DUR;
+        }
+      }
+      const dur = b.endMs - b.startMs;
+      const delta = b.startMs - cur;
+      newBeats.push({
+        ...b,
+        startMs: cur,
+        endMs: cur + dur,
+        sentences: b.sentences.map((s) => ({ ...s, startMs: s.startMs - delta })),
+      });
+      cur += dur;
+    }
+
+    const captionLines = [];
+    const voIntervals = [];
+    const voiceTimed = [];
+    for (const b of newBeats) {
+      if (!b.sentences.length) continue;
+      voIntervals.push({ start: b.startMs + b.speakStartMs, end: b.startMs + b.speakEndMs });
+      for (const s of b.sentences) {
+        captionLines.push({ start: s.startMs, end: s.startMs + s.audioDurMs, words: s.words.map((w) => ({ t: s.startMs + w.t, d: w.d, w: w.w })) });
+        voiceTimed.push({ key: s.lineId, startMs: s.startMs, durMs: s.audioDurMs });
+      }
+    }
+    const cutTimes = [];
+    for (let i = 0; i < newBeats.length; i++) {
+      const pk = i > 0 ? newBeats[i - 1].beat.scene.sceneKey : null;
+      if (newBeats[i].beat.scene.sceneKey !== pk && newBeats[i].startMs > 0) cutTimes.push(newBeats[i].startMs);
+    }
+    const dataDingTimes = newBeats
+      .filter((b) => ['statCards', 'recessionGauge', 'barsCompare'].includes(b.beat.scene.type))
+      .map((b) => b.startMs + 1400);
+    const silenceWindows = newBeats
+      .filter((b) => b.beat.dropOut)
+      .map((b) => {
+        const silenceDur = Math.min(1400, Math.max(400, (b.speakEndMs - b.speakStartMs) * 0.35));
+        const payoffStart = b.startMs + b.speakStartMs;
+        return { start: Math.max(0, payoffStart - silenceDur), end: payoffStart };
+      });
+
+    const keptChapters = [];
+    SCRIPT.forEach((ch, ci) => {
+      if (cutIds && !cutIds.has(ch.id)) return;
+      const cb = newBeats.filter((b) => b.chapter === ci);
+      if (!cb.length) return;
+      keptChapters.push({ index: ci, title: ch.title, startMs: cb[0].startMs, endMs: cb[cb.length - 1].endMs });
+    });
+
+    const durMs = cur + 400;
+    tl = {
+      ...tl,
+      beats: newBeats,
+      chapters: keptChapters,
+      chapterCards: cardDefs,
+      captionLines,
+      voIntervals,
+      cutTimes,
+      dataDingTimes,
+      silenceWindows,
+      durationMs: durMs,
+      totalFrames: Math.ceil((durMs / 1000) * FPS),
+    };
+
+    // join placements (text) with timed positions
+    const byKey = new Map(voiceTimed.map((p) => [p.key, p]));
+    for (const p of placements) {
+      const t = byKey.get(p.key);
+      if (t) { p.startMs = t.startMs; p.durMs = t.durMs; }
+    }
+  } else {
+    // full cut: derive placements from the timeline's own sentence segments
+    const byKey = new Map();
+    for (const b of tl.beats) for (const s of b.sentences) byKey.set(s.lineId, { startMs: s.startMs, durMs: s.audioDurMs });
+    for (const p of placements) { const t = byKey.get(p.key); if (t) { p.startMs = t.startMs; p.durMs = t.durMs; } }
+  }
+
+  return { tl, manifest, placements, cutIds };
+}

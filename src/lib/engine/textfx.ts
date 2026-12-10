@@ -79,10 +79,27 @@ export function drawCaptions(
 ): void {
   if (style.mode === 'off' || !lines.length) return;
   let active: CaptionLine | null = null;
-  for (const l of lines) {
-    if (tMs >= l.start - 120 && tMs <= l.end + 260) active = l;
+  let activeIdx = -1;
+  for (let i = 0; i < lines.length; i++) {
+    const l = lines[i];
+    if (tMs >= l.start - 120 && tMs <= l.end + 260) { active = l; activeIdx = i; break; }
   }
-  if (!active) return;
+  // F-03/F-04 (audit Part 2): through a sentence pause (≤450ms) the pill
+  // HOLDS the finished line at full strength instead of dissolving — the
+  // band never goes dark mid-paragraph, the near-invisible pre-roll frames
+  // are gone, and the hand-off between lines is a hard cut (no cross-fade
+  // word-salad). Benchmark: broadcast captioning keeps captions on the
+  // screen between sentences; YouTube auto-captions never blank mid-block.
+  if (!active) {
+    for (let i = 0; i < lines.length; i++) {
+      const l = lines[i];
+      if (l.end <= tMs && tMs - l.end < 450 && tMs < (lines[i + 1]?.start ?? Infinity)) { active = l; activeIdx = i; break; }
+    }
+    if (!active) return;
+  }
+  const nextLine = activeIdx >= 0 && activeIdx + 1 < lines.length ? lines[activeIdx + 1] : null;
+  const gapToNext = nextLine ? nextLine.start - active.end : Infinity;
+  const handoff = gapToNext < 450;
 
   const words = active.words;
   const maxRows = Math.max(1, Math.min(2, style.maxRows ?? 2));
@@ -270,8 +287,13 @@ export function drawCaptions(
   // hard vanish read on hold-frames as a dropped element ("burned-in
   // captions that are truncated look like render errors"); a dissolve
   // reads as a held breath. Pure function of tMs — scrub-safe.
-  const fadeIn = clamp01((tMs - (active.start - 120)) / 120);
-  const fadeOut = 1 - clamp01((tMs - active.end) / 260);
+  // F-03/F-04 fade envelope: consecutive lines (gap < 450ms) hard-cut into
+  // each other (the outgoing line holds at 1 until the incoming one takes
+  // over); a line after a real dialogue pause gets an 80ms ease — fast
+  // enough to never read as flicker, slow enough to not pop.
+  const appearAt = handoff ? active.start - 120 : active.start - 40;
+  const fadeIn = handoff ? clamp01((tMs - appearAt) / 30) : clamp01((tMs - appearAt) / 80);
+  const fadeOut = tMs > active.end ? (handoff ? 1 : 1 - clamp01((tMs - active.end) / 260)) : 1;
   const fade = Math.min(fadeIn, fadeOut);
   // P5 (100-judge audit §13 — THE CAPTION PILL MOVES): the only element on
   // screen for all 35,000 frames entered with alpha only. The pill now
@@ -348,7 +370,7 @@ export function drawCaptions(
     // joins mid-sentence. Fill alpha carries the dimming (the pill's own
     // fade alpha stays untouched).
     if (ri === 0 && continued) {
-      ctx.fillStyle = rgba('#4F5D59', 0.55);
+      ctx.fillStyle = rgba('#39443D', 0.8);
       ctx.fillText('…', x, y);
       x += ellW;
     }
@@ -374,7 +396,7 @@ export function drawCaptions(
       // PHASE 3 (§3.4 Table 5 — THE GOLD ACTIVE-WORD UNDERLINE): the
       // spoken word carries a 3px gold bar under its own width for the
   // word's active span — the karaoke read rides the underline, not a fill.
-      if (activeW) {
+      if (activeW && style.mode !== 'karaoke') {
         ctx.fillStyle = PALETTE.gold;
         ctx.fillRect(x, y + fontSize * 0.58, ww, 3);
       }
@@ -386,7 +408,7 @@ export function drawCaptions(
         ctx.fillText(w.w, -ww / 2, 0);
         ctx.restore();
       } else {
-        ctx.fillStyle = spoken ? PALETTE.ink : rgba('#4F5D59', 0.85);
+        ctx.fillStyle = spoken ? PALETTE.ink : rgba('#1F2A24', 0.93);
         ctx.fillText(w.w, x, y);
       }
       if (style.mode === 'karaoke' && activeW) {
@@ -516,8 +538,10 @@ export function drawChapterCard(
   ctx.strokeStyle = PALETTE.gold;
   ctx.lineWidth = 5;
   ctx.beginPath();
-  ctx.moveTo(W / 2 - cw / 2, H * 0.44);
-  ctx.lineTo(W / 2 + cw / 2, H * 0.44);
+  // F-14 (audit): the 460px numeral's descender reaches ≈0.442H — the rule
+  // at 0.44H grazed it. The rule seats at 0.452H, one clear gap below.
+  ctx.moveTo(W / 2 - cw / 2, H * 0.452);
+  ctx.lineTo(W / 2 + cw / 2, H * 0.452);
   ctx.stroke();
   // chapter number — goldInk (v4, audit P0-4): 30px small text needs the
   // AA-safe gold, not the display gold
@@ -784,16 +808,19 @@ export function drawChapterLabel(
   setFont(ctx, TYPE_FLOOR, 600); // v9 (D-07): TYPE_FLOOR 24→28
   const tw = ctx.measureText(label).width;
   const x = W - 96 - tw - 40;
+  // F-15 (audit): the pill sat at y 44 — inside the room rail's band
+  // (12-58), plating the rail's live dot for the pill's first 4.2s. It
+  // seats just BELOW the rail band now.
   ctx.fillStyle = rgba('#FFFFFF', 0.9);
-  roundRect(ctx, x, 44, tw + 44, 44, 22);
+  roundRect(ctx, x, 62, tw + 44, 44, 22);
   ctx.fill();
   ctx.lineWidth = 2;
   ctx.strokeStyle = rgba(PALETTE.grid, 0.55);
-  roundRect(ctx, x, 44, tw + 44, 44, 22);
+  roundRect(ctx, x, 62, tw + 44, 44, 22);
   ctx.stroke();
   ctx.fillStyle = PALETTE.inkSoft;
   ctx.textAlign = 'left';
-  ctx.fillText(label, x + 22, 73);
+  ctx.fillText(label, x + 22, 91);
   ctx.restore();
 }
 
