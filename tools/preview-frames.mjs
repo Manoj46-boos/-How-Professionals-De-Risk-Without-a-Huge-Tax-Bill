@@ -65,11 +65,35 @@ function estWords(text) {
 }
 
 const manifest = { lines: {} };
+// U-AUDIT X-01 (QA RUNS ON REAL VO): the harness now accepts --audio-dir
+// audio — when make-voice's durations.json exists, every sentence's
+// duration (and its word timings, proportionally scaled) comes from the
+// REAL neural VO instead of the deterministic estimator, so the karaoke
+// captions, the talk envelope and the sentence-keyed gestures are timed
+// exactly as they ship. Without the flag (or per-key misses) the
+// estimator stays the fallback.
+const arg = (n) => { const i = process.argv.indexOf('--' + n); return i >= 0 ? process.argv[i + 1] : undefined; };
+const AUDIO_DIR = arg('audio-dir');
+let realDurations = null;
+if (AUDIO_DIR && fs.existsSync(path.join(REPO, AUDIO_DIR, 'durations.json'))) {
+  realDurations = JSON.parse(fs.readFileSync(path.join(REPO, AUDIO_DIR, 'durations.json'), 'utf8'));
+  console.log(`preview-frames: using REAL VO durations from ${AUDIO_DIR}/durations.json (${Object.keys(realDurations).length} lines)`);
+} else if (AUDIO_DIR) {
+  console.log(`preview-frames: --audio-dir ${AUDIO_DIR} has no durations.json — falling back to the estimator`);
+}
 SCRIPT.forEach((chapter, ci) => {
   chapter.beats.forEach((beat, bi) => {
     splitSentences(beat.vo).forEach((text, si) => {
-      const { words, durMs } = estWords(text);
-      manifest.lines[`${ci}-${bi}-${si}`] = { key: `synthetic-${ci}-${bi}-${si}`, durationMs: durMs, words };
+      const key = `${ci}-${bi}-${si}`;
+      const est = estWords(text);
+      let { words, durMs } = est;
+      const realMs = realDurations ? realDurations[key] : undefined;
+      if (realMs && realMs > 200 && est.durMs > 0) {
+        const k = realMs / est.durMs;
+        durMs = Math.round(realMs);
+        words = words.map((w) => ({ t: Math.round(w.t * k), d: Math.round(w.d * k), w: w.w }));
+      }
+      manifest.lines[key] = { key: `synthetic-${key}`, durationMs: durMs, words };
     });
   });
 });

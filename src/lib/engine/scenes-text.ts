@@ -185,7 +185,10 @@ export function bigTextScene(g: SceneCtx): void {
       if (i === 0) {
         setFont(ctx, size, 700, FONT_DISPLAY);
         let s2 = size;
-        while (ctx.measureText(ln).width > 1660 && s2 > 72) {
+        // U-AUDIT S-11 (THE PERIOD AT THE HEAD): the statement caps at
+        // 1200px — a full-width line's final period keeps ≥150px of clear
+        // air to the statement figure at the right edge.
+        while (ctx.measureText(ln).width > 1200 && s2 > 72) {
           s2 -= 2;
           setFont(ctx, s2, 700, FONT_DISPLAY);
         }
@@ -1339,7 +1342,49 @@ export function endScreenScene(g: SceneCtx): void {
   // U8 (visual audit B6 — ONE MARK): the farewell centerpiece is the INGOT
   // (the painted flat-gold mark, two-tone face + one-light depth wall) —
   // the same ink language as everything else on screen.
-  drawIngot(ctx, nx + 170, ny + 145, 76, PALETTE.gold);
+  // U-AUDIT S-14 / U6 (THE PLACEHOLDER ART): the teaser's ingot trapezoid
+  // read as a random shape parked in the thumbnail panel. The next film's
+  // OWN hero object replaces it — a mini zero-cost collar payoff (the two
+  // rails + the corridor band, the diagram the next deep dive opens on):
+  // the end screen now previews the actual next video, not a placeholder.
+  {
+    const cpp = clamp01((t - 500) / 900);
+    if (cpp > 0) {
+      ctx.save();
+      ctx.globalAlpha = cpp;
+      const cxL = nx + 70, cyT = ny + 60, cwC = 210, chC = 180;
+      // the corridor band — the collar's protected range
+      ctx.fillStyle = rgba(PALETTE.up, 0.14);
+      ctx.fillRect(cxL, cyT + chC * 0.28, cwC, chC * 0.30);
+      // the ceiling rail (short premium) and the floor rail (long protected)
+      ctx.strokeStyle = PALETTE.gold;
+      ctx.lineWidth = 5;
+      ctx.beginPath();
+      ctx.moveTo(cxL, cyT + chC * 0.28);
+      ctx.lineTo(cxL + cwC, cyT + chC * 0.28);
+      ctx.stroke();
+      ctx.strokeStyle = PALETTE.up;
+      ctx.beginPath();
+      ctx.moveTo(cxL, cyT + chC * 0.58);
+      ctx.lineTo(cxL + cwC, cyT + chC * 0.58);
+      ctx.stroke();
+      // the payoff line — flat through the corridor, kinked at both ends
+      ctx.strokeStyle = PALETTE.ink;
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.moveTo(cxL, cyT + chC * 0.02);
+      ctx.lineTo(cxL + cwC * 0.22, cyT + chC * 0.28);
+      ctx.lineTo(cxL + cwC * 0.78, cyT + chC * 0.58);
+      ctx.lineTo(cxL + cwC, cyT + chC * 0.98);
+      ctx.stroke();
+      // the label
+      setFont(ctx, 22, 700);
+      ctx.fillStyle = PALETTE.goldDeep;
+      ctx.textAlign = 'left';
+      ctx.fillText('THE COLLAR', cxL, cyT + chC + 24);
+      ctx.restore();
+    }
+  }
   // PHASE-5 (feed board: "thumbnail-in-thumbnail with an unreadable chart
   // at 320px"): the decorative 4-point squiggle is GONE — the teaser now
   // carries a REAL labeled mini-chart of the film's own Nasdaq series:

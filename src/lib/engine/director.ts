@@ -465,9 +465,20 @@ function cameraV2(
   if (numberNamed) {
     camScale *= 1 + 0.06 * window4(gt, 700, 1000, 1300, 1600);
   }
-  const driftK = isStat ? 0.25 : isStatement ? 0.1 : 1;
+  // U-AUDIT S-17 (THE QUIET CAMERA): stat rooms ran 0.25x drift — a tripod
+  // with a tremor between events. 0.45 keeps the number as the event while
+  // the frame visibly BREATHES through the data hold (the market bar is a
+  // framing change every few seconds, not only at cuts).
+  const driftK = isStat ? 0.45 : isStatement ? 0.1 : 1;
   let camX = Math.sin(gt / 7300) * 52 * driftK;
   let camY = Math.cos(gt / 9100) * 32 * driftK;
+  // U-AUDIT X-02 (THE 8-SECOND REFRAME): groups longer than 8s (the noCap
+  // opening included) get a SECOND slow push at the 8s mark — a 5% reframe
+  // that advances the hold without a cut, so a long beat never reads as a
+  // still page with a voice.
+  if (groupDur > 8000 && gt > 8000) {
+    camScale *= 1 + 0.05 * easeOutCubic(clamp01((gt - 8000) / 900));
+  }
   // AUDIT-2 / §10.3 (report Phase 2): THE WHIP-TRUCK — every scene-group
   // entry lands with a fast 300ms camera settle from a displaced start
   // (~40px horizontal + a 3px drop), direction alternating by group
@@ -1278,7 +1289,11 @@ export function drawFrame(
   // order collected first, so the watermark could never be checked). The
   // watermark sits top-left; nothing else paints over it, so the reorder
   // has no visual effect.
-  if (opts.watermark) drawWatermark(ctx, W, opts.channelName, 0.85, H);
+  // U-AUDIT S-14 (THE DUPLICATED BRAND): the end screen already owns the
+  // full brand lockup (huge end plate) — the corner watermark printed the
+  // same name twice on the film's conversion frame. The watermark stands
+  // down wherever an end-plate lockup is on screen.
+  if (opts.watermark && beat.beat.scene.type !== 'endScreen') drawWatermark(ctx, W, opts.channelName, 0.85, H);
 
   // progress bar + chapter ticks
   if (opts.progressBar) {
@@ -1307,7 +1322,11 @@ export function drawFrame(
   // not a wall.
   // UPGRADE U3 (first-frame hook): the fade-in STARTS at 55% so frame 0
   // shows the composed scene through a veil, never a blank field.
-  const fadeIn = 0.55 * (1 - clamp01(t / 180));
+  // U-AUDIT S-18 (THE VEILED HOOK): the film's first second — the make-or-
+  // break window — opened at 55% white: the scroll-stopper frame was the
+  // film's emptiest. The veil drops to 25% (the cut still lands on a breath,
+  // the composed scene reads from frame 1).
+  const fadeIn = 0.25 * (1 - clamp01(t / 180));
   const fadeOut = clamp01((t - (tl.durationMs - 1100)) / 1100);
   const white = Math.max(fadeIn, fadeOut);
   if (white > 0.001) {

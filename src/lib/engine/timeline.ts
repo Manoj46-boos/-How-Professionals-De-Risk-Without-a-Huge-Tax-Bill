@@ -71,7 +71,11 @@ const BEAT_LEAD_IN = 70;
 // v2 (PATCH 8): 1250ms hid the host while the next VO had already started —
 // words with no face. 900ms + the built-in 380ms fade keeps the pace up and
 // the presenter visible sooner.
-const CHAPTER_CARD_DUR = 900;
+// U-AUDIT S-04 / U2 (THE 0.9s CARD): 900ms began fading the card at 520ms —
+// the title was unreadable and the signpost walk never landed. The hold
+// doubles to 1600ms (fade-out starts 1220ms; the walk lands at 900ms): the
+// break resets attention instead of sprinting past it.
+const CHAPTER_CARD_DUR = 1600;
 const END_SCREEN_HOLD = 6500;
 
 /**

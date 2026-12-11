@@ -285,7 +285,7 @@ function drawMouthV2(
   //   • the open-mouth HEIGHT caps at H_CAP local units (≈ 60% of the
   //     eye-to-mouth span) at speech rigs — the wide-open gasp survives
   //     ONLY inside the reaction envelope, where jaw2x gates it.
-  const H_CAP = 5.6;
+  const H_CAP = 4.6; // U-AUDIT C-03: the speech mouth caps BELOW the eye-line — the gasp register (jawX > 1.05) keeps its own taller cap, so normal speech stops reading as a gasp
   const mouthCavity = (cx: number, cy: number, rw: number, rh: number): void => {
     ctx.fillStyle = 'rgba(28,22,16,0.25)';
     ctx.beginPath();
@@ -530,7 +530,7 @@ function boilOff(): { dx: number; dy: number } {
   // 4 -> 6px: the wobble reads as hand-drawn ink, not a texture the eye
   // must squint at. Mid rigs (1.5-2) keep the certified 4px cap; below
   // 1.5 the vectors stay clean (the existing gate).
-  const capPx = (boilRigScale >= 2 ? 6.0 : BOIL_CAP_PX) * boilBoost;
+  const capPx = (boilRigScale >= 2 ? 3.0 : BOIL_CAP_PX) * boilBoost; // U-AUDIT C-04: the hero wobble caps at 3px — the face froze while the body shimmered (two frame rates on one character)
   const amp = (boilFast ? 0.5 : 1) * Math.min(AMP.boilPx * boilBoost, capPx / boilRigScale);
   const phase = Math.floor(boilT / BOIL_MS) % mod;
   const j = boilJoint++;
@@ -1039,9 +1039,15 @@ export function handGlyph(
     // 14px — with the C2/C3 mass raises the taper hierarchy holds (wrist >
     // palm > finger) AND the finger terminates as a readable tip on every
     // contact rig instead of the last visible pixel.
-    const tipW = Math.max(s * 0.16, 14);
-    const distW = Math.max(s * 0.27, 15.5);
-    const proxW = Math.max(s * 0.36, 17);
+    // U-AUDIT C-02 (Visual Frame-Quality Audit — THE BLOB MITTEN): the
+    // fingertip/distal/proximal floors sat so close to the palm mass width
+    // that finger and palm fused into one club at every working rig. The
+    // taper hierarchy RESTORES (palm > proximal > distal > tip) and the
+    // palm mass shrinks one step so the index visibly LEAVES it: the point
+    // hand reads as a hand pointing, not a shape overlapping the data.
+    const tipW = Math.max(s * 0.10, 10);
+    const distW = Math.max(s * 0.17, 11.5);
+    const proxW = Math.max(s * 0.26, 12.5);
     const knX = x + Math.sin(a) * s * 0.80, knY = y + Math.cos(a) * s * 0.80;
     const tiX = x + Math.sin(a) * s * 1.48, tiY = y + Math.cos(a) * s * 1.48;
     taper(ctx, x + Math.sin(a) * s * 0.06, y + Math.cos(a) * s * 0.06,
@@ -1049,18 +1055,23 @@ export function handGlyph(
     taper(ctx, knX, knY, tiX, tiY, distW, tipW, col); // distal phalanx
     ctx.fillStyle = col; // the knuckle — the joint the eye reads as a finger
     ctx.beginPath();
-    ctx.arc(knX, knY, s * 0.185, 0, Math.PI * 2);
+    ctx.arc(knX, knY, s * 0.14, 0, Math.PI * 2);
     ctx.fill();
     // the palm mass — stops at the index root; the folded pair leave it
     // as SEPARATE bars with real gaps (the pre-inked finger breaks)
     ctx.save();
-    ctx.translate(x + Math.sin(a) * s * 0.36, y + Math.cos(a) * s * 0.36);
+    // U-AUDIT C-02 (THE FUSED MITTEN, iter 2): width alone left the union
+    // convex — finger and palm still fused at 10x. The palm now STOPS
+    // SHORT of the finger root (rect 0.58 -> 0.40 long, pulled back to
+    // -0.50) so the silhouette shows a visible NECK between mass and
+    // index, and the knuckle arc shrinks to keep the step readable.
+    ctx.translate(x + Math.sin(a) * s * 0.30, y + Math.cos(a) * s * 0.30);
     ctx.rotate(a);
     ctx.beginPath();
-    roundRect(ctx, -s * 0.50, -s * 0.36, s * 0.68, s * 0.74, s * 0.33);
+    roundRect(ctx, -s * 0.50, -s * 0.30, s * 0.40, s * 0.62, s * 0.27);
     if (rigScale >= 1.25) {
       for (const fy of [-0.27, -0.12, 0.02]) {
-        rrSub(ctx, s * 0.02, fy * s, s * 0.38, s * 0.12, s * 0.05);
+        rrSub(ctx, s * 0.02, fy * s, s * 0.34, s * 0.11, s * 0.05);
       }
     }
     ctx.restore();
@@ -1474,17 +1485,23 @@ export function groundShadowV2(
   // sits in a lit world, not on a decal; (b) the tight contact core
   // directly under the soles, unchanged; (c) a crisp contact LINE at the
   // sole plane — the figure now SEATS into its shadow at every rig.
+  // U-AUDIT C-06 (THE PEDESTAL READ): the two-layer shadow stack ran at
+  // FULL strength at every rig — at side rigs (< 1.6) the contact core
+  // read as a dark pedestal slab parked under the feet (the statCards
+  // evidence), not as a shadow. The shadow strength now rides the rig:
+  // full weight at hero scale, a whisper at side rigs.
+  const shK = clamp(scale / 1.9, 0.62, 1);
   const cast = ctx.createRadialGradient(-26 + skewX, 9, 2, -26 + skewX, 9, 92);
-  cast.addColorStop(0, rgba(PALETTE.shadow, 0.15));
-  cast.addColorStop(0.6, rgba(PALETTE.shadow, 0.06));
+  cast.addColorStop(0, rgba(PALETTE.shadow, 0.15 * shK));
+  cast.addColorStop(0.6, rgba(PALETTE.shadow, 0.06 * shK));
   cast.addColorStop(1, rgba(PALETTE.shadow, 0));
   ctx.fillStyle = cast;
   ctx.beginPath();
   ctx.ellipse(-22 + skewX, 9, 86, 15, -0.1, 0, Math.PI * 2);
   ctx.fill();
   const g = ctx.createRadialGradient(-4 + skewX, 4, 2, -4 + skewX, 4, 62);
-  g.addColorStop(0, rgba(PALETTE.shadow, 0.45));
-  g.addColorStop(0.55, rgba(PALETTE.shadow, 0.14));
+  g.addColorStop(0, rgba(PALETTE.shadow, 0.45 * shK));
+  g.addColorStop(0.55, rgba(PALETTE.shadow, 0.14 * shK));
   g.addColorStop(1, rgba(PALETTE.shadow, 0));
   ctx.fillStyle = g;
   ctx.beginPath();
@@ -1493,7 +1510,7 @@ export function groundShadowV2(
   // the crisp contact line — a thin, darker ellipse arc at the sole plane
   // (the K's contact-AO grammar: the shadow DARKENS where the object
   // touches its plane)
-  ctx.strokeStyle = rgba(PALETTE.shadow, 0.30);
+  ctx.strokeStyle = rgba(PALETTE.shadow, 0.30 * shK);
   ctx.lineWidth = 1.8;
   ctx.beginPath();
   ctx.ellipse(-4 + skewX, 4.6, 27, 2.6, 0, 0, Math.PI * 2);
@@ -1640,6 +1657,10 @@ export function drawStickmanV2(
      *  The film's named protagonists (Ballmer/Gates/Cuban/Peizer) stage ON
      *  their own data as suits: cast, not copies. */
     variant?: 'prof' | 'worker' | 'suit';
+    /** U-AUDIT C-05 (TWINS AT SMALL RIGS): the suit's tie-kite tone — the
+     *  per-character accent that keeps two suits readable as two PEOPLE at
+     *  any rig (Gates gold / Ballmer green on the cold-open cast). */
+    suitTie?: string;
     /** BLUEPRINT Phase 2 (report §11): the reaction-beat jaw multiplier —
      *  the shock/wry/warm poses drive a 2x jaw opening on the twist so the
      *  gasp reads at 320px. Drive from the reaction envelope at the call
@@ -2325,9 +2346,16 @@ export function drawStickmanV2(
   // OUTFIT.trouser — ink family, one step lighter than the near-limb ink,
   // never sage-khaki — and the shoe rides the SAME colour, so legs and
   // shoes are one system (the tunic-hem read dies with the seam).
-  const nearFoot = limb2(ctx, hipRX, hipRY, pose.rLU, pose.rLL, U_LEG, L_LEG, INK.legNear[0], INK.legNear[1], INK.legNear[2], OUTFIT.trouser, pose.rLift ?? 0, 1.14); // iter-3: knee mass
+  // U-AUDIT C-01 (Visual Frame-Quality Audit — THE COSTUME PATCHWORK): the
+  // near leg drew in OUTFIT.trouser grey-green while the far leg and both
+  // arms drew in body ink — at 1080p the figure visibly wore one grey leg
+  // and one black leg, the single biggest "rigging error" read on every
+  // editorial frame. ONE LEG INK now: the near leg joins the far leg's ink
+  // family and the shoe follows it (legs, shoes and torso read as ONE ink
+  // system — the Alan-Becker one-silhouette rule the audits keep citing).
+  const nearFoot = limb2(ctx, hipRX, hipRY, pose.rLU, pose.rLL, U_LEG, L_LEG, INK.legNear[0], INK.legNear[1], INK.legNear[2], ink, pose.rLift ?? 0, 1.14); // iter-3: knee mass
   bbTouch(nearFoot.ex, nearFoot.ey, 24); // PHASE 3 bbox: near shoe
-  shoeWedge(nearFoot, OUTFIT.trouser, pose.rToe ?? 0);
+  shoeWedge(nearFoot, ink, pose.rToe ?? 0);
 
   // 100-JUDGE PANEL / Phase 2 item 2 — LEG SMEARS ON THE RUN (report §6
   // Phase 2, p.14: "allow leg smears on the run"). The arm smear draws
@@ -2639,7 +2667,12 @@ export function drawStickmanV2(
       // UPGRADE U-C1: the tie wedge widens 6.4 -> 8.4 local units (+31%) —
       // at side rigs the ivory kite keeps >=12px of screen width, the
       // suit's one feed-survivable accent per the report's C1 numbers.
-      ctx.fillStyle = '#F7EFD8';
+      // U-AUDIT C-05 (TWINS AT SMALL RIGS): both suits shared the one ivory
+      // kite, so the cold-open's two decision-makers collapsed into copies.
+      // The tie tone is now a prop (r.suitTie) — the crossChart cast reads
+      // Gates (gold kite) against Ballmer (green kite), two PEOPLE at any
+      // rig; call sites without the prop keep the ivory accent.
+      ctx.fillStyle = r.suitTie ?? '#F7EFD8';
       ctx.beginPath();
       ctx.moveTo(neckX - 4.2, neckY + 6);
       ctx.lineTo(neckX + 4.2, neckY + 6);
@@ -2907,6 +2940,22 @@ export function drawStickmanV2(
       pose.rAU = pose.rAU + (ikP.aU - pose.rAU) * st;
       pose.rAL = pose.rAL + (ikP.aL - pose.rAL) * st;
       if (pt.hand) pose.rHand = pt.hand;
+      // U-AUDIT S-09 / U4 (THE ELBOW TRANSIT): the enforce relocates the
+      // HAND, but a low presenting pose still sent the FOREARM across the
+      // reading column (the climb reprise plated the serif headline with a
+      // hand-side-clean solve). When the SOLVED elbow sits inside the true
+      // band, the arm blends to the presenting register — upper arm raised,
+      // lower arm folded — so the whole limb clears the column, not just
+      // the fingertip.
+      const eU = pose.rAU * D2R;
+      const elbX = cx + flipP * (shXp + Math.sin(eU) * U_ARM) * scale;
+      const elbY = groundY + (shYp + Math.cos(eU) * U_ARM) * scale;
+      const elbIn = elbX > pt.x - 10 && elbX < pt.x + pt.w + 10 &&
+                    elbY > pt.y - 10 && elbY < pt.y + pt.h + 10;
+      if (elbIn) {
+        pose.rAU += (52 - pose.rAU) * 0.8;
+        pose.rAL += (74 - pose.rAL) * 0.8;
+      }
     }
     // the fingertip's scene-space rect — TIGHT pad (±13·scale: the drawn
     // glyph + tip) — the guard's hand-vs-text pass reads it. At the 40-60px

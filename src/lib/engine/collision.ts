@@ -268,6 +268,45 @@ export function registerFixed(id: string, x: number, y: number, w: number, h: nu
   g.fixed.push({ id, x, y, w, h });
 }
 
+/** U-AUDIT U7 (THE OVERLAP GATE — auditTextFillOverlaps): the reading-text
+ *  registry crossed with the FILL-class content registry (ids containing
+ *  ':fill', ':slab' or 'rowPlate'). A text rect that intersects a fill it
+ *  does not BELONG to (text ids prefixed `<fillId>#` own that fill — labels
+ *  inside their own card plate safely) is a shipped overlap defect: the
+ *  S-01/S-02 class the visual audit convicted. Pure registry read — the
+ *  overlap-gate harness calls it once per rendered frame. */
+export function auditTextFillOverlaps(): Array<{ text: string; fill: string; depth: number }> {
+  const g = collisionGuard;
+  if (!g.enabled) return [];
+  const cam = g.camera;
+  const isFill = (id: string): boolean => id.includes(':fill') || id.includes(':slab') || id.includes('rowPlate');
+  const owns = (fillId: string, textId: string): boolean => textId.startsWith(`${fillId}#`);
+  const out: Array<{ text: string; fill: string; depth: number }> = [];
+  for (const t of g.texts) {
+    let tx = t.x, ty = t.y, tw = t.w, th = t.h;
+    if (!t.screen && cam) {
+      tx = (tx - 960) * cam.scale + 960 + cam.dx;
+      ty = (ty - 540) * cam.scale + 540 + cam.dy;
+      tw *= cam.scale;
+      th *= cam.scale;
+    }
+    for (const f of g.content) {
+      if (!isFill(f.id) || owns(f.id, t.id)) continue;
+      let fx = f.x, fy = f.y, fw = f.w, fh = f.h;
+      if (cam) {
+        fx = (fx - 960) * cam.scale + 960 + cam.dx;
+        fy = (fy - 540) * cam.scale + 540 + cam.dy;
+        fw *= cam.scale;
+        fh *= cam.scale;
+      }
+      const ox = Math.min(tx + tw, fx + fw) - Math.max(tx, fx);
+      const oy = Math.min(ty + th, fy + fh) - Math.max(ty, fy);
+      if (ox > 2 && oy > 2) out.push({ text: t.id, fill: f.id, depth: Math.round(Math.min(ox, oy)) });
+    }
+  }
+  return out;
+}
+
 const CAMERA_ENVELOPE = 20; // director camera: ±22px drift × ≤1.052 scale ≈ 20px
 const MIN_DEPTH = 10; // shallower overlaps = camera-worst-case, not shipped
 /** PANEL-10: content must stay this far inside the 1920×1080 frame after
@@ -341,7 +380,7 @@ export function collectViolations(): CollisionViolation[] {
       // swallows REACTION windows — the steady camera returns during a
       // reaction beat (the emotional close-up is resting framing for the
       // furniture beneath it), so figure-vs-pill asserts there too.
-      const transitioning = (Math.abs(cam.dy) > 30 || cam.scale > 1.08) && !g.reactionLive;
+      const transitioning = (Math.abs(cam?.dy ?? 0) > 30 || (cam?.scale ?? 1) > 1.08) && !g.reactionLive;
       const isFigure = r0.cls === 'host' || r0.id.startsWith('stickman@');
       if (transitioning && isFigure && (ob.kind === 'pill' || ob.kind === undefined)) continue;
       // The crown band (hostBodyApex) can only geometrically overlap the
@@ -409,7 +448,7 @@ export function collectViolations(): CollisionViolation[] {
       // frames — the host-band top rule exists for RESTING framing, not
       // the certified transition grammar. The top check pauses inside the
       // dive window; the x rules stay live at every frame.
-      const diving = Math.abs(cam.dy) > 120 || cam.scale > 1.08;
+      const diving = Math.abs(cam?.dy ?? 0) > 120 || (cam?.scale ?? 1) > 1.08;
       const overT = r0.cls === 'host' && !diving ? EDGE_PAD - r.y : 0;
       // U13: the BOTTOM edge is checked too — with captions deduped or off,
       // content could crop at the frame's bottom unchecked (the old rule

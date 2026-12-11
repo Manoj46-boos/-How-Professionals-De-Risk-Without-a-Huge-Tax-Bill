@@ -5,7 +5,7 @@ import { chapterAccent, drawK, drawIngot } from './effects';
  */
 
 import { clamp01, easeInOutSine, easeOutCubic, easeOutQuad, springTo } from './easing';
-import { PALETTE, FONT_UI, FONT_DISPLAY, rgba, roundRect, setFont, TYPE_FLOOR } from './theme';
+import { PALETTE, FONT_UI, FONT_DISPLAY, rgba, roundRect, setFont, TYPE_FLOOR, hexLerp } from './theme';
 import { Stickman, walkIn } from './stickman';
 import { drawStickmanV2 } from './stickman-v2';
 import { registerPill, registerFixed } from './collision';
@@ -444,11 +444,18 @@ export function drawChapterCard(
   // backdrop lands OPAQUE on the first frame — a cut to the room, the
   // premium transition grammar — while the card's CONTENT still fades in.
   // Two half-drawn scenes never share the frame again.
-  const soft =
+  // U-AUDIT S-19 (THE IDENTITY SPLIT): the per-tone backdrop replaced the
+  // film's champagne-paper ground with flat mint/pink fields — the film
+  // alternated between two identities at every chapter break. The tone
+  // now survives as a WHISPER: each soft plate blends 55% back toward the
+  // champagne paper (bgTop), so the card stays IN the Gilded Ledger world
+  // and the incoming chapter's tint reads as a direction, not a rebrand.
+  const softRaw =
     tone === 'down' ? PALETTE.downSoft
     : tone === 'gold' ? PALETTE.goldWash
     : tone === 'neutral' ? '#E0EFE9'
     : PALETTE.upSoft;
+  const soft = hexLerp(softRaw, PALETTE.bgTop, 0.55);
   ctx.globalAlpha = 1;
   ctx.fillStyle = rgba(soft, 1.0);
   ctx.fillRect(0, 0, W, H);
@@ -496,41 +503,12 @@ export function drawChapterCard(
   // coral gauge, teal bars) lands in that band at its declared register:
   // brand ink, not atmosphere, breaking the loading-screen read.
   chapterAccent(ctx, W, H, t, tone, index); // C3: the chapter's OWN silhouette
-  // PHONE-GATE (the 27% empty band, frame 20): the card's bottom zone
-  // carried no full-width committed ink after the B19 atmosphere cut.
-  // The fix is data-true, not decoration: the CHAPTER MAP — the film's
-  // four chapter numerals spanning the width, the current one in the
-  // numeral gold, the rest in faint ink, hairline rules between. The
-  // card tells the viewer WHERE they are in the film, and the band
-  // carries committed mass at the feed.
-  {
-    // S8 FIX (Visual QA report — THE 4-CHAPTER MAP ON A 9-CHAPTER FILM): the
-    // map hardcoded the old film's count while the rail below used the real
-    // totalChapters — navigation contradicted itself at every break. The map
-    // now uses the SAME chapter count as the rail, with the span pitch
-    // derived from it, so the numeral map, the ghost numeral and the dots
-    // always agree.
-    const total = Math.max(2, Math.min(totalChapters, 12));
-    const pitch = total > 1 ? 0.68 / (total - 1) : 0;
-    const mapY = H * 0.76;
-    setFont(ctx, 48, 700, FONT_DISPLAY);
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'alphabetic';
-    for (let i = 1; i <= total; i++) {
-      const mx = W * (0.5 + (i - (total + 1) / 2) * pitch);
-      const cur = i === index;
-      ctx.fillStyle = cur ? PALETTE.goldNumeral : rgba(PALETTE.ink, 0.38);
-      ctx.fillText(String(i).padStart(2, '0'), mx, mapY);
-      if (i < total) {
-        ctx.strokeStyle = rgba(PALETTE.ink, 0.16);
-        ctx.lineWidth = 2;
-        ctx.beginPath();
-        ctx.moveTo(mx + 52, mapY - 14);
-        ctx.lineTo(mx + W * pitch - 52, mapY - 14);
-        ctx.stroke();
-      }
-    }
-  }
+  // U-AUDIT S-04 / U2 (FOUR NUMERALS ON ONE CARD): the chapter map — the
+  // 01..09 numeral row the PHONE-GATE pass added — printed the chapter
+  // number a THIRD time (ghost numeral + kicker + map + the signpost's
+  // "CH. NN" made four) on a sub-second card. The map is CUT: position
+  // lives in the progress rail at the bottom of every frame; the card owns
+  // ghost numeral + rule + kicker + title + dots, nothing else.
   // gold rule grows
   // PHASE-0 round 2: rule drops from H/2-120 (0.39H) to 0.44H — under the
   // relocated ghost numeral's baseline, closing the numeral→CHAPTER gap.
@@ -638,7 +616,10 @@ export function drawChapterCard(
     const sy = H * 0.78;
     ctx.save();
     ctx.globalAlpha = a;
-    // signpost: pole + tilted board with the chapter number + chevron
+    // signpost: pole + tilted board — U-AUDIT S-04: the board carried
+    // "CH. NN" (the card's FOURTH copy of the chapter number). The board
+    // now carries the pointing chevron only; the numeral lives on the
+    // ghost numeral and the kicker, nowhere else.
     const wp = clamp01(t / 700);
     const px = 196;
     ctx.strokeStyle = rgba(PALETTE.shadow, 0.9);
@@ -652,8 +633,8 @@ export function drawChapterCard(
     ctx.save();
     ctx.translate(px, sy - 148);
     ctx.rotate(-0.05);
+    const label = 'THIS WAY';
     setFont(ctx, 26, 700);
-    const label = `CH. ${String(index).padStart(2, '0')}`;
     const bw = ctx.measureText(label).width + 92;
     ctx.fillStyle = PALETTE.goldWash;
     roundRect(ctx, -14, -46, bw, 56, 12);
@@ -693,10 +674,11 @@ export function drawChapterCard(
     // inside the card's visible window (an action must land within the shot
     // it belongs to — basic cut discipline).
     // UPGRADE F-36: the guide walks at 0.85 rig (was 0.55 — a 142px mark,
-    // not a character) and settles clear of the signpost pole; the chapter
-    // map numerals step 44 → 48 with one register more ink so the map
-    // survives the 320px gate.
-    const w = walkIn(t, -60, 108, 620, arrivePose, 0.85, 3);
+    // not a character) and settles clear of the signpost pole.
+    // U-AUDIT S-04 / U2: the card hold doubles (900ms -> 1600ms, timeline
+    // CHAPTER_CARD_DUR) so the title is READABLE and the walk LANDS inside
+    // the visible window (arrival 900ms < fade-out start 1220ms).
+    const w = walkIn(t, -60, 108, 900, arrivePose, 0.85, 3);
     // UPGRADE D-17a (cosmetic set): the card walker drew at 0.85 rig — a
     // 90px silhouette barely present at feed. 1.25 keeps him inside the
     // card's ground band while the cast reads on every chapter card.
@@ -839,22 +821,20 @@ export function drawProgressBar(
   progress: number,
   chapterFracs: number[]
 ): void {
-  const y = H - 8;
+  // U-AUDIT S-16 (THE CHUNKY SLAB): the 8px gold slab + 6px dots read as a
+  // UI glitch parked on the film's bottom edge (killCard evidence). Premium
+  // player chrome is a HAIRLINE: 3px track + 3px fill + 2x6px chapter ticks.
+  const y = H - 5;
   ctx.save();
-  ctx.fillStyle = rgba(PALETTE.muted, 0.28);
-  roundRect(ctx, 0, y, W, 8, 0);
+  ctx.fillStyle = rgba(PALETTE.muted, 0.22);
+  roundRect(ctx, 0, y, W, 3, 0);
   ctx.fill();
-  // UPGRADE F-09 (gold identity): the progress fill rides the film's gold
-  // (the teal read was the previous film's brand) and the chapter ticks
-  // double to 6px — the 3.4px white dots were invisible at feed scale.
   ctx.fillStyle = PALETTE.gold;
-  roundRect(ctx, 0, y, W * clamp01(progress), 8, 0);
+  roundRect(ctx, 0, y, W * clamp01(progress), 3, 0);
   ctx.fill();
   for (const f of chapterFracs) {
-    ctx.fillStyle = rgba(PALETTE.ink, 0.55);
-    ctx.beginPath();
-    ctx.arc(f * W, y + 4, 6, 0, Math.PI * 2);
-    ctx.fill();
+    ctx.fillStyle = rgba(PALETTE.ink, 0.45);
+    ctx.fillRect(f * W - 1, y - 2, 2, 7);
   }
   ctx.restore();
 }

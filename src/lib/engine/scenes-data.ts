@@ -344,18 +344,16 @@ export function hostSmall(
     }
   }
   if (shelf) {
-    // PHASE 2 (audit §6 — OWNED FURNITURE AT FUNCTIONAL ALPHA): the shelf
-    // was whisper-register (0.10/0.16) — "designed texture that cannot
-    // clear the transcode is decoration, by the pipeline's own two-tier
-    // mask logic." The owned furniture now renders at functional alpha
-    // (>=0.35 effective): a readable plinth the host OWNS.
-    const sw = 210 * Math.min(1, scale / 1.45);
+    // U-AUDIT C-06 (THE PEDESTAL): the two-slab ink plinth read as a solid
+    // grey pedestal with a 3D front face parked under the feet (the
+    // statCards evidence) — furniture the viewer cannot explain. The
+    // staging keeps its deliberate ground with a SOFT contact shadow
+    // ellipse only; the figure's own ground-shadow system does the rest.
+    const sw = 190 * Math.min(1, scale / 1.45);
     g.ctx.save();
-    g.ctx.fillStyle = rgba(PALETTE.ink, 0.38);
-    roundRect(g.ctx, x - sw / 2, groundY2 + 4, sw, 38, 19);
-    g.ctx.fill();
-    g.ctx.fillStyle = rgba(PALETTE.ink, 0.46);
-    roundRect(g.ctx, x - sw / 2 + 10, groundY2 + 30, sw - 20, 14, 7);
+    g.ctx.fillStyle = rgba(PALETTE.shadow, 0.16);
+    g.ctx.beginPath();
+    g.ctx.ellipse(x, groundY2 + 12, sw / 2, 11, 0, 0, Math.PI * 2);
     g.ctx.fill();
     g.ctx.restore();
   }
@@ -1434,17 +1432,16 @@ export function barsCompareScene(g: SceneCtx): void {
   // cap) draws OVER them. Two forearms at two depths around one data
   // edge: occlusion becomes staging. Both passes run the identical pose
   // math (pure f(t)) — the two passes reassemble one figure.
-  // F-23/F-22 (audit): the far pass rides the SAME rig as the near pass —
-  // at 1.6 vs 1.35 the split window showed an 18% size jump (a ghost
-  // double-exposure of the same figure), and the valur beat's drawn body
-  // was clipped by the left frame edge. One rig, one lane (130).
-  hostSmall(g, hostXInFrame(130, 1.35), 'present', 13, H * 0.66, 1.35,
+  // F-23/F-22 (audit): the far pass rides the SAME rig as the near pass.
+  // U-AUDIT S-05: one lane at 165 — the valur beat's body no longer clips
+  // at the left frame edge under the exit truck (see the near pass below).
+  hostSmall(g, hostXInFrame(165, 1.35), 'present', 13, H * 0.66, 1.35,
     // U2 (Visual QA report — REACTIONS ON THE HERO NUMBERS): the Valur
     // verdict beat's window drives the take on its own clock; other
     // barsCompare beats are unaffected (keyed by sceneKey).
     reactionAt(String(g.beat.scene.sceneKey || ''), g.t, g.d) > 0 ? 1 : 0,
     'aha', 1.4, 1, true, 0.4,
-    undefined, undefined, { x: 198, y: 458, hand: 'fist' as const }, 'right',
+    undefined, undefined, { x: 233, y: 458, hand: 'fist' as const }, 'right',
     undefined, undefined, 'far');
   const bars = (s.bars as any[]) || [];
   // UPGRADE P13: track W-620 → W-460 — on the fee beats (no right-column
@@ -1611,12 +1608,13 @@ export function barsCompareScene(g: SceneCtx): void {
   // natural reach (no P2 root pull needed).
   // B6: the NEAR pass — drawn after the rows, the grip and near leg ride
   // IN FRONT of the data while the far plane sits behind it (above).
-  // B6: the NEAR pass — drawn after the rows, the grip and near leg ride
-  // IN FRONT of the data while the far plane sits behind it (above).
-  // F-22 (audit): same lane as the far pass (130) — the valur beat's body
-  // no longer clips at the frame edge.
-  hostSmall(g, hostXInFrame(130, 1.35), 'present', 13, H * 0.66, 1.35, 0, 'aha', 1.4, 1, true, 0.4,
-    undefined, undefined, { x: 198, y: 458, hand: 'fist' as const }, 'right',
+  // U-AUDIT S-05 (THE HALF-CLIPPED HOST): the valur beat's lane at x=130
+  // still shipped a clipped torso under the exit truck's -26px camera
+  // slide (the barsCompare evidence frame). The lane moves to 165 — the
+  // presenter fully inside the left frame edge at every camera state —
+  // and the fist contact follows the cap.
+  hostSmall(g, hostXInFrame(165, 1.35), 'present', 13, H * 0.66, 1.35, 0, 'aha', 1.4, 1, true, 0.4,
+    undefined, undefined, { x: 233, y: 458, hand: 'fist' as const }, 'right',
     undefined, undefined, 'rest');
 }
 
@@ -3370,6 +3368,15 @@ export function statCardsScene(g: SceneCtx): void {
   if (heroP > 0) {
     ctx.save();
     ctx.globalAlpha = heroP;
+    // U-AUDIT U5 (THE HERO EVENT): the hero numeral re-settles on the
+    // director's event pulse — a 6% lift-and-settle about the numeral's
+    // own baseline, the number stays the living event of the stat room.
+    const evH = g.eventPulse ?? 0;
+    if (evH > 0) {
+      ctx.translate(hx0 + 72, hy0 + 232);
+      ctx.scale(1 + 0.06 * evH, 1 + 0.06 * evH);
+      ctx.translate(-(hx0 + 72), -(hy0 + 232));
+    }
     // the numeral — 190px, fitted to the card's body (floor: 100px — a
     // HERO numeral never approaches the READ floor)
     let bigSize = 190;
