@@ -11,7 +11,7 @@ import { bokehField, kMotifs, lightRays, drawK, drawK3D, sparkles, hazeBands, im
 import { SceneCtx } from './scene-context';
 import { REACTIONS, reactionAt, reactionStart } from './scene-context';
 import { pivotTakeStart } from './pivots';
-import { lineChart, lineChartYBounds, pieChart, barRow, dotGrid, gauge, statCard, sourceTag, sceneTitle, wrapText } from './charts';
+import { lineChart, lineChartYBounds, pieChart, barRow, dotGrid, gauge, statCard, sourceTag, sceneTitle, wrapText, heroNumber } from './charts';
 import { Stickman, POSES, blendPose, accentPulse, accentSlotClock, numberTakeStart, take, walkIn } from './stickman';
 import { drawStickmanV2, talkAt } from './stickman-v2';
 import { walkStrike, walkPush } from './scenes-host';
@@ -383,8 +383,11 @@ export function hostSmall(
     // report's law is exact — walkEnter = max(1200, distance / 280 px per
     // second). The 1200ms floor kills the scurry on short hops; the
     // distance term guarantees a stride-cadence walk at any length.
-    const enterDur = Math.max(1200, Math.round((walkDist / 280) * 1000));
-    if (g.sceneT < enterDur + 420) {
+    // UPGRADE U-R4 (the hook re-cut): the cold-open beat ships hostPlace -
+    // the presenter is ON his mark at frame 0 (the retention guidance: the
+    // interesting moment IS frame one; no build-up walk).
+    const enterDur = (g.s as any).hostPlace ? 0 : Math.max(1200, Math.round((walkDist / 280) * 1000));
+    if (enterDur > 0 && g.sceneT < enterDur + 420) {
       const wk = walkIn(g.sceneT, startX, x, enterDur, pose, scale, seed);
     drawX = wk.x;
     if (wk.walking) {
@@ -453,7 +456,10 @@ export function hostSmall(
       // P2 (Verdict report — CARRIED-PROP VERBS): the scene's hand prop,
       // ledger-resolved by the call site (holdCard on statCards, coinStack
       // on dotGrid). Drawn at the near hand — held, never floating.
-      prop,
+      // UPGRADE U-C3 (prop verbs on the sparse scenes): beats may ship
+      // figureProp ('holdCard' | 'padlock') — the figure does something
+      // with the stakes instead of standing beside the chart.
+      prop: prop ?? ((g.s as any).figureProp as typeof prop | undefined),
       // B6: the split-draw phase — 'far' renders shadow + far limbs only,
       // 'rest' from the near leg onward (the contact solve runs in both).
       phase,
@@ -1441,7 +1447,10 @@ export function barsCompareScene(g: SceneCtx): void {
     undefined, undefined, { x: 198, y: 458, hand: 'fist' as const }, 'right',
     undefined, undefined, 'far');
   const bars = (s.bars as any[]) || [];
-  const barW = W - 620;
+  // UPGRADE P13: track W-620 → W-460 — on the fee beats (no right-column
+  // chip) the right third was an empty field at feed scale; the track owns
+  // the width the furniture leaves.
+  const barW = W - 460;
   const yMax = (s.yMax as number) || Math.max(...bars.map((b) => b.value), 1) * 1.15;
   bars.forEach((b, i) => {
     const bp = clamp01((t - 300 - i * 300) / 700); // B18: every bar full at <= 1.6s
@@ -1462,6 +1471,15 @@ export function barsCompareScene(g: SceneCtx): void {
       t, landT: 1000 + i * 300 + 60,
     });
   });
+  // UPGRADE U-R2 (number-first data frames): the fee beats' ONE hero number
+  // owns the lower-right zone the rows leave free - hero serif per the
+  // report's R2 grammar.
+  const hero = s.hero as string | undefined;
+  if (hero) {
+    const hp = clamp01((t - 500) / 500);
+    heroNumber(ctx, { text: hero, x: W - 130, y: H * 0.685, size: 170,
+      align: 'right', alpha: hp });
+  }
   // flip counter (ownership rate)
   const fc = s.flipCounter as any | undefined;
   if (fc) {

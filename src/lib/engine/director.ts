@@ -676,6 +676,16 @@ function cameraV2(
   // the cap rises to 1.20 (the certified crop headroom for the face zone;
   // the guard keeps asserting the pre-reaction steady camera, and reactions
   // never co-occur with the exit grammar). Steady framing keeps 1.12.
+  // UPGRADE P5 (reaction-edge clamp): on host scenes the reaction push
+  // carried the recap card (design right edge x≈1692) to screen x≈2064 at
+  // the 1.20 cap — "THE SIX EXITS" clipped mid-word on every reaction
+  // beat. The close-up keeps its emotional register (expression shock, the
+  // veil, DOF and the new faceScale all still run); only the camera travel
+  // is bounded so fixed furniture stays inside the frame.
+  if (rP > 0 && sceneType === 'host') {
+    if (camScale > 1.10) camScale = 1.10;
+    if (camX > 120) camX = 120;
+  }
   const CAM_CAP = rP > 0.04 ? 1.20 : 1.12;
   if (camScale > CAM_CAP) camScale = CAM_CAP;
   if (groupDur > 1400) {
@@ -1226,7 +1236,11 @@ export function drawFrame(
   // 2-row caption pill descended into it (the audit frame caught both
   // texts fighting). One row keeps the pill high; the strip keeps its band.
   const isOneRowScene =
-    isHostScene || beat.beat.scene.type === 'splitNumbers' || beat.beat.scene.type === 'endScreen';
+    isHostScene || beat.beat.scene.type === 'splitNumbers' || beat.beat.scene.type === 'endScreen' ||
+    // UPGRADE P12: killCard's hazard chips (y 796-858) sat inside the
+    // 2-row pill band (top 816) — the caption printed over the stakes. The
+    // 1-row pill (top 884) clears them by 26px.
+    beat.beat.scene.type === 'killCard';
   // U9 (Frame Quality Review — ATMOSPHERE NEVER TOUCHES READING FURNITURE):
   // the vignette drew LAST — after captions, the watermark and the progress
   // bar — darkening their outer corners every frame. It now finishes the

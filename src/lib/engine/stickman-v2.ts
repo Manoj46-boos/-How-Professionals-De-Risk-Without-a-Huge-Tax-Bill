@@ -480,6 +480,12 @@ let boilJoint = 0; // per-draw joint counter so each joint boils independently
 //   at half amplitude too (the typography already carries no boil; the
 //   figure calm beside it reads composed, not frozen).
 let boilFast = false;
+// UPGRADE U-C4 (PERSONALITY BOIL): the shock register vibrates — the boil
+// amplitude rides the same expression field the face and pose already use,
+// so a reaction close-up literally trembles at 1.5x while statement frames
+// stay composed. Screen cap scales with it (the cap exists to stop a
+// SHIVER; 1.5x of the certified register stays under the shiver band).
+let boilBoost = 1;
 /** AUDIT-ROUND-3 (Fix 1 — THE SCALE-AWARE BOIL): the boil register is in
  *  LOCAL rig units, so at the host's rig 2.6 the old 4.5 displaced every
  *  joint endpoint ±11.7px of SCREEN wobble at 10Hz — a shiver the phone
@@ -489,10 +495,11 @@ let boilFast = false;
  *  per-joint at smaller rigs — alive ink, never a shiver. */
 let boilRigScale = 1;
 const BOIL_CAP_PX = 4.0;
-function boilReset(t: number, fast = false, rigScale = 1): void {
+function boilReset(t: number, fast = false, rigScale = 1, boost = 1): void {
   boilT = t;
   boilJoint = 0;
   boilFast = fast;
+  boilBoost = boost;
   boilRigScale = Math.max(0.5, rigScale);
   // 100-JUDGE AUDIT (Part 8.3): reset the line-texture joint counter too,
   // so each draw call cycles through the 6 variations deterministically.
@@ -523,8 +530,8 @@ function boilOff(): { dx: number; dy: number } {
   // 4 -> 6px: the wobble reads as hand-drawn ink, not a texture the eye
   // must squint at. Mid rigs (1.5-2) keep the certified 4px cap; below
   // 1.5 the vectors stay clean (the existing gate).
-  const capPx = boilRigScale >= 2 ? 6.0 : BOIL_CAP_PX;
-  const amp = (boilFast ? 0.5 : 1) * Math.min(AMP.boilPx, capPx / boilRigScale);
+  const capPx = (boilRigScale >= 2 ? 6.0 : BOIL_CAP_PX) * boilBoost;
+  const amp = (boilFast ? 0.5 : 1) * Math.min(AMP.boilPx * boilBoost, capPx / boilRigScale);
   const phase = Math.floor(boilT / BOIL_MS) % mod;
   const j = boilJoint++;
   // BLUEPRINT Phase 1 (AMP.boilPx): ±0.85 -> ±2.2 px — the drawn-ink
@@ -1779,7 +1786,7 @@ export function drawStickmanV2(
   // not strobe against it at the 30fps phone gate.
   // AUDIT-ROUND-3 (Fix 1): the rig scale rides in so the SCREEN-space
   // wobble caps at 4px at any staging.
-  boilReset(t, (r.smear ?? 0) > 0.45, scale);
+  boilReset(t, (r.smear ?? 0) > 0.45, scale, r.expression === 'shock' ? 1.5 : 1);
   // AUDIT-3 / §2.4 (report Phase 2.4 — SQUASH ON LANDINGS): 0..1 body
   // squash about the ground contact (feet stay planted, everything above
   // compresses 6% and widens 5% — volume-preserving). Driven by a short
@@ -2629,15 +2636,18 @@ export function drawStickmanV2(
     // the lights off"; the ivory kite reads at every rig as the suit's
     // one accent.
     if (suit) {
+      // UPGRADE U-C1: the tie wedge widens 6.4 -> 8.4 local units (+31%) —
+      // at side rigs the ivory kite keeps >=12px of screen width, the
+      // suit's one feed-survivable accent per the report's C1 numbers.
       ctx.fillStyle = '#F7EFD8';
       ctx.beginPath();
-      ctx.moveTo(neckX - 3.2, neckY + 6);
-      ctx.lineTo(neckX + 3.2, neckY + 6);
-      ctx.lineTo(neckX + 2.2, neckY + 13);
-      ctx.lineTo(neckX + 4.4, neckY + 36);
+      ctx.moveTo(neckX - 4.2, neckY + 6);
+      ctx.lineTo(neckX + 4.2, neckY + 6);
+      ctx.lineTo(neckX + 2.9, neckY + 13);
+      ctx.lineTo(neckX + 5.8, neckY + 36);
       ctx.lineTo(neckX, neckY + 42);
-      ctx.lineTo(neckX - 4.4, neckY + 36);
-      ctx.lineTo(neckX - 2.2, neckY + 13);
+      ctx.lineTo(neckX - 5.8, neckY + 36);
+      ctx.lineTo(neckX - 2.9, neckY + 13);
       ctx.closePath();
       ctx.fill();
     }
@@ -3658,7 +3668,10 @@ export function drawStickmanV2(
     // the crown seam — an ivory arc at the dome's lower edge so the cap
     // reads as a cap ON the head, not a darker skullcap region
     ctx.strokeStyle = rgba('#F7EFD8', 0.9);
-    ctx.lineWidth = 3;
+    // UPGRADE U-C1: the worker's cap marker is the dome FILL (trivially
+    // >=10px at feed); the ivory separation seam floors at 4.5 screen px so
+    // the cap reads as a cap, never as a darker skull region.
+    ctx.lineWidth = Math.max(3, 4.5 / (scale * faceS * HEAD_SHRINK));
     ctx.beginPath();
     ctx.ellipse(0, -27, 35, 24, 0, Math.PI * 0.10, Math.PI * 0.90);
     ctx.stroke();
@@ -4125,7 +4138,11 @@ export function drawStickmanV2(
     ctx.arc(14 + eyeDX, -5.5, 15.5, 0, Math.PI * 2);
     ctx.fill();
     ctx.strokeStyle = ink;
-    ctx.lineWidth = 4;
+    // UPGRADE U-C1 (cast silhouettes survive the feed): the prof's round
+    // glasses are the variant's ONE marker — the wire floors at 9 screen px
+    // (the report's C1 numbers) so a side-rig prof still reads as
+    // "the glasses guy" at 320px.
+    ctx.lineWidth = Math.max(4, featureFloor(9.0));
     ctx.lineCap = 'round';
     // lenses — centered on the eye line, oversized on purpose
     ctx.beginPath();

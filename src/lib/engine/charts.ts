@@ -5,7 +5,7 @@
  */
 
 import { clamp01, easeInOutCubic, easeOutBack, easeOutCubic, easeOutQuad, hash01, hashStr, lerp, springTo, landPulse } from './easing';
-import { PALETTE, TONE, card, chip, rgba, roundRect, setFont, fitText, TYPE_FLOOR, LABEL_FLOOR, toneRoom, deskRule, ValuePlane, mixHex } from './theme';
+import { PALETTE, TONE, card, chip, rgba, roundRect, setFont, fitText, TYPE_FLOOR, LABEL_FLOOR, toneRoom, deskRule, ValuePlane, mixHex, FONT_DISPLAY } from './theme';
 import { registerRect, registerFixed, registerText } from './collision';
 // P4 (100-judge audit §13 — CHART IMPACT GRAMMAR): bars and lines land as
 // EVENTS — the engine's own shake + ring + sparkle vocabulary, fired at the
@@ -86,6 +86,10 @@ export interface LineChartOpts {
   /** U24: the chart's ONE delta badge — the beat's number, top-right of
    *  the plot, up/down tone. */
   deltaBadge?: { value: string; tone: 'up' | 'down' };
+  /** UPGRADE P11: vertical offset for the delta badge — scenes whose legend
+   *  occupies the plot's top-right corner (decayCurves) push the badge below
+   *  it instead of overprinting. */
+  badgeDy?: number;
   /** PANEL-9 R2 (chart credibility): x-axis time labels. A channel called
    *  THE DATA DESK shipped charts with no x-axis — every vision judge read
    *  them as "illustrative squiggles". Pass 3–5 labels (x in data units,
@@ -175,6 +179,32 @@ function niceStep(raw: number): number {
   const f = raw / exp;
   const nice = f <= 1 ? 1 : f <= 2 ? 2 : f <= 2.5 ? 2.5 : f <= 5 ? 5 : 10;
   return nice * exp;
+}
+
+/**
+ * UPGRADE U-R2 (number-first data frames) - the shared hero-number grammar:
+ * ONE serif figure at hero size owns the frame's free zone. Data scenes
+ * declare `hero` and draw this in their empty third; the statCards slab
+ * grammar generalized to every sparse scene.
+ */
+export function heroNumber(
+  ctx: CanvasRenderingContext2D,
+  opts: { text: string; x: number; y: number; size?: number; sub?: string;
+          align?: CanvasTextAlign; alpha: number; tone?: 'gold' | 'up' | 'down' }
+): void {
+  if (opts.alpha <= 0.01) return;
+  ctx.save();
+  ctx.globalAlpha = opts.alpha;
+  setFont(ctx, opts.size ?? 200, 700, FONT_DISPLAY);
+  ctx.textAlign = opts.align ?? 'right';
+  ctx.fillStyle = opts.tone === 'up' ? PALETTE.upVivid : opts.tone === 'down' ? PALETTE.down : PALETTE.goldDeep;
+  ctx.fillText(opts.text, opts.x, opts.y);
+  if (opts.sub) {
+    setFont(ctx, 30, 600);
+    ctx.fillStyle = PALETTE.inkSoft;
+    ctx.fillText(opts.sub, opts.x, opts.y + 46);
+  }
+  ctx.restore();
 }
 
 export function lineChart(ctx: CanvasRenderingContext2D, opts: LineChartOpts): void {
@@ -550,11 +580,11 @@ export function lineChart(ctx: CanvasRenderingContext2D, opts: LineChartOpts): v
         setFont(ctx, 24, 700);
         const bw = ctx.measureText(opts.deltaBadge.value).width + 44;
         ctx.fillStyle = opts.deltaBadge.tone === 'down' ? PALETTE.down : PALETTE.up;
-        roundRect(ctx, x + w - bw - 4, y + 4, bw, 44, 22);
+        roundRect(ctx, x + w - bw - 4, y + 4 + (opts.badgeDy ?? 0), bw, 44, 22);
         ctx.fill();
         ctx.fillStyle = '#FDFCF8';
         ctx.textAlign = 'left';
-        ctx.fillText(opts.deltaBadge.value, x + w - bw + 18, y + 34);
+        ctx.fillText(opts.deltaBadge.value, x + w - bw + 18, y + 34 + (opts.badgeDy ?? 0));
         ctx.restore();
       }
     }

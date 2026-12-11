@@ -48,9 +48,16 @@ export const easeOutQuart = (t: number): number => {
 export const easeInOutQuart = (t: number): number =>
   t < 0.5 ? 8 * t * t * t * t : 1 - Math.pow(-2 * t + 2, 4) / 2;
 export const easeOutBack = (t: number): number => {
+  // UPGRADE P1 (easeOutBack sign fix): the cubic term must use (t-1), which
+  // is NEGATIVE on approach — the old (1-t) flipped its sign, so the curve
+  // decayed from 5.40 at t=0 instead of easing 0→1 with a 10% overshoot.
+  // Every consumer inherited the break: the cold-open counters
+  // (gapX = lerp(210,60,easeOutBack) went NEGATIVE — "$150B/$110B" printed
+  // through each other for the first ~0.4s) and barRow overshoot (fills
+  // started at 126% width and shrank). Canonical Penner form.
   const c1 = 1.70158;
   const c3 = c1 + 1;
-  const f = 1 - t;
+  const f = t - 1;
   return 1 + c3 * f * f * f + c1 * f * f;
 };
 export const easeOutElastic = (t: number): number => {

@@ -32,7 +32,7 @@ export const SCENE_PROPS: Record<string, string[]> = {
   pieChart: ['title', 'source', 'slices', 'donut', 'centerBig'],
   dotGrid: ['total', 'highlight', 'caption'],
   magChips: ['chips', 'stats', 'source'],
-  barsCompare: ['title', 'source', 'bars', 'flipCounter', 'rememberChip', 'yMax'],
+  barsCompare: ['title', 'source', 'bars', 'flipCounter', 'rememberChip', 'yMax', 'hero', 'figureProp'], // U-R2/U-C3
   trioConverge: ['motto', 'sub'],
   kDef: ['definition', 'source'],
   credibilityChips: ['kicker', 'chips', 'year'],

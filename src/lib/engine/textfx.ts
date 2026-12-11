@@ -697,7 +697,10 @@ export function drawChapterCard(
     // map numerals step 44 → 48 with one register more ink so the map
     // survives the 320px gate.
     const w = walkIn(t, -60, 108, 620, arrivePose, 0.85, 3);
-    drawStickmanV2(ctx, w.x, sy + 58, 0.85, t, { pose: w.pose, alpha: a, look: 0.9, scarf: true }, 3);
+    // UPGRADE D-17a (cosmetic set): the card walker drew at 0.85 rig — a
+    // 90px silhouette barely present at feed. 1.25 keeps him inside the
+    // card's ground band while the cast reads on every chapter card.
+    drawStickmanV2(ctx, w.x, sy + 58, 1.25, t, { pose: w.pose, alpha: a, look: 0.9, scarf: true }, 3);
     ctx.restore();
   }
   ctx.restore();

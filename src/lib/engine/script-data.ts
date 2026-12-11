@@ -129,6 +129,7 @@ export const SCRIPT: ChapterSpec[] = [
         pauseAfter: 300,
         voStyle: 'urgent',
         scene: P('crossChart', 'co-cross', {
+          hostPlace: true,
           opening: true,
           title: 'July 1, 2024 — Bloomberg Billionaires Index',
           mode: 'build-a',
@@ -876,11 +877,12 @@ export const SCRIPT: ChapterSpec[] = [
         vo:
           'And if you hold until death, your heirs get a stepped-up basis — the deferred gain can be eliminated entirely. That estate-planning angle is the quiet superpower.',
         pauseAfter: 650,
-        scene: P('poolFund', 'e2-pool', {
-          mode: 'step-up',
-          title: 'The exchange fund — one pool, one hundred single stocks',
-          src: 'IRC \u00a7721; \u00a7704(c)(1)(B); \u00a7737',
-        }),
+        scene: {
+          type: 'host',
+          sceneKey: 'e2-bonus',
+          headline: 'The quiet bonus:\na stepped-up basis',
+          kicker: 'if you hold until death',
+        },
       },
       {
         vo:
@@ -914,11 +916,12 @@ export const SCRIPT: ChapterSpec[] = [
         vo:
           'There is a second structural quirk. To qualify for the tax treatment, the fund cannot be a pure \u201cinvestment company\u201d — so it must hold at least twenty percent of assets in illiquid things like real estate.',
         pauseAfter: 450,
-        scene: P('poolFund', 'e2-pool', {
-          mode: 'illiquid',
-          title: 'The second quirk — 20% of the pool is illiquid by rule',
-          src: 'IRC \u00a7721; \u00a7704(c)(1)(B); \u00a7737',
-        }),
+        scene: {
+          type: 'host',
+          sceneKey: 'e2-quirk',
+          headline: 'The second quirk —\n20% is illiquid by rule',
+          kicker: 'the fund cannot be a pure "investment company"',
+        },
       },
       {
         vo:
@@ -934,15 +937,12 @@ export const SCRIPT: ChapterSpec[] = [
         vo:
           'Now the real-world terms, because this is where the marketing and the math diverge. The legacy providers — Eaton Vance, Goldman Sachs — have historically required qualified-purchaser status, meaning five million in investments, with minimums around five hundred thousand to a million, and fees that can run from seventy basis points to two percent a year.',
         pauseAfter: 450,
-        scene: P('barsCompare', 'e2-terms', {
-          title: 'Exchange-fund minimums and fees',
-          bars: [
-            { label: 'Legacy providers — minimum', value: 500000, valueText: '$500K\u2013$1M', tone: 'muted', tag: 'qualified purchaser ($5M)' },
-            { label: 'Cache — minimum', value: 100000, valueText: '$100K', tone: 'up', tag: 'accredited investors' },
-          ],
-          yMax: 600000,
-          src: 'Cache product docs; Embark Funds 2026 guide; Morgan Stanley overview',
-        }),
+        scene: {
+          type: 'host',
+          sceneKey: 'e2-terms-led',
+          headline: 'Now the real-world terms',
+          kicker: 'where the marketing and the math diverge',
+        },
       },
       {
         vo:
@@ -977,15 +977,12 @@ export const SCRIPT: ChapterSpec[] = [
           'Impressive. Now read the fine print with me. That is a provider-reported number on a track record barely a year long.',
         pauseAfter: 400,
         voStyle: 'calm',
-        scene: P('barsCompare', 'e2-cache', {
-          title: 'Cache UNIX vs Nasdaq-100 — provider-reported, Aug 2024\u2013Sep 2025',
-          bars: [
-            { label: 'Cache UNIX (net)', value: 39.32, tone: 'gold', tag: 'barely a year of track record' },
-            { label: 'Nasdaq-100', value: 27.11, tone: 'muted', tag: 'the index' },
-          ],
-          yMax: 50,
-          src: 'Cache Q3 2025 Official Results, provider-reported',
-        }),
+        scene: {
+          type: 'host',
+          sceneKey: 'e2-fineprint',
+          headline: 'Now read\nthe fine print',
+          kicker: 'a provider-reported number',
+        },
       },
       {
         vo:
@@ -1024,10 +1021,12 @@ export const SCRIPT: ChapterSpec[] = [
           'You are paying up to two percent a year for something that is not quite the index, cannot be customized, and cannot be left.',
         pauseAfter: 700,
         voStyle: 'reveal',
-        scene: P('driftChart', 'e2-drift', {
-          title: 'Tracking error — the basket cannot sell, so it drifts',
-          mode: 'punch',
-        }),
+        scene: {
+          type: 'host',
+          sceneKey: 'e2-punch-led',
+          headline: 'Two percent a year\nfor not-the-index',
+          kicker: 'the tracking error is structural',
+        },
       },
       {
         vo:
@@ -1121,6 +1120,7 @@ export const SCRIPT: ChapterSpec[] = [
           'The mechanics live and die by the wash-sale rule. Sell a stock at a loss, and you cannot buy it back for thirty-one days without disallowing the loss. So the manager swaps in a correlated substitute and waits.',
         pauseAfter: 450,
         scene: P('explodeGrid', 'e3-explode', {
+          hero: '31', figureProp: 'padlock',
           mode: 'wash',
           title: 'The wash-sale rule — 31 days, or the loss dies',
           src: 'IRC \u00a71091 wash-sale rule',
@@ -1130,11 +1130,12 @@ export const SCRIPT: ChapterSpec[] = [
         vo:
           'Do this across hundreds of names, year-round, and you get what the industry calls \u201ctax alpha.\u201d',
         pauseAfter: 600,
-        scene: P('explodeGrid', 'e3-explode', {
-          mode: 'alpha',
-          title: 'The wash-sale rule — 31 days, or the loss dies',
-          src: 'IRC \u00a71091 wash-sale rule',
-        }),
+        scene: {
+          type: 'host',
+          sceneKey: 'e3-alpha-led',
+          headline: 'Year-round losses\nbecome tax alpha',
+          kicker: 'the industry term',
+        },
       },
       {
         vo:
@@ -1207,6 +1208,7 @@ export const SCRIPT: ChapterSpec[] = [
           'And the fee is the variable that decides everything. Legacy providers charged sixty to a hundred-ten basis points, sometimes more — and you pay those fees with after-tax dollars, because individual investment-advisory fees are not deductible.',
         pauseAfter: 450,
         scene: P('barsCompare', 'e3-fees', {
+          hero: '110bp', figureProp: 'holdCard',
           title: 'The fee is the variable that decides everything',
           bars: [
             { label: 'Legacy providers', value: 110, valueText: '110bp', tone: 'down', tag: 'paid with after-tax dollars' },
@@ -1222,6 +1224,7 @@ export const SCRIPT: ChapterSpec[] = [
           'Elm Wealth\u2019s analysis is blunt: at legacy pricing, the fees can consume the tax benefit entirely.',
         pauseAfter: 450,
         scene: P('barsCompare', 'e3-fees', {
+          figureProp: 'holdCard',
           title: 'The fee is the variable that decides everything',
           bars: [
             { label: 'Legacy providers', value: 110, valueText: '110bp', tone: 'down', tag: 'fees can consume the tax benefit entirely' },
@@ -1248,6 +1251,7 @@ export const SCRIPT: ChapterSpec[] = [
           'But here is the 2026 update the old articles miss: fee compression. Frec now charges as little as zero-point-zero-nine percent with a twenty-thousand-dollar minimum. Schwab\u2019s Personalized Indexing starts at zero-point-four-zero. The strategy that was a fee trap at one percent is a different proposition at nine basis points.',
         pauseAfter: 650,
         scene: P('barsCompare', 'e3-fees', {
+          hero: '9bp', figureProp: 'holdCard',
           title: 'The 2026 update — fee compression',
           bars: [
             { label: 'Legacy providers', value: 110, valueText: '110bp', tone: 'down', tag: 'the old fee trap' },
@@ -1463,6 +1467,7 @@ export const SCRIPT: ChapterSpec[] = [
         pauseAfter: 450,
         voStyle: 'calm',
         scene: P('taxMine', 'e4-mine', {
+          hero: '\u00a71259', figureProp: 'holdCard',
           mode: 's1259',
           title: 'The tax minefield — constructive sales',
           src: 'IRC \u00a71259 constructive sales; \u00a71092 straddle rules',
@@ -1473,6 +1478,7 @@ export const SCRIPT: ChapterSpec[] = [
           'There is no official safe harbor. Practitioners often want a band of roughly fifteen percent or more between floor and ceiling, but that is a rule of thumb, not law. It is facts-and-circumstances, and it carries audit risk.',
         pauseAfter: 500,
         scene: P('taxMine', 'e4-mine', {
+          figureProp: 'holdCard',
           mode: 'band',
           title: 'The tax minefield — constructive sales',
           src: 'IRC \u00a71259 constructive sales; \u00a71092 straddle rules',
@@ -1482,17 +1488,19 @@ export const SCRIPT: ChapterSpec[] = [
         vo:
           'Second, the straddle rules under Section 1092. If your call expires unexercised, the premium you collected is short-term capital gain — taxable now. But the cost of your expired put, the loss, can be deferred until you close the whole position.',
         pauseAfter: 450,
-        scene: P('taxMine', 'e4-mine', {
-          mode: 's1092',
-          title: 'The tax minefield — the straddle whipsaw',
-          src: 'IRC \u00a71259 constructive sales; \u00a71092 straddle rules',
-        }),
+        scene: {
+          type: 'host',
+          sceneKey: 'e4-straddle',
+          headline: 'Second: the straddle\nrules — \u00a71092',
+          kicker: 'the whipsaw',
+        },
       },
       {
         vo:
           'You can owe tax on the income while being barred from deducting the matching expense. Practitioners call it the whipsaw.',
         pauseAfter: 450,
         scene: P('taxMine', 'e4-mine', {
+          figureProp: 'holdCard',
           mode: 'whipsaw',
           title: 'The tax minefield — the straddle whipsaw',
           src: 'IRC \u00a71259 constructive sales; \u00a71092 straddle rules',
@@ -1503,6 +1511,7 @@ export const SCRIPT: ChapterSpec[] = [
           'Some use a single over-the-counter contract combining both legs to mitigate this — which introduces dealer counterparty risk that listed, OCC-cleared options do not carry.',
         pauseAfter: 600,
         scene: P('taxMine', 'e4-mine', {
+          figureProp: 'holdCard',
           mode: 'otc',
           title: 'The tax minefield — the straddle whipsaw',
           src: 'IRC \u00a71259 constructive sales; \u00a71092 straddle rules',
@@ -1593,11 +1602,12 @@ export const SCRIPT: ChapterSpec[] = [
         vo:
           'Two structures. A donor-advised fund is the simple one: an account at a public charity — Fidelity, Schwab, Vanguard. You contribute the stock, take an immediate deduction at fair market value, the fund sells tax-free, and you recommend grants over time.',
         pauseAfter: 450,
-        scene: P('flowCharity', 'e5-daf', {
-          mode: 'daf',
-          title: 'Structure one — the donor-advised fund',
-          src: 'IRC \u00a7664; \u00a7170; \u00a77520',
-        }),
+        scene: {
+          type: 'host',
+          sceneKey: 'e5-daf-led',
+          headline: 'Structure one —\nthe donor-advised fund',
+          kicker: 'the simple one',
+        },
       },
       {
         vo:
@@ -1623,11 +1633,12 @@ export const SCRIPT: ChapterSpec[] = [
         vo:
           'You get a deduction now for the present value of that future remainder — calculated using the IRS Section 7520 rate, which as of November 2026 sits around six percent, high by post-2008 standards, and a higher rate means a bigger deduction.',
         pauseAfter: 500,
-        scene: P('flowCharity', 'e5-crt', {
-          mode: 's7520',
-          title: 'Structure two — the charitable remainder trust',
-          src: 'IRS \u00a77520 rates, Rev. Rul. 2026-21',
-        }),
+        scene: {
+          type: 'host',
+          sceneKey: 'e5-rate-led',
+          headline: 'The \u00a77520 rate: \u2248 6%',
+          kicker: 'a higher rate, a bigger deduction',
+        },
       },
       {
         vo:
@@ -1643,16 +1654,12 @@ export const SCRIPT: ChapterSpec[] = [
         vo:
           'Now the numbers, with the assumptions stated, because this is a vendor illustration and I will label it as one. Valur models a thirty-five-year-old in California with a one-million-dollar, zero-basis asset, a thirty-five percent tax rate, and ten-percent annual market growth.',
         pauseAfter: 450,
-        scene: P('barsCompare', 'e5-valur', {
-          title: 'Valur\u2019s model — $1M zero-basis asset, 35% bracket, 10% growth',
-          bars: [
-            { label: 'No planning (NPV, 10 yrs)', value: 1.37, valueText: '$1.37M', tone: 'muted', tag: 'illustrative — a vendor model' },
-            { label: 'Exchange fund', value: 1.59, valueText: '$1.59M', tone: 'up', tag: 'the fund route' },
-            { label: 'Charitable remainder trust', value: 2.15, valueText: '$2.15M', tone: 'gold', tag: 'wins by a wide margin' },
-          ],
-          yMax: 2.6,
-          src: 'Valur, updated Nov 2026 — illustrative',
-        }),
+        scene: {
+          type: 'host',
+          sceneKey: 'e5-numbers-led',
+          headline: 'Now the numbers —\nassumptions stated',
+          kicker: 'a vendor illustration',
+        },
       },
       {
         vo:
@@ -1716,11 +1723,12 @@ export const SCRIPT: ChapterSpec[] = [
         vo:
           'The appreciated-asset deduction is still generally limited to thirty percent of AGI, with a five-year carryforward. Model the current rules, not the 2023 blog post.',
         pauseAfter: 650,
-        scene: P('ruleChange', 'e5-obbba', {
-          mode: 'limits',
-          title: 'The 2026 change — OBBBA re-prices giving',
-          src: 'OBBBA 2025; Fidelity Charitable; Journal of Accountancy, Oct 2025',
-        }),
+        scene: {
+          type: 'host',
+          sceneKey: 'e5-limits-led',
+          headline: 'Still limited:\n30% of AGI',
+          kicker: 'the appreciated-asset ceiling',
+        },
       },
       {
         vo:
@@ -1760,21 +1768,23 @@ export const SCRIPT: ChapterSpec[] = [
         vo:
           'One aside for the founders watching, because it can dwarf everything else in this video. If your stock is private and qualifies as Qualified Small Business Stock under Section 1202, the 2025 law created tiered exclusions for stock acquired after July fourth, 2025: fifty percent of the gain excluded at three years, seventy-five at four, a hundred at five.',
         pauseAfter: 450,
-        scene: P('ruleChange', 'e5-qsbs', {
-          mode: 'qsbs',
-          title: 'The founders\u2019 aside — QSBS \u00a71202, the 2025 tiers',
-          src: 'OBBBA 2025; Holland & Knight, July 2025',
-        }),
+        scene: {
+          type: 'host',
+          sceneKey: 'e5-qsbs-led',
+          headline: 'The founders\' aside —\nQSBS \u00a71202',
+          kicker: 'it can dwarf everything else',
+        },
       },
       {
         vo:
           'With a fifteen-million-dollar per-issuer cap and a seventy-five-million-dollar gross-asset test. Older stock keeps the old ten-million, five-year, hundred-percent regime. If you qualify, read Section 1202 before you read anything else. It can make the entire tax question vanish.',
         pauseAfter: 800,
-        scene: P('ruleChange', 'e5-qsbs', {
-          mode: 'qsbs-2',
-          title: 'The founders\u2019 aside — QSBS \u00a71202, the 2025 tiers',
-          src: 'OBBBA 2025; Holland & Knight, July 2025',
-        }),
+        scene: {
+          type: 'host',
+          sceneKey: 'e5-qsbs2-led',
+          headline: '$5M per issuer \u00b7\n$75M gross assets',
+          kicker: 'read \u00a71202 first',
+        },
       },
     ],
   },
@@ -2021,7 +2031,12 @@ export const SCRIPT: ChapterSpec[] = [
         vo:
           'A protective collar: a floor for a defined window. Choose it for a convicted holder of a volatile stock whose employer allows hedging. Kill condition: you are bullish, you need diversification, or hedging is banned.',
         pauseAfter: 450,
-        scene: P('decisionTable', 'fw-table', { mode: 'row-4', title: 'The framework — six tools, six jobs, six kill conditions' }),
+        scene: {
+          type: 'host',
+          sceneKey: 'fw-row4-led',
+          headline: 'Exit 4 — the collar:\na floor for a window',
+          kicker: 'choose it for a convicted holder',
+        },
       },
       {
         vo:
@@ -2044,10 +2059,12 @@ export const SCRIPT: ChapterSpec[] = [
           'And the real answer is almost never one row. It is a sequence. A ten-million-dollar position might put six million into an exchange fund for the core, and run a 10b5-1 ladder for every new vest.',
         pauseAfter: 450,
         voStyle: 'reveal',
-        scene: P('sequenceStack', 'fw-sequence', {
-          title: 'The real answer is a sequence, not a row',
-          stage: 1,
-        }),
+        scene: {
+          type: 'host',
+          sceneKey: 'fw-seq-led',
+          headline: 'The real answer is\na sequence, not a row',
+          kicker: 'a ten-million-dollar example',
+        },
       },
       {
         vo:
@@ -2225,6 +2242,24 @@ const U16_CYCLE = ['lean', 'countN', 'crossed', 'stepIn', 'sit', 'walk'] as cons
         run = p === last ? run + 1 : 1;
         last = p;
       }
+    }
+  }
+}
+
+// UPGRADE U-C2 (one emotional beat per chapter): the hero-number DATA beats
+// whose sceneKey owns a REACTIONS entry now carry numberNamed - the same
+// flag the host pass sets - so hostSmall's autoReaction blends the shock
+// register (pose + take + face) on every chapter's headline number instead
+// of the camera push firing alone.
+{
+  const HERO_DATA_KEYS = new Set([
+    'co-cross', 'co-enron', 'e1-bezos', 'c1-tax', 'e2-lock', 'e3-scale',
+    'e4-collar', 'e5-crt', 'e5-valur', 'e6-numbers', 'fw-table',
+  ]);
+  for (const ch of SCRIPT) {
+    for (const b of ch.beats) {
+      if (b.scene.type === 'host') continue;
+      if (HERO_DATA_KEYS.has(b.scene.sceneKey)) b.scene.numberNamed = true;
     }
   }
 }

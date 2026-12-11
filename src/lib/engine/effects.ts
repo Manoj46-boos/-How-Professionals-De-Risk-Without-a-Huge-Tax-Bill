@@ -271,7 +271,14 @@ export function fgBokeh(
     const r = (62 + hash01(i * 7.7 + seed * 3) * 48) * depth * camState.scale;
     // slow diagonal drift + camera coupling; wraps at the frame edge
     const bx = (hash01(i * 5.9 + seed) * (W + 240) + Math.sin(t / 6400 + i * 2.1) * 34 - camX * depth + W + 240) % (W + 240) - 120;
-    const by = (hash01(i * 11.3 + seed * 2) * (H + 240) + Math.cos(t / 7100 + i * 1.7) * 26 - camY * depth + H + 240) % (H + 240) - 120;
+    const by0 = (hash01(i * 11.3 + seed * 2) * (H + 240) + Math.cos(t / 7100 + i * 1.7) * 26 - camY * depth + H + 240) % (H + 240) - 120;
+    // UPGRADE D-17c (cosmetic set): a disc overflowing BOTH axes clips at a
+    // frame corner and reads as a stray dark glyph on chapter opens
+    // (verified 22s). The near-lens plane may cross EDGES, never CORNERS.
+    let by = by0;
+    if ((bx < r * 0.3 || bx > W - r * 0.3) && (by0 < r * 0.3 || by0 > H - r * 0.3)) {
+      by = Math.min(Math.max(by0, r * 0.35), H - r * 0.35);
+    }
     // BLUEPRINT Phase 4 (report Table 5 — "foreground bokeh: invisible
   // after transcode, no foreground plane felt"): the register rises
   // 0.05-0.09 -> 0.075-0.13 — the near lens plane finally READS on the

@@ -19,7 +19,8 @@
     "analytics:ingest": "node scripts/ingest-analytics.mjs",
     "voice:ab": "node tools/voice-ab-prep.mjs",
     "render:cut": "node scripts/render-kaggle.mjs --cut first --out film-cut.mp4",
-    "render:full": "node scripts/render-kaggle.mjs --cut full --out film.mp4"
+    "render:full": "node scripts/render-kaggle.mjs --cut full --out film.mp4",
+    "feedgate": "node tools/feed-gate-check.mjs"
   },
   "dependencies": {
     "@andresaya/edge-tts": "^1.9.1",

@@ -359,7 +359,11 @@ export function bigTextScene(g: SceneCtx): void {
       // extended at the headline (pointL toward the centered type) instead
       // of the arms-down wry hang that read as a bystander.
       drawStickmanV2(ctx, W * 0.905, H * 0.70, 1.9, t,
-        { pose: POSES.pointL, look: -0.9, talk: clamp01((t - 700) / 600) * 0.7, faceScale: 1.15 }, 61);
+        { pose: POSES.pointL, look: -0.9, talk: clamp01((t - 700) / 600) * 0.7, faceScale: 1.15,
+          // UPGRADE P10: the statement figure's pointL arm could reach the
+          // headline's tail (no clearance was enforced) — the fingertip
+          // plated the last word on long lines. Enforce the band.
+          pointAt: { x: 160, y: 236, w: 1520, h: 220, hand: 'point' as const, enforce: true } }, 61);
       ctx.restore();
     }
   }
@@ -598,7 +602,11 @@ export function stampCardScene(g: SceneCtx): void {
       // extended at the headline (pointL toward the centered type) instead
       // of the arms-down wry hang that read as a bystander.
       drawStickmanV2(ctx, W * 0.905, H * 0.70, 1.9, t,
-        { pose: POSES.pointL, look: -0.9, talk: clamp01((t - 700) / 600) * 0.7, faceScale: 1.15 }, 61);
+        { pose: POSES.pointL, look: -0.9, talk: clamp01((t - 700) / 600) * 0.7, faceScale: 1.15,
+          // UPGRADE P10: the statement figure's pointL arm could reach the
+          // headline's tail (no clearance was enforced) — the fingertip
+          // plated the last word on long lines. Enforce the band.
+          pointAt: { x: 160, y: 236, w: 1520, h: 220, hand: 'point' as const, enforce: true } }, 61);
       ctx.restore();
     }
   }
@@ -674,7 +682,10 @@ export function quoteCardScene(g: SceneCtx): void {
     const gp = clamp01((t - 200) / 700);
     if (gp > 0) {
       ctx.save();
-      ctx.globalAlpha = gp * (soft ? 0.22 : 0.3);
+      // UPGRADE D-17b (cosmetic set): the 360px ghost quotation mark printed
+      // at 0.22-0.30 alpha — near-invisible mid-entrance. One register up so
+      // the quote card's silhouette exists from the first sampled frame.
+      ctx.globalAlpha = gp * (soft ? 0.34 : 0.42);
       setFont(ctx, 360, 700, FONT_DISPLAY);
       ctx.textAlign = 'left';
       ctx.fillStyle = accent;
@@ -687,7 +698,9 @@ export function quoteCardScene(g: SceneCtx): void {
   // side on the e1-peizer beats. He now draws BEFORE the text block: the
   // quote renders over him, the arrest reads as a person behind his words.
   if (String(g.s.sceneKey || '').startsWith('e1-peizer')) {
-    const suitP = clamp01((t - 500) / 600);
+    // UPGRADE D-17b: the quoted figure's entrance ramps 600 -> 300ms — the
+    // near-invisible mid-ramp sample dies.
+    const suitP = clamp01((t - 500) / 300);
     if (suitP > 0) {
       drawStickmanV2(ctx, 1245, H * 0.652, 1.12, t,
         { pose: POSES.crossed, variant: 'suit', look: 0.6, scarf: false, alpha: suitP }, 34);

@@ -175,405 +175,6 @@ function expressionPose(expression?: string): Partial<typeof POSES.idle> {
 }
 
 /** Common host stage: background, spotlight, optional stage decoration. */
-function hostStage(g: SceneCtx, side: 'center' | 'left' | 'right'): void {
-  const { ctx, W, H } = g;
-  paintBg(ctx, W, H, g.t, g.chapterTone);
-  // P1-2 (report §12.2): the host lives in a room too — the stage gets the
-  // same full-bleed tone plate as the data scenes, so the presenter stands
-  // in a lit space instead of on a lightbox.
-  scenePlate(ctx, W, H, g.chapterTone ?? 'up', 0.95, chapterFamily(g.chapterIdx));
-  // G2 (review report G2 [P1] — GHOST PANELS BECOME NOISE): the 0.18-alpha
-  // watermark ingot top-right measured at the 320px twin as "an undefined
-  // smudge the eye tries to resolve — exactly what transcode-noise
-  // critiques describe". This module's own law (effects.ts, the watermark
-  // decision): "a brand watermark either declares or disappears; the
-  // middle is noise." At 0.18 alpha it IS the middle — it takes the
-  // disappear branch; the brand already lives in the header plate and the
-  // content ingots.
-  kMotifs(ctx, W, H, g.t, 0);
-
-  const stage = g.s.stage as string;
-  const hx = HOST_X(W, side);
-  const hy = HOST_GROUND(H);
-
-  // 100-JUDGE PANEL / Phase 3 item 4 — LIGHT SHAFTS THAT SUBJECTS CROSS
-  // (report §6 Phase 3): the shaft anchors to the ROOM at W*0.38 — chosen
-  // against the film's ACTUAL host staging AND entry path (hosts enter
-  // sliding W*0.30 → W*0.46, left hosts stand W*0.27, center W*0.5): the
-  // beam sits ON the entry path, so every host ARRIVES through the light
-  // (the entry slide crosses the shaft — the crossing reads as an event),
-  // and left-host stages stand beside it (|518−730| = 212 < 343 band):
-  // the presenter stands IN the room's light, the far-side plate darkens
-  // (one gradient mask, no blur). The HOST's x rides in as hostX.
-
-  // P1-6 (report): the subject halo — a soft radial lift behind the host so
-  // he reads as lit in a room, not drawn on paper. Before the spotlight so
-  // the two lights compound.
-  // AUDIT-ROUND-3 (Fix 3 — THE THREE-VALUE PLAN): 0.55 → 0.9. The 320px
-  // gate verdict was "mid-tone mush — the figure, the stage and the card
-  // all sit in the same band; nothing separates at feed scale". The frame
-  // now owns three value planes: the DARK figure (one ink), the MID stage,
-  // and ONE bright field — this halo — carrying the eye. The halo is the
-  // bright plane; it must actually be bright.
-  subjectHalo(ctx, hx, hy - 280, 470, 0.9);
-
-  if (stage === 'spot' || !stage) {
-    // soft spotlight pool
-    const pulse = 0.5 + 0.5 * Math.sin(g.t / 2400);
-    const grd = ctx.createRadialGradient(hx, hy + 30, 30, hx, hy + 30, 340);
-    grd.addColorStop(0, rgba('#FFFFFF', 0.75));
-    grd.addColorStop(0.55, rgba('#FFFFFF', 0.28 + 0.1 * pulse));
-    grd.addColorStop(1, rgba('#FFFFFF', 0));
-    ctx.fillStyle = grd;
-    ctx.beginPath();
-    ctx.ellipse(hx, hy + 34, 300, 74, 0, 0, Math.PI * 2);
-    ctx.fill();
-    // AUDIT-ROUND-3 (Fix 3): the stroked grid-ring ellipse RETIRES — the
-    // panel read the spotlight pool's ring as "a target under his feet".
-    // The pool glow alone grounds him; the ring was a second, competing
-    // circle the eye wanted to parse.
-  } else if (stage === 'chartstand') {
-    // easel on the right the host points at
-    const ex = W * 0.68;
-    const ey = H * 0.42;
-    const ap = easeOutCubic(clamp01(g.t / 700));
-    ctx.save();
-    ctx.globalAlpha = ap;
-    card(ctx, ex - 210 * ap - (1 - ap) * 40, ey - 160, 420, 320, { r: 24 });
-    ctx.strokeStyle = rgba(PALETTE.grid, 0.7);
-    ctx.lineWidth = 7;
-    ctx.lineCap = 'round';
-    ctx.beginPath();
-    ctx.moveTo(ex - 90, ey + 160);
-    ctx.lineTo(ex - 150, ey + 250);
-    ctx.moveTo(ex + 90, ey + 160);
-    ctx.lineTo(ex + 150, ey + 250);
-    ctx.stroke();
-    // abstract rising chart doodle on the easel
-    ctx.strokeStyle = PALETTE.up;
-    ctx.lineWidth = 8;
-    ctx.beginPath();
-    const pts = [
-      [ex - 150, ey + 90], [ex - 80, ey + 40], [ex - 30, ey + 66],
-      [ex + 30, ey - 30], [ex + 100, ey - 70],
-    ];
-    ctx.moveTo(pts[0][0], pts[0][1]);
-    for (const [px, py] of pts.slice(1)) ctx.lineTo(px, py);
-    ctx.stroke();
-    ctx.restore();
-  } else if (stage === 'kflip' || stage === 'kclimb' || stage === 'kdescend') {
-    // giant soft K in the background
-    // P0-2 (one-mascot rule): background watermark K — face OFF.
-    const kg = clamp01(g.t / 1400);
-    ctx.save();
-    ctx.globalAlpha = 0.1;
-    drawK3D(ctx, W * 0.66, H * 0.46, 260, kg, g.t, false);
-    ctx.restore();
-    if (stage === 'kclimb') {
-      // AUDIT-3 / §1.5 round 2 (panel: "the ramp must terminate at the
-      // host's feet or the climb narrative doesn't read"): the diagonal
-      // now rises into a SUMMIT PLATEAU — a short flat run exactly at his
-      // ground line (hy), under his feet. He stands AT THE TOP of the
-      // rise he narrates: the strongest diagonal in the frame terminates
-      // at a footing he occupies, never mid-air and never through his
-      // legs. (Round-3 note: the terminus follows the ACTUAL host side —
-      // kclimb stages render the host centre, not left.)
-      const hxHost = hx; // the stage's own host anchor — same side as drawHost
-      ctx.strokeStyle = rgba(PALETTE.up, 0.8);
-      ctx.lineWidth = 12;
-      ctx.lineCap = 'round';
-      ctx.lineJoin = 'round';
-      ctx.beginPath();
-      ctx.moveTo(W * 0.16, hy + 60);      // the rise (steeper — the climb reads)
-      ctx.lineTo(hxHost - 24, hy);        // arrives at his ground line
-      ctx.lineTo(hxHost + 66, hy);        // the summit plateau under his feet
-      ctx.stroke();
-    } else if (stage === 'kdescend') {
-      // AUDIT-3 / §1.5 round 2: the mirrored story — the fall arrives at
-      // the plateau he stands on. The decline terminates at his footing.
-      const hxHost = hx; // the stage's own host anchor
-      ctx.strokeStyle = rgba(PALETTE.down, 0.75);
-      ctx.lineWidth = 12;
-      ctx.lineCap = 'round';
-      ctx.lineJoin = 'round';
-      ctx.beginPath();
-      ctx.moveTo(W * 0.16, hy - 120);     // the fall
-      ctx.lineTo(hxHost - 24, hy);        // arrives at his ground line
-      ctx.lineTo(hxHost + 66, hy);        // the landing plateau under his feet
-      ctx.stroke();
-    }
-  }
-}
-
-/** The host himself, with entrance + gesture + speech energy.
- *  v3 (panel P0-3/P0-4): renders with drawStickmanV2 everywhere — the host
- *  visibly changed body style between scenes when only hostSceneV2 used v2 —
- *  and the mouth now articulates with the word timings (talk envelope).
- *  Nods and talk key off beatT (wordTimes are beat-local; the v2 dead
- *  `nod` computation and the group-time nodP are gone). */
-function drawHost(g: SceneCtx, side: 'center' | 'left' | 'right'): void {
-  const { ctx, W, H, t } = g;
-  const hx = HOST_X(W, side);
-  const hy = HOST_GROUND(H); // v9 (D-02): H*0.78 → above the caption zone
-  // P1-1 (report): 1.18 → 1.53 (+30%) — the panel's "host reads small on a
-  // phone" verdict. Host scenes draw a 1-row pill (top ≈ 864): the feet+shadow
-  // envelope bottoms at 756+36·1.53 = 811 — 33px clear of the worst-case pill
-  // (guard-verified by the P1 sweep).
-  // AUDIT-PHASE-2: 1.53 -> 2.05 — figure fills more of the frame; face
-  // reaches ~40px at 320px (legibility threshold). Ground lowered to
-  // H*0.62 keeps the envelope clear of the caption pill.
-  const scale = HOST_SCALE;
-  const entrance = g.s.entrance as string | undefined;
-  let x = hx;
-  let pose;
-  let walkPhase: number | undefined;
-  if (entrance === 'walk') {
-    // AUDIT-3 / §1.2 (report Phase 1.2 — SLOW THE ENTRANCES): 900 → 1600ms.
-    // At 900ms the figure crossed ~560px in under a second (~2.8 stride
-    // pairs) and the BEFORE judges read it as gliding — Becker-reference
-    // entrances are 1.5–2.5s of readable walk. 1600ms ≈ 2.1 steps/sec —
-    // a committed, human cadence — and Walk 3.0's profile ends it on a
-    // completed settle step into the arrival gesture.
-    // 100-JUDGE REPORT (fix D25): per-beat override — the twist beat's own
-    // walkMs (900) plants the presenter inside the promise's first second
-    // instead of mid-stride at 1.6s.
-    const walkDur = (g.s.walkMs as number | undefined) ?? 1600;
-    // AUDIT-3 / §1.5: directional gesture bias — present TOWARD the content
-    const bias = side === 'left' ? 'right' : side === 'right' ? 'left' : undefined;
-    const arrive = Stickman.poseAt(t, {
-      gesture: g.s.gesture ?? 'present',
-      speaking: g.speaking,
-      sentenceId: g.sentenceId,
-      prevSentenceId: g.prevSentenceId,
-      sentenceT: g.sentenceT,
-      wordTimes: g.gWordTimes,
-      words: g.wordTexts,
-      pointBias: bias,
-    });
-    // fix 6.1: the walk pose's arms-out envelope is ±~137px per rig unit and
-    // the entry whip shifts it ~90px — a walk only fits when the whole
-    // stride stays right of x ≈ 590. Left-hugging blocks enter STANDING
-    // (the alpha whip + parallax differential still play).
-    // PHASE-3 (report §11 Phase 3): the entry floor 140·scale + 100 was
-    // calibrated at the 2.4 rig; at 2.65 the head band (cx ± 106) crossed
-    // the header logo band (x 40-445) on entry frames — 46px sweep
-    // violations. The floor deepens to 180·scale + 100 (≈577): the entry
-    // takes its area from the empty left third, the report's own fallback.
-    const walkFrom = Math.max(hx - 560, 180 * scale + 100);
-    const r = hx - walkFrom >= 120
-      ? walkIn(t, walkFrom, hx, walkDur, arrive, scale, 5.2)
-      : null;
-    if (r) {
-      x = r.x;
-      pose = r.walking ? r.pose : arrive;
-      if (r.walking) walkPhase = r.phase;
-    } else {
-      x = hx;
-      pose = arrive;
-    }
-  } else {
-    // AUDIT-3 / §1.5: same directional bias for the held poses
-    const bias = side === 'left' ? 'right' : side === 'right' ? 'left' : undefined;
-    pose = Stickman.poseAt(t, {
-      gesture: g.s.gesture ?? 'present',
-      speaking: g.speaking,
-      sentenceId: g.sentenceId,
-      prevSentenceId: g.prevSentenceId,
-      sentenceT: g.sentenceT,
-      wordTimes: g.gWordTimes,
-      words: g.wordTexts,
-      pointBias: bias,
-    });
-    const expr = expressionPose(g.s.expression as string | undefined);
-    pose = { ...pose, ...expr };
-  }
-  const nodP = g.speaking ? nodPulse(g.beatT, g.wordTimes) : 0;
-  const talk = g.speaking ? talkAt(g.beatT, g.wordTimes) : 0;
-  // P1-6 (audit Table 3): the word-accent SMEAR — the presenting arm
-  // carries its three-ghost motion trail on every gesture spring (the
-  // audit's "arms are passive stumps" — the opt existed, never driven).
-  // 100-JUDGE PANEL / Phase 2 item 2 — SMEARS AS EVENTS (report §6
-  // Phase 2): the smear now also fires on SCENE EVENTS, not only word
-  // accents — the walk's own MID-STRIDE peak (walkSmear on the swing
-  // leg's fastest window) and the REACTION ENTRY (the first 240ms of
-  // the reaction window: the body snapping to the twist reads as
-  // velocity, which is what a smear IS). Max of the three sources —
-  // one envelope, whichever event is live.
-  const reactionEntry = clamp01((t - reactionStart(g.s.sceneKey, t, g.d)) / 240) > 0
-    && t - reactionStart(g.s.sceneKey, t, g.d) < 240 ? 1 - (t - reactionStart(g.s.sceneKey, t, g.d)) / 240 : 0;
-  // PHASE 3 (audit §8 — HERO AMPLITUDE REGISTER): the PROP ARRIVAL — the
-  // figure's entrance snap settles INTO its prop inside the first 320ms of
-  // the scene; the body receiving the prop is a body-action event and
-  // feeds the same event envelope (counter-arm + boil reset). Max of the
-  // four sources — one envelope, whichever event is live.
-  const propArrival = g.sceneT < 320 ? (1 - g.sceneT / 320) * 0.9 : 0;
-  // P2 U9 (PROP ARRIVALS COMPRESS THE FIGURE'S ARM): the arm receiving
-  // the prop folds tighter as it arrives — the elbow angle compresses on
-  // the same envelope, a ~15px hand displacement at the acting rigs
-  // (the audit's >=8px floor cleared). Pure f(sceneT); releases by 320ms.
-  if (propArrival > 0) {
-    pose = {
-      ...pose,
-      rAL: (pose.rAL ?? 0) + propArrival * 12,
-      lAL: (pose.lAL ?? 0) - propArrival * 8,
-    };
-  }
-  const smr = Math.max(
-    g.speaking ? accentPulse(g.beatT, g.wordTimes, g.wordTexts) : 0,
-    walkSmear(walkPhase),
-    0.8 * reactionEntry,
-    propArrival
-  );
-  // PHASE 3 (audit §8 — EVENT SMEARS RESTORED): the DRAWN arm trail's
-  // source is the TWO-TIER ACCENT ENVELOPE ONLY — content-word strikes,
-  // never the walk or the reaction (the audit: "restore the arm smear
-  // ONLY on two-tier content-word strikes"). accentPulse is already the
-  // hash-gated content-word rule.
-  const armSmr = g.speaking ? accentPulse(g.beatT, g.wordTimes, g.wordTexts) : 0;
-  // PHASE 3 (audit §8 — THE CHARACTER EXIT): the fourth exit grammar.
-  // When the director's rotation lands on exitStyle 3, the host WALKS
-  // the scene out on the exit progress (camera holds): position slides
-  // toward the stage edge (bounded inside the certified frame envelope),
-  // the keyed walk cycle plays (walkPose), gaze commits forward. He
-  // takes the last word with him — talk and captions keep running.
-  const exitCharP = camState.exitCharP || 0;
-  let exitWalkX = 0;
-  // PHASE 3 guard: the walk-out belongs to FULL-FIGURE hosts. A close-up
-  // host (the c9-close outro runs rig ~2.9 — his head owns the frame) can
-  // neither walk nor should he: the film ENDS on him. The grammar applies
-  // only where the figure has the headroom and the scale a walk reads at.
-  // U5 (Visual QA report — THE EXIT GRAMMAR THIS FILM NEVER PLAYS): the
-  // editorial rig (2.65) was excluded by the 2.2 scale cap, so the host
-  // never left with the last word on chapter exits. Editors-scale rigs now
-  // walk out SHRUNK to the walk band (walkOutShrink — the same
-  // walkShrinkK grammar the sentence walks use), and only while the
-  // shrunk figure keeps headroom.
-  const walkOutShrink = scale > 2.2 ? Math.min(1, 2.2 / scale) : 1;
-  const canWalkOut = exitCharP > 0 && scale <= 2.8 && hy - 251 * scale * walkOutShrink > 10;
-  if (canWalkOut) {
-    exitWalkX = Math.min(520, 1830 - (x + 95)) * exitCharP;
-    walkPhase = (walkPhase ?? 0.45) + exitCharP * 2.6;
-  }
-  // AUDIT-3 / §1.5 round 2 (panel: "eye-line should follow the gesture"):
-  // the side hosts now commit their full gaze toward their content.
-  const lookRight = g.s.lookRight ? 1 : g.s.lookLeft ? -1 : side === 'left' ? 1 : side === 'right' ? -1 : 0;
-  // PHASE-4 (report §11 Phase 4 — COMMIT THE ENTRANCES): the entrance alpha
-  // was a 300/420ms ramp from 0 keyed to GROUP time — a character condensed
-  // out of the air, and every 12s-cap re-split group replayed the fade
-  // mid-scene. The ramp drops to 180ms with a 0.85 floor ("a character
-  // should arrive, not condense") and keys to the SCENE clock, which never
-  // resets inside a sceneKey run.
-  const fade = 0.85 + 0.15 * (1 - Math.pow(1 - clamp01(g.sceneT / 180), 2));
-  // PANEL-12: walkPhase feeds the scarf velocity-coupling (P1-4) and the
-  // contact-dust motes (P2-5); parallax: true rides the foreground plane
-  // at 1.25× camera motion (P2-1)
-  // BLUEPRINT Phase 1: walkPhase now also drives the SQUASH-ON-LANDING
-  // (walkStrike) — the volume-preserving compress about the planted feet
-  // that makes each footfall land (see stickman-v2's squash transform).
-  const drawnX = x + exitWalkX;
-  const drawnPose = canWalkOut ? Stickman.walkPose(walkPhase ?? 0.45) : pose;
-  drawStickmanV2(
-    ctx, drawnX, hy, scale * (canWalkOut ? walkOutShrink : 1), t,
-    { pose: drawnPose, alpha: fade, look: canWalkOut ? 0 : lookRight, nod: nodP, scarf: true, talk, walkPhase, squash: walkPhase !== undefined ? walkStrike(walkPhase) : 0, parallax: true,
-      // PANEL ACCEPTANCE (audit FIX 2 — THE TOP-EDGE RULE): the presenting
-      // host registers its FULL-BODY envelope (cls 'host'). The feet-only
-      // band is why nine audit rounds of sweeps stayed green while the head
-      // clipped the frame top — nothing above the soles was ever registered.
-      hostBody: true,
-      // PANEL ACCEPTANCE (audit FIX 6): the launch STRETCH — the walk's
-      // push-off pulse plus the voice's ballistic launch pulse (beat clock,
-      // beat wordTimes, capped at 1). Applied about the ground contact by
-      // the renderer's transform stack.
-      stretch: Math.min(1,
-        (walkPhase !== undefined ? walkPush(walkPhase) : 0)
-        + (g.speaking ? launchPulse(g.beatT, g.wordTimes) : 0)),
-      // 100-JUDGE AUDIT (Part 9.1): the smear — the computed accentPulse
-      // (smr) was never passed at this call site, so the smear frames and
-      // the counter-arm NEVER FIRED on the main host ("the opt existed,
-      // never driven" — twice now). Passed here, the elongated smear body
-      // + ghost finger-stubs render in the 60-160ms strike window.
-      smear: smr,
-      // PHASE 3: the drawn three-speedline trail — content-word strikes
-      // only (armSmr), the audit's restored arm smear.
-      armSmear: armSmr,
-      // 100-JUDGE AUDIT (Part 8.2): word texts + times for the viseme —
-      // ALIGNED 1:1 (same filter, same order), both in the BEAT clock to
-      // match beatT. (The first wiring passed gWordTimes — the GROUP
-      // clock — against beatT, and the full word list against a filtered
-      // time list: a double misalignment that left the mouth static.)
-      wordTexts: g.wordTexts,
-      wordTimes: g.wordTimes,
-      beatT: g.beatT,
-    },
-    11
-  );
-}
-
-/** Kicker / ribbon / chip below or above host. */
-function hostChips(g: SceneCtx, side: 'center' | 'left' | 'right'): void {
-  const { ctx, W, H, t } = g;
-  const hx = HOST_X(W, side);
-  const ribbon = g.s.ribbon as string | undefined;
-  const kicker = g.s.kicker as string | undefined;
-  const chipTxt = g.s.chip as string | undefined;
-  if (ribbon) {
-    const ap = clamp01((t - 300) / 500);
-    if (ap > 0) {
-      ctx.save();
-      ctx.globalAlpha = ap;
-      setFont(ctx, 34, 700);
-      const tw = ctx.measureText(ribbon).width;
-      const rx = hx - tw / 2 - 30;
-      const ry = H * 0.2;
-      // C3: side-host ribbon joins the kicker demotion — ivory card, ink
-      // border, ink text (one gold census across every chip in the film).
-      ctx.fillStyle = PALETTE.card;
-      roundRect(ctx, rx, ry, tw + 60, 58, 29);
-      ctx.fill();
-      ctx.lineWidth = 2.5;
-      ctx.strokeStyle = rgba(PALETTE.ink, 0.34);
-      roundRect(ctx, rx, ry, tw + 60, 58, 29);
-      ctx.stroke();
-      ctx.fillStyle = PALETTE.inkSoft;
-      ctx.textAlign = 'left';
-      ctx.fillText(ribbon, rx + 30, ry + 39);
-      ctx.restore();
-    }
-  }
-  if (kicker) {
-    const ap = clamp01((t - 400) / 600);
-    if (ap > 0) {
-      const kx = W / 2;
-      ctx.save();
-      ctx.globalAlpha = ap;
-      ctx.textAlign = 'center';
-      setFont(ctx, 34, 600);
-      ctx.fillStyle = PALETTE.inkSoft;
-      const lines = String(kicker).split(' — ');
-      lines.forEach((ln, i) => {
-        ctx.fillText(ln, kx, H * 0.9 + i * 44);
-      });
-      ctx.restore();
-    }
-  }
-  if (chipTxt) {
-    const ap = clamp01((t - 900) / 600);
-    if (ap > 0) {
-      setFont(ctx, 34, 600); // v9 (D-07): floor
-      const tw = ctx.measureText(chipTxt).width;
-      ctx.save();
-      ctx.globalAlpha = ap * 0.85;
-      ctx.fillStyle = rgba('#FFFFFF', 0.9);
-      roundRect(ctx, W / 2 - tw / 2 - 24, H * 0.12, tw + 48, 44, 22);
-      ctx.fill();
-      ctx.fillStyle = PALETTE.inkFaint;
-      ctx.textAlign = 'left';
-      ctx.fillText(chipTxt, W / 2 - tw / 2, H * 0.12 + 29);
-      ctx.restore();
-    }
-  }
-}
-
 // v5 (audit P1-1): scene headlines draw in the bundled display serif
 // (Fraunces) — same face as every other serif moment in the film.
 const FONT_SERIF = FONT_DISPLAY;
@@ -592,8 +193,9 @@ export function hostScene(g: SceneCtx): void {
   // hostSceneV2 derives the headline from the beat's own narration when
   // the beat ships no headline prop, and the stage dressing draws INSIDE
   // the editorial column (easel) or at the host's footing (climb ramps).
-  // The legacy hostStage/drawHost/hostChips remain for the other drawers
-  // that stage side hosts (splitNumbers, recapSplit, paradoxResolve).
+  // UPGRADE D-17e: the legacy hostStage/drawHost/hostChips drawers were
+  // unreferenced (the V2 editorial layout owns every host beat) and are
+  // deleted.
   hostSceneV2(g);
 }
 
@@ -624,7 +226,14 @@ export function hostSceneV2(g: SceneCtx): void {
   // P1-6 (report): the editorial host's halo — the close-up composition
   // gets the strongest lift (his face is the film's recurring close shot)
   subjectHalo(ctx, W * 0.28, H * 0.46, 520, 0.85) // AUDIT-ROUND-3 (Fix 3): the bright value plane behind the host;
-  ctx.strokeStyle = rgba(PALETTE.shadow, 0.07);
+  // UPGRADE P3: 0.07 → 0.04 — on the washed rooms the tan hairlines read
+  // as a stray full-height scratch through the host scene (verified frame
+  // 2022s). One register quieter; structure survives, the scratch dies.
+  // UPGRADE P3 (v2): 0.07 → 0.02 — at 0.04 the tan hairlines still resolved
+  // as a stray full-height scratch through the host scene on washed rooms
+  // (verified frame 2022s). At 0.02 they survive only as a whisper of
+  // structure on the cleanest rooms; the scratch class is gone.
+  ctx.strokeStyle = rgba(PALETTE.shadow, 0.02);
   ctx.lineWidth = 1.5;
   [W * 0.36, W * 0.62].forEach((x) => {
     ctx.beginPath(); ctx.moveTo(x, 120); ctx.lineTo(x, H - 160); ctx.stroke();
@@ -1062,6 +671,17 @@ export function hostSceneV2(g: SceneCtx): void {
       // U15: the reaction register rides the draw (focus/shock — the U11
       // explicit registers; the reaction window names shock).
       expression: regExpr,
+      // UPGRADE P4 (the close-up needs a face): V2's reaction relied on the
+      // camera push alone; paradoxResolve/takeaways already draw the face
+      // 1.65-1.8x in the same window. Face rides the same reactionAt clock —
+      // the twist close-up reads at 320px without a bigger camera push
+      // (which P5 now caps to keep furniture inside the frame).
+      // UPGRADE P4 (the close-up needs a face): V2's reaction relied on the
+      // camera push alone; paradoxResolve/takeaways already draw the face
+      // 1.65-1.8x in the same window. Face rides the same reactionAt clock —
+      // the twist close-up reads at 320px without a bigger camera push
+      // (which P5 now caps to keep furniture inside the frame).
+      faceScale: 1 + 0.8 * rEnv,
       // PANEL ACCEPTANCE (audit FIX 2): full-body envelope — see drawHost.
       hostBody: true,
       stretch: Math.min(1,
@@ -1144,11 +764,29 @@ export function hostSceneV2(g: SceneCtx): void {
     kickTok.size > 0 &&
     (([...kickTok].filter((w) => headTok.has(w)).length / kickTok.size) >= 0.7 ||
      (subTok.size > 0 && [...kickTok].filter((w) => subTok.has(w)).length / kickTok.size >= 0.7));
-  const kick = kickDup ? '' : kickRaw;
+  let kick = kickDup ? '' : kickRaw;
   let kw = 0;
   if (kick) {
-  setFont(ctx, 34, 600); // v9 (D-07): floor
-  kw = ctx.measureText(kick).width;
+  // UPGRADE P2 (kicker fits the column): the chip's text was measured at a
+  // fixed 34px with no clamp — a long kicker (e6-leverage, 71 chars) drew a
+  // pill to x≈2100 and the canvas cut it mid-word at 1920. Fit-shrink to a
+  // 26px floor, then ellipsize on a word boundary; the pill can never
+  // exceed the type column's certified width again.
+  {
+    const kickMax = W - hx2 - 180;
+    setFont(ctx, 34, 600);
+    kw = ctx.measureText(kick).width;
+    if (kw > kickMax) {
+      let ks = 34;
+      while (ks > 26 && ctx.measureText(kick).width > kickMax) { ks -= 1; setFont(ctx, ks, 600); }
+      if (ctx.measureText(kick).width > kickMax) {
+        let k2 = kick;
+        while (k2.length > 8 && ctx.measureText(k2 + '…').width > kickMax) k2 = k2.slice(0, -1);
+        kick = k2.replace(/[\s,;:\u2014]+$/, '') + '\u2026';
+      }
+      kw = ctx.measureText(kick).width;
+    }
+  }
   registerRect('hostV2:kicker', hx2, 168, kw + 48, 52);
   const ap = clamp01((t - 150) / 500);
   if (ap > 0) {

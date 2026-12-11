@@ -14,7 +14,7 @@ import { clamp01, easeInOutCubic, easeInOutSine, easeOutBack, easeOutCubic, ease
 import { PALETTE, TONE, card, chip, chipWidth, rgba, roundRect, setFont, fitText, FONT_DISPLAY, FONT_UI, CAPTION_ZONE_TOP, safeY, hostXInFrame, scenePlate, paintBg, chapterFamily } from './theme';
 import { impactRing, microShake, sparkles, drawK, drawIngot, depthShift, subjectHalo } from './effects';
 import { SceneCtx, reactionAt } from './scene-context';
-import { lineChart, lineChartYBounds, wrapText, SeriesSpec } from './charts';
+import { lineChart, lineChartYBounds, wrapText, SeriesSpec, heroNumber } from './charts';
 import { drawStickmanV2, talkAt } from './stickman-v2';
 import { POSES, blendPose } from './stickman';
 import { registerRect, registerText, declareHostContact } from './collision';
@@ -525,7 +525,11 @@ export function crossChartScene(g: SceneCtx): void {
     // label sat under the forearm) — and the plot it pointed at was still
     // empty. The walk-in presents with the low open arm instead: the
     // envelope clears the axis column and the gesture matches the beat.
-    hostSmall(g, 130, 'present', 31, g.H * 0.66, 1.6, 0, 'aha', 1.4, 1, true, 0.4,
+    // UPGRADE U-R4 (regression fix from the independent review): with
+    // hostPlace the presenter stands from frame 0 — at x=130 his head sat
+    // on the y-axis "100" label. The mark moves to x=300: right of the
+    // label column, left of the counters, still presenting into the frame.
+    hostSmall(g, (s as { hostPlace?: boolean }).hostPlace ? 360 : 130, 'present', 31, g.H * 0.66, 1.6, 0, 'aha', 1.4, 1, true, 0.4,
       undefined, undefined, undefined, undefined, undefined, undefined, undefined,
       (s as { opening?: boolean }).opening ? 1100 : undefined);
   }
@@ -899,8 +903,12 @@ export function exitTilesScene(g: SceneCtx): void {
   // caption pill's band. The grid seats at y0 298 with a 32px row gap:
   // row-2 bottom = 750, and the spot host's feet+shadow band bottoms at
   // 784 — clear of CAPTION_ZONE_TOP (800) by the band's own height.
-  const tw = 480, th = 210, gapX = 36, gapY = 32;
-  const x0 = 340;
+  // UPGRADE P9: tile 480 → 466, x0 340 → 300 — the old grid's right edge
+  // (1852) had 68px of margin and transiently clipped ~29px under the
+  // whip/drift camera. New right edge 1766: ≥35px margin at every
+  // certified camera state.
+  const tw = 466, th = 210, gapX = 34, gapY = 32;
+  const x0 = 300;
   const y0 = 298;
   // UPGRADE F-20 (one title size across the grid): the six titles were
   // fit-shrunk per tile (40 → 30 floor), so 'Levered long/short' set a
@@ -1084,14 +1092,25 @@ export function srcCiteScene(g: SceneCtx): void {
     ['CA FTB · NY DTF', 'California tops out at 13.3%', 'New York adds 10.9% on top of federal'],
     ['J.P. MORGAN GUIDE TO THE MARKETS', 'the 2-in-3 underperformance base rate', 'Guide to the Markets — July 2025 edition'],
   ];
-  const scW = 520, scH = 160, scY = 640;
+  // iterate 2 (independent review): the chip footnotes cleared the frame
+  // edge but their third line sat under the 2-row caption pill (top 816).
+  // The row lifts to 584: footnotes end ~756, 60px above the pill.
+  const scW = 510, scH = 160, scY = 584;
   srcCards.forEach((cd, i) => {
     const cp8 = clamp01((t - 400 - i * 180) / 500);
     if (cp8 <= 0) return;
     ctx.save();
     ctx.globalAlpha = cp8;
     ctx.translate(0, (1 - easeOutCubic(cp8)) * 14);
-    const scx = 220 + i * (scW + 30);
+    // UPGRADE P8: fixed x=220 left-anchor left only ~37px of worst-case
+    // camera margin — hot camera states (reaction 1.20 cap) clipped the
+    // first chip's text off the left edge. Row centers: 150px margins both
+    // sides.
+    // UPGRADE P8 iterate (independent review): the centered row put chip 1
+    // UNDER the srcCite host (x=110, envelope to ~230). The row anchors at
+    // 310 — clear of the presenter, 90px right margin — and the chips
+    // narrow to 480 to keep all three inside the frame.
+    const scx = 260 + i * (scW + 30);
     gildedCard(ctx, scx, scY, scW, scH, rgba(PALETTE.gold, 0.22));
     registerRect('srcCite:card' + i, scx, scY, scW, scH);
     // V23 FIX (Visual QA report — PILLARS BELOW THE FILM'S OWN FLOOR): the
@@ -2494,6 +2513,26 @@ export function explodeGridScene(g: SceneCtx): void {
   if (mode === 'harvest') chipLine('SELL THE LOSERS · BOOK THE LOSS · STAY INVESTED', 'up');
   if (mode === 'offset') chipLine('THE LOSSES OFFSET THE GAINS FROM SELLING YOUR POSITION', 'up');
   if (mode === 'wash') chipLine('31 DAYS — OR THE LOSS IS DISALLOWED', 'down');
+  // UPGRADE U-R2 (number-first data frames): the wash beat's ONE hero
+  // number - the rule's 31-day window as a serif figure on an ivory plate
+  // over the grid. The chip line keeps the full rule text; the hero owns
+  // the read.
+  if (mode === 'wash' && (s.hero as string | undefined)) {
+    const hp = clamp01((t - 600) / 500);
+    if (hp > 0) {
+      ctx.save();
+      ctx.globalAlpha = hp;
+      ctx.fillStyle = 'rgba(253,252,248,0.93)';
+      ctx.strokeStyle = rgba(PALETTE.ink, 0.28);
+      ctx.lineWidth = 2;
+      roundRect(ctx, W * 0.5 - 330, H * 0.34, 660, 260, 24);
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+      heroNumber(ctx, { text: '31', sub: 'DAYS — OR THE LOSS DIES', x: W * 0.5,
+        y: H * 0.34 + 180, size: 210, align: 'center', alpha: hp });
+    }
+  }
   if (mode === 'alpha') chipLine('HUNDREDS OF NAMES · YEAR-ROUND · "TAX ALPHA"', 'up');
   // V13: the harvest count — a numeral the beat owns (top-right of the
   // grid, inside its band, on the harvest modes' clocks).
@@ -2781,13 +2820,13 @@ export function taxMineScene(g: SceneCtx): void {
   title(g, (s.title as string) || 'The tax minefield');
   srcChip(g);
   const mode = (s.mode as string) || 's1259';
-  const mineCard = (head: string, sub: string, delay: number, tone = 'down') => {
+  const mineCard = (head: string, sub: string, delay: number, tone = 'down', hero = false) => {
     const cp = clamp01((t - delay) / 550);
     if (cp > 0) {
       ctx.save();
       ctx.globalAlpha = cp;
       gildedCard(ctx, 190, H * 0.30, W - 660, 190, rgba(PALETTE.down, 0.25));
-      setFont(ctx, 50, 700, FONT_DISPLAY);
+      setFont(ctx, hero ? 96 : 50, 700, FONT_DISPLAY);
       ctx.fillStyle = PALETTE.ink;
       ctx.textAlign = 'left';
       ctx.fillText(head, 240, H * 0.30 + 84);
@@ -2802,7 +2841,11 @@ export function taxMineScene(g: SceneCtx): void {
       ctx.restore();
     }
   };
-  if (mode === 's1259') mineCard('§1259 — CONSTRUCTIVE SALE', 'hedge away substantially all risk = treated as sold. Tax now, on the entire gain.', 300);
+  // UPGRADE U-R2 (number-first data frames): when the beat ships `hero`,
+  // the active rule's head prints at hero size (96px serif - the frame's
+  // one figure) instead of the 50px card head.
+  const mineHero = (s.hero as string | undefined) !== undefined;
+  if (mode === 's1259') mineCard(mineHero ? '§1259' : '§1259 — CONSTRUCTIVE SALE', 'hedge away substantially all risk = treated as sold. Tax now, on the entire gain.', 300, 'down', mineHero);
   if (mode === 'band') mineCard('NO OFFICIAL SAFE HARBOR', 'practitioners want a 15%+ band between floor and ceiling — a rule of thumb, not law. Facts-and-circumstances; audit risk.', 300);
   if (mode === 's1092' || mode === 'whipsaw') mineCard('§1092 — THE WHIPSAW', 'the call premium is taxable now; the put loss is deferred — you can owe tax and be barred from the matching deduction.', 300);
   if (mode === 'otc') mineCard('THE OTC WORKAROUND', 'one combined contract mitigates the whipsaw — and adds dealer counterparty risk that OCC-cleared listed options do not carry.', 300);
@@ -2985,15 +3028,19 @@ export function flowCharityScene(g: SceneCtx): void {
       ctx.restore();
     }
   };
-  if (mode === 'gain-gone') note('THE GAIN IS NOT DEFERRED. IT IS GONE.', H * 0.72, 'gold', 400);
+  // UPGRADE P6 (safeY collapse): every note that crossed y=800 clamped to
+  // the SAME safeY slot (744) as the CRT remainder line — two strings
+  // overprinted on every ordering/s7520/remainder/gain-gone frame. Notes
+  // move to H*0.62 (no clamp, 100px clear of the remainder slot).
+  if (mode === 'gain-gone') note('THE GAIN IS NOT DEFERRED. IT IS GONE.', H * 0.62, 'gold', 400);
   // V17 FIX (Visual QA report — THE EMPTY LOWER-LEFT ON THE INTRO BEATS):
   // daf-intro/daf-note left the lower-left third bare while the nodes owned
   // the top half; the intro beats carry the DAF's own fact in the note slot.
-  if (mode === 'daf-intro') note('THE DEDUCTION NOW. THE GROWTH, GONE FROM YOUR ESTATE.', H * 0.70, 'gold', 700);
-  if (mode === 'daf-note') note('NO INCOME STREAM BACK — A CHARITABLE CHECKING ACCOUNT WITH A TAX ENGINE', H * 0.68, 'gold', 300);
-  if (mode === 's7520') note('§7520 RATE ≈ 6% (NOV 2026) — HIGHER RATE, BIGGER DEDUCTION', H * 0.72, 'gold', 300);
-  if (mode === 'ordering') note('TAXED IN ORDER: ORDINARY → GAINS → TAX-FREE → PRINCIPAL', H * 0.72, 'gold', 300);
-  if (mode === 'remainder') note('WHAT "WINS" MEANS — THE PRINCIPAL YOU NEVER TOUCH', H * 0.72, 'down', 300);
+  if (mode === 'daf-intro') note('THE DEDUCTION NOW. THE GROWTH, GONE FROM YOUR ESTATE.', H * 0.62, 'gold', 700);
+  if (mode === 'daf-note') note('NO INCOME STREAM BACK — A CHARITABLE CHECKING ACCOUNT WITH A TAX ENGINE', H * 0.62, 'gold', 300);
+  if (mode === 's7520') note('§7520 RATE ≈ 6% (NOV 2026) — HIGHER RATE, BIGGER DEDUCTION', H * 0.62, 'gold', 300);
+  if (mode === 'ordering') note('TAXED IN ORDER: ORDINARY → GAINS → TAX-FREE → PRINCIPAL', H * 0.62, 'gold', 300);
+  if (mode === 'remainder') note('WHAT "WINS" MEANS — THE PRINCIPAL YOU NEVER TOUCH', H * 0.62, 'down', 300);
 
   // E3 MARKET-STANDARD FIX (review report E3 [P1] — THE MASCOT IS ABSENT
   // FROM THE BEATS THAT CARRY THE FACTS): the exit chapters were
@@ -3511,7 +3558,11 @@ export function decisionTableScene(g: SceneCtx): void {
   // RIGHT rule — same verb, legal staging.
   hostSmall(g, g.W - 190, 'pointL', 36, g.H * 0.66, 1.7, 0, 'aha', 1.4, 1, true, 0.4,
     undefined, undefined,
-    { x: 1580, y: 470, hand: 'palm', easeAt: 500 },
+    // UPGRADE P7: contact 1580 → 1642 — the palm's ±26px envelope sat
+    // INSIDE column 4's text block (cells to x≈1610) and plated "Needs
+    // money inside 7 yrs" every frame. The grip lands on the plate's right
+    // rule (edge 1626): same verb, the cell text stays readable.
+    { x: 1642, y: 470, hand: 'palm', easeAt: 500 },
     'left', undefined, undefined, undefined,
     mode === 'full' ? 900 : undefined);
 
@@ -3634,6 +3685,9 @@ export function decayCurvesScene(g: SceneCtx): void {
     gridLines: 4, showYAxis: true, lineWidth: 7,
     endpointLabel: s.endpoint as string | undefined,
     deltaBadge: s.delta as { value: string; tone: 'up' | 'down' } | undefined,
+    // UPGRADE P11: the series legend owns the plot's top-right corner; the
+    // badge drops below it (56px) instead of printing through the legend.
+    badgeDy: 56,
     xLabels: s.xNote ? [{ at: 0, label: String(s.xNote), anchor: 'start' as const }] : undefined,
   });
   // the legend — premium charts label their series (E2's standard)

@@ -153,6 +153,16 @@ export const REACTIONS: Record<string, ReactionSpec> = {
   'e4-collar': { atFrac: 0.55, durMs: AMP.reactionWindowMs, amp: 0.11, px: 800, py: 500 },
   'e5-valur': { atFrac: 0.55, durMs: AMP.reactionWindowMs, amp: 0.11, px: 640, py: 500 },
   'fw-table': { atFrac: 0.6, durMs: AMP.reactionWindowMs, amp: 0.10, px: 960, py: 520 },
+  // UPGRADE U-C2 (one emotional beat per chapter): the remaining hero-number
+  // beats join the reaction grammar - Enron's -96% trough (cold open), the
+  // $4B plan sale (Exit 1), the $864B slab (Exit 3), the 7520 rate (Exit 5)
+  // and the 100%-of-paths slab (Exit 6). Amps ride the certified 0.10-0.12
+  // band; pivots sit on each scene's host chest zone.
+  'co-enron': { atFrac: 0.5, durMs: AMP.reactionWindowMs, amp: 0.11, px: 500, py: 560 },
+  'e1-bezos': { atFrac: 0.45, durMs: AMP.reactionWindowMs, amp: 0.11, px: 700, py: 560 },
+  'e3-scale': { atFrac: 0.45, durMs: AMP.reactionWindowMs, amp: 0.12, px: 640, py: 540 },
+  'e5-crt': { atFrac: 0.5, durMs: AMP.reactionWindowMs, amp: 0.10, px: 640, py: 500 },
+  'e6-numbers': { atFrac: 0.5, durMs: AMP.reactionWindowMs, amp: 0.11, px: 700, py: 540 },
 };
 
 /** S19 (Visual QA report — THE PILL RE-STATING STATEMENT BEATS): the dedup
