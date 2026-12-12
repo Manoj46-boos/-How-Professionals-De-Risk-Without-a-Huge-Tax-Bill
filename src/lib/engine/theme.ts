@@ -94,7 +94,11 @@ export const PALETTE: Palette = {
   // step, everywhere, by constants only: bgTop #F4EFE1 -> #EDE6D2 (warm
   // cream, -8 lum) and bgBottom #D7E5DF -> #C9DAD4 (-9 lum). Target mean
   // luminance 200-210 with RMS 40+ per frame — the report's own gate.
-  bgTop: '#F1E7CF',
+  // R5/S-6 (review Part 3): the sepia blanket lifts — champagne → warm
+  // ivory. The old pair graded every room toward yellowed paper; the new
+  // pair keeps the warm identity with the yellow saturation pulled back
+  // (thumbnail/feed contrast, b2w minimal-palette convention).
+  bgTop: '#EFE9DC',
   // D1 MARKET-STANDARD FIX (review report D1 [P0] — THE FILM FAILS ITS OWN
   // PUBLISHED CONTRAST GATE): the measured baseline on the evidence frames
   // is frame SD 30.1-45.0 outside the dark register (the engine's own bar:
@@ -105,7 +109,7 @@ export const PALETTE: Palette = {
   // and the soft plates deepen ~8-10 lum, and the plate multiply rises
   // 0.32 -> 0.40. bgTop HOLDS — the light frames' mean anchor — so the
   // spread grows from both directions without falling out of the band.
-  bgBottom: '#D3BE8B',
+  bgBottom: '#D8CFB8', // R5: was #D3BE8B — the ground stops going brown
   bgSoft: '#D9C69C',
   ink: '#141B16',
   inkSoft: '#2F3831',
@@ -147,7 +151,7 @@ export const PALETTE: Palette = {
   //   downSoft #FAE7E1 -> #F2DAD2 (mood rooms' coral field — gentlest
   //                                step: coral rooms already ran lowest)
   // Target: every scene frame lands 200-215 mean luminance, RMS 30+.
-  goldWash: '#DBC48A',
+  goldWash: '#E3D5AC', // R5: was #DBC48A — rooms stop reading sepia
   up: '#0E5C43',
   upSoft: '#B3C9B6',
   down: '#8E2F3C',
@@ -782,15 +786,17 @@ export function scenePlate(
     // 1-3 RGB points — invisible. The drifts now ride 22-34% so the rooms
     // separate side-by-side the way the gold/coral rooms do.)
     const tint: Record<number, [string, number]> = {
-      0: [PALETTE.gold, 0.28],
+      // R5 (review Part 3): every mint drift capped at 0.20 — the 0.22-0.34
+      // mixes were what read as MUD at feed scale once the base lifted.
+      0: [PALETTE.gold, 0.20],
       1: [PALETTE.up, 0],
-      2: [PALETTE.sage, 0.30],  // F-17 (audit): exit 1 had no tint — the room rode the flat base
-      3: [PALETTE.gold, 0.18],  // F-17: exit 2 (the pool) — quiet warm cast
-      4: [PALETTE.down, 0.22],
-      5: [PALETTE.down, 0.34],
-      6: [PALETTE.gold, 0.26],
-      7: [PALETTE.gold, 0.30],
-      8: [PALETTE.inkSoft, 0.14], // F-17: the framework chapter — graphite cast
+      2: [PALETTE.sage, 0.20],  // F-17 (audit): exit 1 had no tint — the room rode the flat base
+      3: [PALETTE.gold, 0.14],  // F-17: exit 2 (the pool) — quiet warm cast
+      4: [PALETTE.down, 0.16],
+      5: [PALETTE.down, 0.20],
+      6: [PALETTE.gold, 0.20],
+      7: [PALETTE.gold, 0.20],
+      8: [PALETTE.inkSoft, 0.12], // F-17: the framework chapter — graphite cast
     };
     const t2 = tone === 'up' || tone === 'neutral' ? tint[washChapter] : undefined;
     if (t2 && t2[1] > 0) soft = mixHex(soft, t2[0], t2[1]);
@@ -932,39 +938,9 @@ export function scenePlate(
       ctx.stroke();
       ctx.restore();
     } else if (tone === 'gold') {
-      // THE SHELF LINE — top-left: two hairlines with five book spines of
-      // varying heights (the data room's library wall).
-      // (the lower shelf line rode the scene title's baseline — the stack
-      // sits ABOVE the 0.20H title band)
-      const sy1 = H * 0.075, sy2 = H * 0.145, sx0 = W * 0.055, sx1 = W * 0.17;
-      ctx.save();
-      // PHASE 4: the shelf rises to functional alpha — filled spines with
-      // title bands (books, not whiskers), a bracket under each shelf end.
-      ctx.strokeStyle = rgba(PALETTE.ink, 0.21);
-      ctx.lineWidth = 3.5;
-      ctx.beginPath();
-      ctx.moveTo(sx0, sy1); ctx.lineTo(sx1, sy1);
-      ctx.moveTo(sx0, sy2); ctx.lineTo(sx1, sy2);
-      ctx.stroke();
-      ctx.fillStyle = rgba(PALETTE.ink, 0.20);
-      const heights = [34, 26, 30, 22, 28];
-      const widths = [10, 8, 11, 8, 9];
-      heights.forEach((bh, i) => {
-        const bx = sx0 + 14 + i * (sx1 - sx0 - 40) / 5;
-        ctx.fillRect(bx, sy1 - bh, widths[i], bh);
-        // the spine's title band (gold on ink — the library wall reads)
-        ctx.fillStyle = rgba(PALETTE.gold, 0.30);
-        ctx.fillRect(bx + 1, sy1 - bh + 5, widths[i] - 2, 4);
-        ctx.fillStyle = rgba(PALETTE.ink, 0.20);
-      });
-      // the shelf brackets
-      ctx.strokeStyle = rgba(PALETTE.ink, 0.20);
-      ctx.lineWidth = 3;
-      ctx.beginPath();
-      ctx.moveTo(sx0 + 4, sy1); ctx.lineTo(sx0 + 4, sy1 + 8);
-      ctx.moveTo(sx1 - 4, sy1); ctx.lineTo(sx1 - 4, sy1 + 8);
-      ctx.stroke();
-      ctx.restore();
+      // S-7 iterate (independent review): the book-spine strip read as a
+      // glyph row at feed scale — retired. The gold room keeps its light
+      // (the lamp glow) and its floor material; the top band is clean.
       // THE LAMP GLOW (the light prop) — the shelf lamp's warm pool
       glowBlob(ctx, W * 0.105, H * 0.11, W * 0.09, PALETTE.gold, 0.21); // F-34
       // THE FLOOR MATERIAL — sparse plank ticks over the floor band: the
@@ -1048,6 +1024,14 @@ export function drawRoomRail(
   ctx.scale(span1 / span0, 1);
   const fy = 34; // the rail's FIXED centreline (screen space, 1080 grid)
 
+  // S-7 (review Part 3 + independent review): the glyph rails RETIRE for
+  // every family except 'market' (the ticker — real sourced stats). The
+  // top band stays clean architecture on all other rooms.
+  if (family !== 'market') {
+    ctx.restore();
+    return;
+  }
+
     if (family === 'market') {
       // THE TICKER RAIL — the market room's own architecture: an ink tape
       // line with live price tags (up teal / down coral) and a LIVE dot.
@@ -1097,43 +1081,8 @@ export function drawRoomRail(
         tx += cw + gap;
       });
     } else if (family === 'charts') {
-      // THE PEGBOARD STRIP — the analyst's wall: a dotted peg row with two
-      // hanging tools (ruler, pencil) silhouettes.
-      ctx.fillStyle = rgba(PALETTE.ink, 0.30);
-      for (let i = 0; i < 12; i++) {
-        ctx.beginPath();
-        ctx.arc(W * 0.175 + i * (W * 0.022), fy + 8, 4.5, 0, Math.PI * 2);
-        ctx.fill();
-      }
-      // the ruler (a wide slat with tick marks) + the pencil (a tapered
-      // stick), hanging from the pegs
-      ctx.fillStyle = rgba(PALETTE.gold, 0.46);
-      roundRect(ctx, W * 0.180, fy + 14, 150, 26, 5);
-      ctx.fill();
-      ctx.strokeStyle = rgba(PALETTE.ink, 0.38);
-      ctx.lineWidth = 2.5;
-      for (let i = 1; i < 6; i++) {
-        ctx.beginPath();
-        ctx.moveTo(W * 0.180 + i * 24, fy + 14);
-        ctx.lineTo(W * 0.180 + i * 24, fy + 22);
-        ctx.stroke();
-      }
-      ctx.fillStyle = rgba(PALETTE.ink, 0.36);
-      ctx.beginPath();
-      ctx.moveTo(W * 0.360, fy + 16);
-      ctx.lineTo(W * 0.360 + 118, fy + 16);
-      ctx.lineTo(W * 0.360 + 130, fy + 27);
-      ctx.lineTo(W * 0.360 + 118, fy + 38);
-      ctx.lineTo(W * 0.360, fy + 38);
-      ctx.closePath();
-      ctx.fill();
-      ctx.fillStyle = rgba(PALETTE.gold, 0.52);
-      ctx.beginPath();
-      ctx.moveTo(W * 0.360 + 118, fy + 16);
-      ctx.lineTo(W * 0.360 + 130, fy + 27);
-      ctx.lineTo(W * 0.360 + 118, fy + 38);
-      ctx.closePath();
-      ctx.fill();
+      // S-7 (review Part 3): RETIRED — the pegboard strip read as noise at
+      // feed scale (the "declare or disappear" doctrine).
     } else if (family === 'survey') {
       // THE POLL RAIL — the survey room: four mini poll bars with tick
       // bases, the chapter's own data-shape as architecture.
@@ -1267,52 +1216,12 @@ export function drawRoomRail(
         ctx.stroke();
       }
     } else if (family === 'plan') {
-      // S12 — EXIT 1 (10b5-1): a cooling-off calendar rail — date ticks with
-      // one gold "trade day" chip (the plan's own rhythm as architecture).
-      ctx.strokeStyle = rgba(PALETTE.ink, 0.30);
-      ctx.lineWidth = 3;
-      ctx.beginPath();
-      ctx.moveTo(W * 0.17, fy + 14);
-      ctx.lineTo(W * 0.62, fy + 14);
-      ctx.stroke();
-      for (let i = 0; i < 9; i++) {
-        const tx = W * (0.18 + i * 0.055);
-        ctx.strokeStyle = rgba(PALETTE.ink, 0.34);
-        ctx.lineWidth = 2.5;
-        ctx.beginPath();
-        ctx.moveTo(tx, fy + 6);
-        ctx.lineTo(tx, fy + 22);
-        ctx.stroke();
-      }
-      ctx.fillStyle = rgba(PALETTE.gold, 0.55);
-      roundRect(ctx, W * 0.40, fy - 8, 52, 26, 7);
-      ctx.fill();
+      // S-7 (review Part 3): RETIRED — the top-band glyph rails read as
+      // noise rows at feed scale ("declare or disappear" doctrine).
     } else if (family === 'pool') {
-      // S12 — EXIT 2 (exchange funds): the pool-dot rail — twelve pooled
-      // dots with ONE ringed (your contribution) as the room's motif.
-      for (let i = 0; i < 12; i++) {
-        const dx = W * (0.18 + i * 0.038);
-        ctx.fillStyle = rgba(i === 4 ? PALETTE.gold : PALETTE.up, 0.5);
-        ctx.beginPath();
-        ctx.arc(dx, fy + 10, 7, 0, Math.PI * 2);
-        ctx.fill();
-        if (i === 4) {
-          ctx.strokeStyle = rgba(PALETTE.goldDeep, 0.6);
-          ctx.lineWidth = 2.5;
-          ctx.beginPath();
-          ctx.arc(dx, fy + 10, 11, 0, Math.PI * 2);
-          ctx.stroke();
-        }
-      }
+      // S-7: RETIRED (was the pool-dot rail).
     } else if (family === 'grid') {
-      // S12 — EXIT 3 (direct indexing): a 10-cell micro grid, 3 harvested
-      // (coral) — the loss-harvest motif as the room's architecture.
-      for (let i = 0; i < 10; i++) {
-        const gx = W * (0.18 + i * 0.044);
-        ctx.fillStyle = rgba([2, 5, 8].includes(i) ? PALETTE.down : PALETTE.up, 0.42);
-        roundRect(ctx, gx, fy - 2, 26, 26, 4);
-        ctx.fill();
-      }
+      // S-7: RETIRED (was the harvest micro-grid rail).
     } else if (family === 'collar') {
       // U3 (label-floor law): the $205/$85 tick labels retire — 22px type is
       // sub-legible at the feed twin, and the scene's payoff diagram already
@@ -1442,15 +1351,17 @@ export function paintBg(
   // director declares the chapter per frame (setWashChapter).
   {
     const tint: Record<number, [string, number]> = {
-      0: [PALETTE.gold, 0.40],  // the open — warm mint
+      // R5 (review Part 3): the paintBg journey capped to match the plate
+      // caps — one wash law for the whole film.
+      0: [PALETTE.gold, 0.28],  // the open — warm mint
       1: [PALETTE.up, 0],       // the charts chapter — true mint (reference)
-      2: [PALETTE.sage, 0.34],  // F-17 (audit): exit 1 — deeper green room
-      3: [PALETTE.gold, 0.22],  // F-17: exit 2 — quiet warm cast
-      4: [PALETTE.down, 0.30],  // data — celadon
-      5: [PALETTE.down, 0.44],  // debt — seafoam-gray
-      6: [PALETTE.gold, 0.36],  // odds — sage-gold
-      7: [PALETTE.gold, 0.40],  // the close — warm mint
-      8: [PALETTE.inkSoft, 0.16], // F-17: the framework — graphite cast
+      2: [PALETTE.sage, 0.20],  // F-17 (audit): exit 1 — deeper green room
+      3: [PALETTE.gold, 0.16],  // F-17: exit 2 — quiet warm cast
+      4: [PALETTE.down, 0.18],  // data — celadon
+      5: [PALETTE.down, 0.20],  // debt — seafoam-gray
+      6: [PALETTE.gold, 0.20],  // odds — sage-gold
+      7: [PALETTE.gold, 0.20],  // the close — warm mint
+      8: [PALETTE.inkSoft, 0.12], // F-17: the framework — graphite cast
     };
     const t2 = tint[washChapter];
     if (t2 && t2[1] > 0) wash = mixHex(wash, t2[0], t2[1]);
@@ -1489,17 +1400,21 @@ export function paintBg(
   // GILDED LEDGER: the champagne canvas carries color differently than the
   // old ivory — the washes pull back so oxblood never muddies to pink and
   // emerald never grays the room.
+  // R5 (review Part 3): the washes pull back one register — the sepia
+  // blanket was the sum of base + wash + plate; the base lifted, so the
+  // washes drop (up 0.13→0.08, gold 0.14→0.09, neutral 0.12→0.08) and the
+  // rooms read as ivory paper with a direction, not yellowed documents.
   const strength =
     chapterTone === 'neutral'
-      ? 0.12
+      ? 0.08
       : chapterTone === 'gold'
-        ? 0.14
+        ? 0.09
         // C2: the coral room wash is retired — 'down' rides the sage
         // register at a warmth drift (0.06, from 0.095); coral itself is
         // demoted to content accents (two-register system, see scenePlate).
         : chapterTone === 'down'
-          ? 0.06
-          : 0.13;
+          ? 0.05
+          : 0.08;
   glowBlob(ctx, W * 0.82, H * 0.16 + driftY(t), W * 0.5, wash, strength + 0.012 * pulse);
   glowBlob(ctx, W * 0.1, H * 0.9, W * 0.42, wash, strength * 0.73 + 0.010 * (1 - pulse));
   // B15 (MINT MONOTONY — THE KEY LIGHT): the room gains light DIRECTION —

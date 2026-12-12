@@ -22,7 +22,7 @@ import { resetFigureRegistry } from './scale-law';
 // occupancy registry reset beside the scale-law reset.
 import { setFrameContext, resetOccupancy, familyOf } from './composition';
 import { resetPropLedger, resetPropDraws } from './scene-props';
-import { resetKeepOut, resetFigureRects } from './keepout';
+import { resetKeepOut, resetFigureRects, resetStageBlocks } from './keepout';
 import { hostScene, splitNumbersScene, divergeKScene, channelIntroScene, recapSplitScene, paradoxResolveScene } from './scenes-host';
 // U6 (Frame Quality Review — MOTION CADENCE): the beat-event scheduler
 import { eventDue, openLoopChip } from './cadence';
@@ -811,6 +811,7 @@ export function drawFrame(
   resetPropLedger();
   resetPropDraws();
   resetKeepOut(); // U2/F-07 (audit): gesture keep-out rects are per-frame; scenes re-register theirs
+  resetStageBlocks(); // R2 (review Part 3): the data-fill stage-block registry resets with the rest
   resetFigureRects(); // U1: the figure-envelope registry resets with the rest
   // PHASE-0 (§7-D2): the caption-vs-headline registry resets per frame, so
   // a scene's declared headline only suppresses captions on its own frame.

@@ -268,7 +268,7 @@ export const INK = {
    *  a real forearm taper that reads as a limb at every working rig while
    *  staying under the torso mass (32 at the shoulder) and far from the
    *  B1-era "gorilla wetsuit" register (23.6). */
-  armNear: [15, 12, 9] as [number, number, number],
+  armNear: [17, 13, 10] as [number, number, number], // R4 (review Part 3): one step wider — limb mass up against the shortened legs
   /** Far arm taper — 80% of the near arm so the depth step survives. */
   armFar: [12, 10, 7.5] as [number, number, number],
   /** Near leg taper: hip → knee → ankle.
@@ -276,12 +276,12 @@ export const INK = {
    *  thread-like shins under the heavy shoes. 22/17/12 gives the leg its
    *  calf mass — the anchor limb carries at or above the forearm's width
    *  at every rig and reads as a leg, not a coat-hanger wire. */
-  legNear: [22, 17, 12] as [number, number, number],
+  legNear: [24, 19, 14] as [number, number, number], // R4 (review Part 3): one step wider with the shorter leg stack
   /** Far leg taper — 80% of the near leg, same depth step. */
   legFar: [18, 14, 10] as [number, number, number],
   /** Torso taper: hips → shoulders (B1: 19/30 → 21/32 — the torso, not the
    *  limbs, carries the figure's dark mass once the limbs are drawn ink). */
-  torso: [21, 32] as [number, number],
+  torso: [23, 34] as [number, number], // R4 round 2: chest/waist contrast up (review Part 3)
   /** Head outline stroke (was 9). AUDIT-PHASE-2: 12 -> 14 — the face's
    *  outline carries the head's identity at 320px (was 2.4px at feed,
    *  now 2.8px). */

@@ -108,7 +108,9 @@ export function hostSmall(
   // P6 (SCALE THE CAST, 100-judge audit §13): the side-host default
   // 1.45 → 1.7 (+17% linear) — the audit's flagged default; explicit call
   // sites keep their individually certified values (the sweep arbitrates).
-  scale = 1.7,
+  // R4 (review Part 3): 1.7 → 1.55 — one size band for the same person
+  // across the film (the hero stays 2.65; the editorial band 1.55-1.9).
+  scale = 1.55,
   // PANEL-12 / P2-6: reaction opts — during the reaction window the side
   // host swaps to a reaction gesture, the face enlarges and the talk
   // envelope pauses (the camera push lives in director.cameraV2, driven

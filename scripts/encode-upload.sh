@@ -19,6 +19,22 @@ AAC="256k"
 command -v ffmpeg >/dev/null 2>&1 || { echo "ffmpeg not found"; exit 1; }
 command -v ffprobe >/dev/null 2>&1 || { echo "ffprobe not found"; exit 1; }
 
+# S-12/R9 (review Part 3): the upload master must not be a SILENT master —
+# a video-only render shipped to the channel is half a film. The guard
+# refuses an audio-less input unless --allow-silent is passed explicitly.
+if [ "${3:-}" != "--allow-silent" ]; then
+  STREAMS=$(ffprobe -v error -select_streams a -show_entries stream=index -of csv=p=0 "$IN" | wc -l)
+  if [ "${STREAMS:-0}" -eq 0 ]; then
+    echo "REFUSING: $IN has NO audio stream (a video-only headless master)."
+    echo "  render the upload master first:"
+    echo "    node scripts/render-kaggle.mjs --cut first --plan-only"
+    echo "    node scripts/make-voice.mjs --placements .render-check-build/voice-placement.json --out audio"
+    echo "    node scripts/render-kaggle.mjs --cut first --audio-dir audio --out film.mp4"
+    echo "  or pass --allow-silent to encode anyway."
+    exit 1
+  fi
+fi
+
 # force 30fps and square pixels before the passes (the render may be VFR)
 DUR=$(ffprobe -v error -show_entries format=duration -of csv=p=0 "$IN")
 

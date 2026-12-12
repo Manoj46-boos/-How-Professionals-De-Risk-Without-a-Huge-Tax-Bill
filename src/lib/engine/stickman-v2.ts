@@ -521,7 +521,12 @@ function boilOff(): { dx: number; dy: number } {
   // with the same screen caps (4px mid, 6px hero) so the calm register
   // never turns into a shiver. Below 0.9 (feed-only markers) the vectors
   // stay clean — half a texture reads worse than none.
-  if (boilRigScale < 0.9) return { dx: 0, dy: 0 };
+  // S-11 (review Part 3): the clean-vector gate drops 0.9 → 0.6 — the
+  // film's side hosts (most of the runtime at 1.4-1.9) share the drawn-ink
+  // identity instead of splitting into two ink languages. Below 0.6
+  // (feed-only markers) the vectors stay clean — half a texture reads
+  // worse than none.
+  if (boilRigScale < 0.6) return { dx: 0, dy: 0 };
   // P2-6: quiet = on-threes (3 phases, full amplitude); fast = on-twos
   // (2 phases), half amplitude.
   const mod = boilFast ? 2 : 3;
@@ -2198,7 +2203,11 @@ export function drawStickmanV2(
   // run 4.5-5.5 heads with a chest nearly double the waist. Legs drop to
   // 54/50, torso to 78 — the stack is now ~5.1 heads and the figure
   // reads "a character" before "a stick". Chest rises below (17→22).
-  const U_LEG = 54, L_LEG = 50, TORSO = 78, U_ARM = 58, L_ARM = 54;
+  // R4 (review Part 3 + independent review round 1): the first step read
+  // "marginal" — the leg stack shortens AGAIN (54/50 → 46/42 total) and
+  // the torso taper widens (perception.ts) so the chest/waist contrast the
+  // Playbook calls for actually renders. The 4.5-5 head caricature target.
+  const U_LEG = 46, L_LEG = 42, TORSO = 78, U_ARM = 52, L_ARM = 48;
   const pelvisY = -U_LEG - L_LEG + pose.rootY;
   // BLUEPRINT Phase 2: the hip anchors ride the pelvis tilt — right hip
   // rises when pelvisTilt is positive (weight onto the left leg), left
@@ -2277,6 +2286,10 @@ export function drawStickmanV2(
     // the feet sit IN the shadow instead of hovering above it.
     ctx.translate(f.ex, f.ey - 2 - dip);
     ctx.rotate(rotDeg * D2R);
+    // R4 (review Part 3): the whole wedge runs 88% — the "planted in boats"
+    // proportion fight ends against the shortened legs (A5 already took
+    // 15%; the S-5 evidence still read oversize against the new stack).
+    ctx.scale(0.88, 0.88);
     ctx.fillStyle = col;
     ctx.beginPath();
     // 100-JUDGE VISUAL AUDIT (Fix 1 — THE CLEAN WEDGE): the old four-curve

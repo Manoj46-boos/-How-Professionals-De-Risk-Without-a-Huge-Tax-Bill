@@ -186,7 +186,7 @@ export const SCRIPT: ChapterSpec[] = [
       {
         vo:
           'So \u2014 what is that tax buying you?',
-        pauseAfter: 600,
+        pauseAfter: 900, // R6 (review Part 3): the headline owns the beat's first second (weak-empty-entry fix)
         voStyle: 'reveal',
         scene: P('host', 'co-question', {
           headline: 'What is the tax\nbuying you?',
@@ -575,8 +575,8 @@ export const SCRIPT: ChapterSpec[] = [
         pauseAfter: 600,
         scene: P('statCards', 'c1-bench', {
           cards: [
-            { big: '1', label: 'pay the tax', tag: 'the benchmark every exit must beat', tone: 'gold' },
-            { big: '2', label: 'buy the index', tag: 'the strategy the study tested', tone: 'up', hero: true },
+            { big: '1', label: 'pay the tax', tag: 'the benchmark every exit must beat', tone: 'gold', hero: true }, // R8: a word hero beats an index hero
+            { big: '2', label: 'buy the index', tag: 'the strategy the study tested', tone: 'up' },
             { big: '3', label: 'sleep at night', tag: '', tone: 'up' },
           ],
         }),
@@ -604,7 +604,7 @@ export const SCRIPT: ChapterSpec[] = [
         scene: P('host', 'e1-intro', {
           headline: 'Exit one — the 10b5-1 plan\nmost executives misuse',
           kicker: 'exit 1 of 6 — the conveyor belt',
-          gesture: 'climb', // 2.3: the signature pose — the discipline climb
+          gesture: 'count', // R8 (review Part 3): climb read as flailing at hero scale — a certified cycle gesture owns the beat
         }),
       },
       {
@@ -824,7 +824,7 @@ export const SCRIPT: ChapterSpec[] = [
         voStyle: 'quote',
         scene: P('host', 'e1-out', {
           headline: 'The first of those requires\na seven-year marriage.',
-          gesture: 'climb', // 2.3: the exit-1 signature pose
+          gesture: 'present', // R8 (review Part 3): climb retired — the certified presenting cycle
           reprise: 1, // 4.3: the framework rail, row 1 lit
           kicker: 'exit 2 — the exchange fund',
         }),
@@ -1672,10 +1672,11 @@ export const SCRIPT: ChapterSpec[] = [
         pauseAfter: 700,
         scene: P('barsCompare', 'e5-valur', {
           title: 'Valur\u2019s model — $1M zero-basis asset, 35% bracket, 10% growth',
+          // R5/S-8 (review Part 3): the value prints ONCE — valueText rides the bar tip; the '$X.XXM' tag chips retire.
           bars: [
-            { label: 'No planning (NPV, 10 yrs)', value: 1.37, tone: 'muted', tag: '$1.37M' },
-            { label: 'Exchange fund', value: 1.59, tone: 'up', tag: '$1.59M' },
-            { label: 'Charitable remainder trust', value: 2.15, tone: 'gold', tag: '$2.15M — wins by a wide margin' },
+            { label: 'No planning (NPV, 10 yrs)', value: 1.37, tone: 'muted', valueText: '$1.37M' },
+            { label: 'Exchange fund', value: 1.59, tone: 'up', valueText: '$1.59M' },
+            { label: 'Charitable remainder trust', value: 2.15, tone: 'gold', valueText: '$2.15M', tag: 'wins by a wide margin' },
           ],
           yMax: 2.6,
           // U9 (visual audit — THE SEAM DELTA): the second valur beat's
@@ -2117,8 +2118,7 @@ export const SCRIPT: ChapterSpec[] = [
         scene: P('commentPrompt', 'fw-comment', {
           question: 'Ballmer beat Gates by doing nothing.',
           sub: 'Skill — or survivorship bias dressed up as conviction? Which of the six exits fits your balance sheet?',
-          comments: ['skill. survivorship for the rest.', 'six exits, one sequence',
-                     'collar first, then exchange fund', 'would i buy it today? no.'],
+          // R7 (review Part 3): no fabricated community — the prompt owns the beat, replies stay real.
         }),
       },
       {

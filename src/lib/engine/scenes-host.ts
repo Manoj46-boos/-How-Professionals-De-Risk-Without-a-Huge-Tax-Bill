@@ -639,7 +639,11 @@ export function hostSceneV2(g: SceneCtx): void {
   // to the boundary and the fingertip points ON the chip's edge — visible,
   // reachable, never under the pill or across the head.
   const chipContact = numberNamed
-    ? { x: hx2 - 6, y: 194, hand: 'point' as const }
+    // S-2a (review Part 3): the target steps 90px LEFT of the type column —
+    // at hx2-6 the solved palm's right edge crossed the glyphs (verified on
+    // four BEFORE host frames). The point now stops at the column's edge
+    // with visible air; the enforce band does the rest.
+    ? { x: hx2 - 90, y: 194, hand: 'point' as const }
     : undefined;
   // REACH LAW (Frame Quality Review rig table — THE CONTACT MUST BE A
   // TOUCH): the exits touch re-aims at the same designed touch surface —
@@ -647,7 +651,7 @@ export function hostSceneV2(g: SceneCtx): void {
   // 64px toward the card so the drawn chain lands inside 1.15x span (the
   // gate audits every contact at <= 1.15x).
   const tileContact = exitsContact
-    ? { x: hx2 - 8, y: 194, hand: 'palm' as const }
+    ? { x: hx2 - 90, y: 194, hand: 'palm' as const } // S-2a: same 90px column clearance
     : undefined;
   if (chipContact || tileContact) hx += 64;
   const rEnv = reactionAt(g.s.sceneKey, t, g.d);
@@ -936,7 +940,7 @@ export function hostSceneV2(g: SceneCtx): void {
   // editorial figure the host presents. The lower band carries
   // information; the phone gate reads a composed frame.
   const fp = clamp01((t - 1100) / 500);
-  if (fp > 0 && stage !== 'chartstand') {
+  if (fp > 0) {
     ctx.save();
     ctx.globalAlpha = fp;
     ctx.translate(0, (1 - easeOutCubic(fp)) * 24);
@@ -949,16 +953,10 @@ export function hostSceneV2(g: SceneCtx): void {
     const fh = 152;
     registerRect('hostV2:kfig', fx0, fy0, fw, fh);
     card(ctx, fx0, fy0, fw, fh, { r: 24 });
-    const jx = fx0 + 120;
-    const jy = fy0 + fh / 2;
-    // Panel round 2: the arrows scale with the card (they were fixed at
-    // +660/+678 and, under the narrower column, their tips ran under the
-    // MARKETS / MAIN STREET labels). Tips now stop at 55% of card width —
-    // clear of the right-aligned labels by construction.
-    const tipX = fx0 + fw * 0.55;
     // GILDED LEDGER — THE SIX EXITS LADDER: the host's presented exhibit
     // is this film's own brand object — six ascending gold bars (one per
-    // exit), the ingot mark capping the tallest. No K-formation anywhere.
+    // exit), the ingot mark capping the tallest. No K-formation anywhere,
+    // on ANY stage (S-4: the chartstand easel doodle retired with the K).
     const barsN = 6;
     const barW = 34;
     const ladderW = barsN * (barW + 14) + 40;
@@ -978,34 +976,12 @@ export function hostSceneV2(g: SceneCtx): void {
     // with the deep-gold ring, and the label prints the exit counter
     // (EXIT N OF 6). Zero new furniture — the certified exhibit slot holds.
     const rp = Number(g.s.reprise ?? 0);
-    // D4 (Frame Quality Review — FURNITURE REPETITION): the ladder drew on
-    // EVERY editorial host frame — the same widget in the same corner 25+
-    // times per film read as wallpaper. It now draws ONLY on the reprise
-    // signpost beats (the completion rail, its information moment); every
-    // other host frame shows the film's K junction instead — variety in
-    // the slot, the ladder reserved for the beats that state progress.
-    if (rp <= 0) {
-      // the K junction — the market line rising, the main-street line
-      // falling (the film's title object, per the P0-5 design)
-      const rise = Math.min(46, fh * 0.30);
-      ctx.strokeStyle = PALETTE.upVivid;
-      ctx.lineWidth = 7;
-      ctx.lineCap = 'round';
-      ctx.beginPath();
-      ctx.moveTo(jx - 40, jy + rise);
-      ctx.quadraticCurveTo(jx + (tipX - jx) * 0.5, jy + rise * 0.25, tipX, jy - rise * 0.4);
-      ctx.stroke();
-      ctx.strokeStyle = rgba(PALETTE.down, 0.75);
-      ctx.beginPath();
-      ctx.moveTo(jx - 40, jy - rise);
-      ctx.quadraticCurveTo(jx + (tipX - jx) * 0.5, jy - rise * 0.2, tipX, jy + rise * 0.55);
-      ctx.stroke();
-      setFont(ctx, 20, 700);
-      ctx.fillStyle = PALETTE.inkSoft;
-      ctx.textAlign = 'left';
-      ctx.fillText('MARKETS', tipX + 14, jy - rise * 0.4 + 6);
-      ctx.fillText('MAIN STREET', tipX + 14, jy + rise * 0.55 + 6);
-    } else for (let i = 0; i < barsN; i++) {
+    // D4 + S-4 (review Part 3): the ladder is the exhibit on EVERY host
+    // frame — unlit (rp=0, all-teal ramp + THE SIX EXITS) or lit (the
+    // reprise rail). The old film's K junction (MARKETS / MAIN STREET)
+    // contradicted this film's subject on the beats that carry its
+    // headline — retired entirely.
+    for (let i = 0; i < barsN; i++) {
       const bh = 26 + i * 15;
       const bx2 = lx0 + i * (barW + 14);
       const done = rp > 0 && i < rp;
@@ -1040,47 +1016,10 @@ export function hostSceneV2(g: SceneCtx): void {
       fx0 + fw - 24, fy0 + 44);
     ctx.restore();
   }
-  // D9: on chartstand beats the presented exhibit lives in the SAME
-  // certified slot the K-fig panel uses (fy0 604, fh 152 — bottom 756,
-  // clear of the caption pill) so the guard's envelope holds: a landscape
-  // chart card with the rising doodle and SHORT easel legs (to y 782 —
-  // 14px above the pill top). The C3 re-sweep caught the earlier taller
-  // easel plating the pill band by ~92px — the slot swap is structural.
-  if (fp > 0 && stage === 'chartstand') {
-    ctx.save();
-    ctx.globalAlpha = fp;
-    ctx.translate(0, (1 - easeOutCubic(fp)) * 24);
-    const fx0 = hx2 + 12;
-    const fy0 = 604;
-    const fw = W - hx2 - 240;
-    const fh = 152;
-    registerRect('hostV2:easel', fx0, fy0, fw, fh);
-    card(ctx, fx0, fy0, fw, fh, { r: 24 });
-    // the rising chart doodle — the exhibit the host presents
-    ctx.strokeStyle = PALETTE.up;
-    ctx.lineWidth = 7;
-    ctx.lineCap = 'round';
-    ctx.lineJoin = 'round';
-    const ePts: Array<[number, number]> = [
-      [fx0 + 80, fy0 + fh - 40], [fx0 + 180, fy0 + fh - 86], [fx0 + 270, fy0 + fh - 56],
-      [fx0 + 360, fy0 + 44], [fx0 + fw - 96, fy0 + 38],
-    ];
-    ctx.beginPath();
-    ctx.moveTo(ePts[0][0], ePts[0][1]);
-    for (const [qx, qy] of ePts.slice(1)) ctx.lineTo(qx, qy);
-    ctx.stroke();
-    // short easel legs below the card — the easel read, inside the band
-    ctx.strokeStyle = rgba(PALETTE.grid, 0.7);
-    ctx.lineWidth = 6;
-    ctx.lineCap = 'round';
-    ctx.beginPath();
-    ctx.moveTo(fx0 + fw * 0.32, fy0 + fh);
-    ctx.lineTo(fx0 + fw * 0.28, fy0 + fh + 26);
-    ctx.moveTo(fx0 + fw * 0.68, fy0 + fh);
-    ctx.lineTo(fx0 + fw * 0.72, fy0 + fh + 26);
-    ctx.stroke();
-    ctx.restore();
-  }
+  // S-4/R3 (review Part 3): the chartstand easel block is RETIRED — the
+  // six-exits ladder card above now draws on every stage, so chartstand
+  // beats carry the film's own exhibit in the same certified slot (the
+  // old-film rising doodle + easel legs were the re-skin tell).
 }
 
 // ── splitNumbers: the cold-open two-sided reveal ─────────────────────────────

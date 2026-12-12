@@ -425,6 +425,21 @@ export function drawCaptions(
 }
 
 /** Chapter card — the 0.9s premium transition between sections. */
+// R6 (review Part 3): each chapter card carries its own three sourced
+// facts — the film's own on-screen numbers (kill-card hazards, chapter
+// stats), one chip per fact, so the transition reset re-arms retention.
+const CHAPTER_FACTS: Record<number, string[]> = {
+  1: ['$3.7M OUT THE DOOR', '20% + 3.8% + 13.3%', '$10M POSITION'],
+  2: ['2/3 UNDERPERFORM', '40% LOSE 70%+', '6 EXITS'],
+  3: ['COOLING-OFF 90–120D', 'MNPI CERTIFICATION', 'FORM 4 CHECKBOX'],
+  4: ['7-YEAR LOCK-UP', '20% ILLIQUID', '§721 CARRIES BASIS'],
+  5: ['WASH 31 DAYS', 'IRA: NO GAINS', 'FEE DRAG'],
+  6: ['§1259 WHIPSAW', 'NO SAFE HARBOR', 'OTC COUNTERPARTY'],
+  7: ['IRREVOCABLE', '5%+ PAYOUT', '§170 · §664 · §7520'],
+  8: ['130/30 LEVERAGE', 'L + 0.9% COST', 'BORROWED RISK'],
+  9: ['MATCH TOOL TO NEED', 'SEQUENCE, NOT A ROW', 'SAVE THE TABLE'],
+};
+
 export function drawChapterCard(
   ctx: CanvasRenderingContext2D,
   W: number,
@@ -600,6 +615,36 @@ export function drawChapterCard(
     ctx.arc(x, dotY, active ? dotR + 3 : filled ? dotR : dotR * 0.62, 0, Math.PI * 2);
     ctx.fillStyle = filled ? (active ? PALETTE.goldDeep : PALETTE.gold) : rgba(PALETTE.grid, 0.6);
     ctx.fill();
+  }
+  // R6 (review Part 3 — THE 70% EMPTY CARD): the chapter's three promised
+  // facts ride as chips between the progress rail and the signpost host —
+  // the reset moment carries the chapter's own numbers instead of dead
+  // air (the b2w convention: every beat reveals, never decorates).
+  {
+    const facts = CHAPTER_FACTS[index] ?? [];
+    if (facts.length && a > 0.05) {
+      ctx.save();
+      ctx.globalAlpha = a;
+      setFont(ctx, 30, 700);
+      const widths = facts.map((f) => ctx.measureText(f).width + 56);
+      const totalW = widths.reduce((x, y) => x + y, 0) + (facts.length - 1) * 24;
+      let fx = W / 2 - totalW / 2;
+      const fy = H * 0.705;
+      facts.forEach((f, i) => {
+        ctx.fillStyle = rgba(PALETTE.card, 0.94);
+        roundRect(ctx, fx, fy - 30, widths[i], 60, 30);
+        ctx.fill();
+        ctx.strokeStyle = rgba(PALETTE.gold, 0.5);
+        ctx.lineWidth = 2;
+        roundRect(ctx, fx, fy - 30, widths[i], 60, 30);
+        ctx.stroke();
+        ctx.fillStyle = PALETTE.inkSoft;
+        ctx.textAlign = 'center';
+        ctx.fillText(f, fx + widths[i] / 2, fy + 11);
+        fx += widths[i] + 24;
+      });
+      ctx.restore();
+    }
   }
   // B7 (visual audit — THE GIANT OUTLINE MARK READ AS A BROKEN WIREFRAME):
   // the 20%-alpha ingot scaled to fill the card's right half resolved as

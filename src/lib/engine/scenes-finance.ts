@@ -426,7 +426,11 @@ export function crossChartScene(g: SceneCtx): void {
     });
     ctx.restore();
   }
-  if (!isXclr) {
+  if (!isXclr && mode !== 'hook') {
+    // R1/S-13 (review Part 3): the decision ledger stays OFF the hook beat —
+    // the hook frame carries the chart, the crossing, the verdict card and
+    // the source chip; a second card pile in the right column was the
+    // density defect. From cross-marked on, the ledger returns.
     ledgerCard(ctx, W - 470 - 80, H * 0.235, 470, 96 + 2 * 58 + 74, 'ONE COMPANY, ONE DECISION', [
       { label: 'the sold route', value: 'GATES', tone: 'muted' },
       { label: 'the held route', value: 'BALLMER', tone: 'up' },
@@ -441,7 +445,7 @@ export function crossChartScene(g: SceneCtx): void {
   // opener's entry walk) to the mark's left and the contact solve lands
   // his fingertip ON the crossing dot the moment the gold ring pops —
   // the presenter physically touches the crossing.
-  if (mode === 'cross-marked' || mode === 'delta' || mode === 'hook') {
+  if (mode === 'cross-marked' || mode === 'delta') {
     // 2.1: the presenter stands IN the data to touch the crossing — the
     // designed host-over-chart depth beat; the guard is told which rects
     // the host may overlap (the plot he stands before, the mark chip he
@@ -458,6 +462,14 @@ export function crossChartScene(g: SceneCtx): void {
     hostSmall(g, cx + cw * 0.88 - 130, 'pointR', 31, g.H * 0.66, 1.6, 0, 'aha', 1.4, 1, true, 0.4,
       undefined, undefined, { x: cx + cw * 0.88 - 60, y: cy + ch * 0.36 - 40, hand: 'palm', easeAt: 900 },
       undefined, undefined, undefined, undefined, 900);
+  } else if (mode === 'hook') {
+    // R1/S-1/S-2f (review Part 3): the hook stages ONE presenter in the
+    // quiet left lane, presenting INTO the frame — no contact solve onto
+    // the datum, no cast pile-up. The crossing chip moves ABOVE the datum
+    // (the block below) so the film's thesis address is never occluded.
+    hostSmall(g, 420, 'pointR', 31, g.H * 0.66, 1.6, 0, 'aha', 1.4, 1, true, 0.4,
+      undefined, undefined, undefined, 'right', undefined, undefined, undefined,
+      (s as { opening?: boolean }).opening ? 1100 : undefined);
   } else if (mode !== 'build-b') {
     // U9 (visual audit — THE FEED GATE): the film's opening beat carries a
     // figure event inside the first 3 seconds — the narrator WALKS IN
@@ -529,35 +541,17 @@ export function crossChartScene(g: SceneCtx): void {
   // Ballmer, Ballmer to the verdict card — the pair reacts to each other
   // and to the number, no longer two parallel puppets.
   if (!isXclr && mode === 'hook') {
-    const castP = clamp01((t - 120) / 500);
-    if (castP > 0) {
-      ctx.save();
-      ctx.globalAlpha = castP;
-      drawStickmanV2(ctx, cx + cw * 0.70, cy + ch + 6, 1.28, t,
-        {
-          pose: POSES.idle, variant: 'suit', suitTie: PALETTE.goldDisplay, scarf: false,
-          gazeAt: { x: cx + cw * 0.80, y: cy + ch * 0.4 }, // Gates looks at Ballmer
-        }, 21);
-      drawStickmanV2(ctx, cx + cw * 0.80, cy + ch + 6, 1.28, t,
-        {
-          pose: clamp01((t - 900) / 500) > 0 ? POSES.openPalms : POSES.idle,
-          variant: 'suit', suitTie: PALETTE.upVivid, scarf: false,
-          gazeAt: { x: W - 550 + 235, y: 548 + 105 }, // Ballmer faces the $100B verdict
-        }, 22);
-      ctx.restore();
-    }
-    // the promise chip — the format's contract, on screen at 1.5s
-    const pcm = clamp01((t - 1500) / 400);
-    if (pcm > 0) {
-      ctx.save();
-      ctx.globalAlpha = pcm * 0.94;
-      chip(ctx, '6 EXITS · EVERY NUMBER SOURCED', cx + 60, cy + 92, { size: 30, bg: PALETTE.white, fg: PALETTE.goldDeep, border: rgba(PALETTE.gold, 0.6) });
-      ctx.restore();
-    }
+    // R1/S-13 (review Part 3 + independent review): the hook carries FOUR
+    // designed containers — title, crossing chip, $100B verdict, source —
+    // plus the permanent overlays (ticker rail, caption, watermark). The
+    // promise chip and the HELD chip retire from the hook: the ticker
+    // already carries "6 EXITS" and the legend already names the held line.
+    // the promise chip — retired (density)
   }
 
-  // the HOLD chip — the thesis in one word
-  if (mode === 'hold-chip' || mode === 'build-b' || mode === 'cross-marked' || mode === 'delta' || mode === 'hook') {
+  // the HOLD chip — the thesis in one word (the hook skips it: the legend
+  // already names the held line; S-13 density fix)
+  if (mode === 'hold-chip' || mode === 'build-b' || mode === 'cross-marked' || mode === 'delta') {
     const cp = clamp01((t - 200) / 500);
     if (cp > 0) {
       ctx.save();
@@ -590,7 +584,11 @@ export function crossChartScene(g: SceneCtx): void {
       ctx.beginPath();
       ctx.arc(xPx, yPx, 15 + Math.sin(t / 300) * 2, 0, Math.PI * 2);
       ctx.stroke();
-      chip(ctx, 'JULY 2024 — THE CROSSING', xPx - 370, yPx + 78, { size: 30, bg: PALETTE.goldWash, fg: PALETTE.goldDeep, border: rgba(PALETTE.gold, 0.6) });
+      // S-2f/R1 (review Part 3): the label chip moves ABOVE the datum —
+      // under the forearm plane (y+78) it was the first thing the staged
+      // figures plated. Above the ring it reads with the ring, never
+      // under a body, and the host's point arc stops below it.
+      chip(ctx, 'JULY 2024 — THE CROSSING', xPx - 430, Math.max(120, yPx - 72), { size: 30, bg: PALETTE.goldWash, fg: PALETTE.goldDeep, border: rgba(PALETTE.gold, 0.6) });
       ctx.restore();
     }
   }
@@ -808,10 +806,11 @@ export function drawdownChartScene(g: SceneCtx): void {
   // feet + shadow plated the "late 2024" axis tick. He stages at x=450 —
   // feet clear the tick's span (190-330) — with the curve's left flank
   // passing behind him as the F-19 designed depth beat (far/rest split).
-  if (!isEnron) {
-    hostSmall(g, 450, 'pointR', 35, g.H * 0.66, 1.75, 0, 'aha', 1.4, 1, true, 0.4,
-      undefined, undefined, undefined, undefined, undefined, undefined, 'far');
-  }
+  // S-3/R2 (review Part 3): the Enron beats keep the presenter too — the
+  // figureless section dropped the channel's retention contract during its
+  // most narrative beat. Same behind-the-data split draw as UNH.
+  hostSmall(g, 450, 'pointR', 35, g.H * 0.66, 1.75, 0, 'aha', 1.4, 1, true, 0.4,
+    undefined, undefined, undefined, undefined, undefined, undefined, 'far');
   lineChart(ctx, {
     x: cx, y: cy, w: cw, h: ch,
     series: [{ name: isEnron ? 'Enron' : 'UNH', tone: 'down', points: partialPoints(pts, drawP) }],
@@ -849,7 +848,10 @@ export function drawdownChartScene(g: SceneCtx): void {
   // U5 (Frame Quality Review — THE BADGE'S AIR): the shape ledger moved
   // 1400 → 1416 — 10px of certified clearance to the delta badge's right
   // edge (1406) so the ledger never plates the endpoint furniture.
-  ledgerCard(ctx, W - 440 - 64, H * 0.235, 440, 96 + 3 * 58 + 76, 'THE SHAPE OF CATASTROPHE', [
+  // S-2-class fix (review Part 3): 64 → 92 — the ledger's right edge (x to
+  // 1868) clipped past the frame under the worst-case camera push + drift
+  // (verified on the BEFORE render at the to-zero beat). 28px more air.
+  ledgerCard(ctx, W - 440 - 92, H * 0.235, 440, 96 + 3 * 58 + 76, 'THE SHAPE OF CATASTROPHE', [
     { label: isEnron ? 'UNH — the milder cousin' : 'the peak', value: isEnron ? '−53%' : '+24%', tone: 'muted' },
     { label: 'the trough', value: isEnron ? '→ 0' : '−50%+', tone: 'down' },
     { label: 'the tax it "saved"', value: '24%', tone: 'gold' },
@@ -919,10 +921,8 @@ export function drawdownChartScene(g: SceneCtx): void {
   // left flank and the point arc stops short of the peak annotation.
   // UPGRADE F-19: the 'rest' pass completes the far/rest split opened
   // before the lineChart — one figure, the curve passing behind his torso.
-  if (!isEnron) {
-    hostSmall(g, 450, 'pointR', 35, g.H * 0.66, 1.75, 0, 'aha', 1.4, 1, true, 0.4,
-      undefined, undefined, undefined, undefined, undefined, undefined, 'rest');
-  }
+  hostSmall(g, 450, 'pointR', 35, g.H * 0.66, 1.75, 0, 'aha', 1.4, 1, true, 0.4,
+    undefined, undefined, undefined, undefined, undefined, undefined, 'rest');
 }
 
 // ── exitTiles — the six gold tiles ───────────────────────────────────────────
@@ -2062,7 +2062,11 @@ export function killCardScene(g: SceneCtx): void {
   // lower — y 190 → 230, item stack 548 → 588 — so the emerald panel sits
   // on the frame's center of gravity and the band below it shrinks.
   const itemY0 = 588;
-  const itemPitch = n <= 3 ? 118 : 96;
+  // S-10 (review Part 3): short slabs SPREAD their stakes — at pitch 118 an
+  // item-1 beat's two rows ended ~120px above the footer and the dramatic
+  // register read as a blank emerald floor. n<=2 spreads 168 so the red
+  // stakes own the field; longer stacks keep the certified pitch.
+  const itemPitch = n <= 2 ? 168 : n <= 3 ? 118 : 96;
   // cardH is a SLAB height (from y230): content bottom (last item + keyline)
   // + the footer band, never past the frame.
   const cardH = Math.max(620, itemY0 + (n - 1) * itemPitch + 130 - 230);
@@ -2176,11 +2180,17 @@ export function killCardScene(g: SceneCtx): void {
   // hairline + the running rule the kill card enforces, so the panel's
   // bottom third is composed, not empty.
   if (tall) {
+    // S-10 iterate (AFTER-render regression fix): the footer seats BELOW the
+    // item stack — the spread item pitch (168) put row 2's baseline past the
+    // slab-bottom seat (190+cardH-118) and the hazard chips printed through
+    // the stakes. footY keys to whichever is lower: the stack's bottom + 56
+    // or the certified slab-bottom seat.
+    const footY = Math.max(itemY0 + (n - 1) * itemPitch + 56, 190 + cardH - 118);
     ctx.strokeStyle = rgba(PALETTE.gold, 0.4);
     ctx.lineWidth = 2;
     ctx.beginPath();
-    ctx.moveTo(340, 190 + cardH - 118);
-    ctx.lineTo(W - 340, 190 + cardH - 118);
+    ctx.moveTo(340, footY);
+    ctx.lineTo(W - 340, footY);
     ctx.stroke();
     // the running rule only prints when the footer band has no hazard chips
     // (S4: the chips and the rule text shared the band and printed through
@@ -2189,7 +2199,7 @@ export function killCardScene(g: SceneCtx): void {
       setFont(ctx, 28, 600);
       ctx.fillStyle = rgba('#F1E7CF', 0.72);
       ctx.textAlign = 'left';
-      ctx.fillText('THE KILL CONDITIONS — ASKED BEFORE EVERY EXIT', 340, 190 + cardH - 66);
+      ctx.fillText('THE KILL CONDITIONS — ASKED BEFORE EVERY EXIT', 340, footY + 52);
     }
     // OWN THE KILL-CARD FRAME (Frame Quality Review §3.4): the hazard
     // mini-row from taxMine echoes as the slab's footer rail — muted chips,
@@ -2200,14 +2210,16 @@ export function killCardScene(g: SceneCtx): void {
     const khz: Array<[string, string]> = (s.hazards as Array<[string, string]>) || [
       ['THE EXIT', 'ITS OWN STAKES'],
     ];
-    const khzY = 190 + cardH - 118, khzH = 62, khzW = (W - 680 - (khz.length - 1) * 16) / khz.length;
+    const khzY = Math.max(itemY0 + (n - 1) * itemPitch + 56, 190 + cardH - 118), khzH = 62, khzW = (W - 680 - (khz.length - 1) * 16) / khz.length;
     for (let i = 0; i < khz.length; i++) {
       const kp = clamp01((t - 900 - i * 120) / 400);
       if (kp <= 0) continue;
       ctx.save();
       ctx.globalAlpha = kp;
       const kx2 = 340 + i * (khzW + 16);
-      ctx.fillStyle = rgba('#0E1F19', 0.6);
+      // independent-review contrast fix: the chips lift off the slab (the
+      // 0.6-alpha slab-on-slab fill read dark-on-dark at feed scale).
+      ctx.fillStyle = 'rgba(241,231,207,0.12)';
       roundRect(ctx, kx2, khzY, khzW, khzH, 10);
       ctx.fill();
       ctx.strokeStyle = i === 0 ? '#D26A77' : rgba(PALETTE.gold, 0.35);
@@ -2689,16 +2701,21 @@ export function explodeGridScene(g: SceneCtx): void {
   if (mode === 'alpha') chipLine('HUNDREDS OF NAMES · YEAR-ROUND · "TAX ALPHA"', 'up');
   // V13: the harvest count — a numeral the beat owns (top-right of the
   // grid, inside its band, on the harvest modes' clocks).
+  // S-2c (review Part 3): the counter + label move INTO the title band
+  // (right-aligned, above the grid) — the old seat (gx+gw+26) shared a
+  // 200px strip with the magnifier and the host's grip; the numeral read
+  // clipped and the label plated. Registered so the lane law protects it.
   if (mode === 'harvest' || mode === 'offset' || mode === 'alpha') {
     const hp = clamp01((t - 900) / 500);
     if (hp > 0) {
       ctx.save();
       ctx.globalAlpha = hp;
-      goldNumeral(ctx, String(harvestedCount), gx + gw + 26, gy + 40, 54, 1, 'right');
+      goldNumeral(ctx, String(harvestedCount), gx + gw - 24, gy - 40, 54, 1, 'right');
       setFont(ctx, 28, 600); // F-36/U6: 24px label was below the engine's own floors
       ctx.fillStyle = PALETTE.inkSoft;
       ctx.textAlign = 'right';
-      ctx.fillText('losses harvested', gx + gw + 26, gy + 70);
+      ctx.fillText('losses harvested', gx + gw - 24 - 108, gy - 34);
+      registerText('explodeGrid:count', gx + gw - 460, gy - 76, 440, 76);
       ctx.restore();
     }
   }
@@ -3023,7 +3040,10 @@ export function taxMineScene(g: SceneCtx): void {
     ['OTC', 'COUNTERPARTY'],
   ];
   const activeIdx = mode === 's1259' ? 0 : mode === 'band' ? 2 : mode === 's1092' || mode === 'whipsaw' ? 1 : 3;
-  const hzY = H * 0.545, hzH = 118, hzW = (W - 380 - 3 * 20) / 4;
+  // S-2b iterate (independent review): the map row matches the rule card's
+  // width (W-660) — the old full-width row (to W-190) left NO right lane,
+  // and every right-side staging plated its last card.
+  const hzY = H * 0.545, hzH = 118, hzW = (W - 660 - 3 * 20) / 4;
   // E3 MARKET-STANDARD FIX (review report E3 [P1] — THE MASCOT IS ABSENT
   // FROM THE BEATS THAT CARRY THE FACTS): the exit chapters were
   // figureless — a stick-man channel's retention contract is that the
@@ -3091,8 +3111,15 @@ export function taxMineScene(g: SceneCtx): void {
     ctx.fill();
     ctx.restore();
   }
-  // the narrator — stepped back and re-seeded (see P0-2 / P1-3 above)
-  hostSmall(g, hostXInFrame(96, 1.75), 'crossed', mineFlip ? 43 : 33, g.H * 0.66, 1.75, 0, 'aha', 1.4, 1, true, 0.4);
+  // the narrator — S-2b FINAL (independent review): the left lane's
+  // 'crossed' forearm reached the card's headline glyphs no matter the rig
+  // (the card's own left edge is 190; the lane ends at 229 — 11px of air
+  // the folded arm ate). The presenter stages in the RIGHT lane the card's
+  // width now leaves free (card + map row both end at 1450), presenting
+  // INTO the card — the envelope clears by construction and the lane
+  // resolver certifies it against the reading registry.
+  hostSmall(g, 1600, 'present', mineFlip ? 43 : 33, g.H * 0.66, 1.6, 0, 'aha', 1.4, 1, true, 0.4,
+    undefined, undefined, undefined, 'left');
 }
 
 // ── flowCharity — DAF / CRT flow ─────────────────────────────────────────────
@@ -3358,6 +3385,11 @@ export function lsLeverageScene(g: SceneCtx): void {
   ctx.fillText('LONG +', bx + bw * 0.12, by + bh + 46);
   ctx.fillStyle = PALETTE.down;
   ctx.fillText('SHORT −', bx + bw * 0.88, by + bh + 46);
+  // S-2d (review Part 3): the extension labels are READING text — registered
+  // so the lane resolver can never park the host on them again (the BEFORE
+  // render shipped "SHORT −" plated by the auto-resolved lane).
+  registerText('lsLeverage:labL', bx + bw * 0.12 - 20, by + bh + 14, 220, 44);
+  registerText('lsLeverage:labS', bx + bw * 0.88 - 20, by + bh + 14, 220, 44);
   ctx.restore();
   if (mode === 'ratios') {
     const rp = clamp01((t - 900) / 600);
@@ -3398,7 +3430,11 @@ export function lsLeverageScene(g: SceneCtx): void {
   // gesture cycle aimed INTO the scene's content) joins this drawer.
   // QUIET-COLUMN RE-SPEC: the leverage beat owns (88, 'pointR') closer to
   // its ratio bars; sequenceStack keeps (60, 'pointR').
-  hostSmall(g, hostXInFrame(88, 1.85), 'pointR', 38, g.H * 0.66, 1.85, 0, 'aha', 1.4, 1, true, 0.4);
+  // S-2d (review Part 3): the lane resolves to an explicit, certified
+  // left-lane staging at rig 1.6 — the auto-resolver at 88@1.85 walked the
+  // host ONTO the SHORT − label; at 150@1.6 the envelope clears the labels,
+  // the kicker (340) and the band by construction.
+  hostSmall(g, hostXInFrame(150, 1.6), 'pointR', 38, g.H * 0.66, 1.6, 0, 'aha', 1.4, 1, true, 0.4);
 }
 
 // ── appleCase — the JAM case study ───────────────────────────────────────────

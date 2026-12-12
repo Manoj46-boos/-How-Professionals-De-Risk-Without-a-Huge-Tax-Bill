@@ -1215,10 +1215,10 @@ export function commentPromptScene(g: SceneCtx): void {
   // field with its own comments (script-data carries them); the default is
   // film-neutral. The bubble row also drops 0.06H — the last bubble no
   // longer plates the question's sub-line.
-  const comments = (s.comments as string[]) || [
-    'would i buy it today?', 'skill — survivorship for the rest',
-    'six exits, one sequence', 'the collar first, then decide',
-  ];
+  // R7 (review Part 3): NO fabricated community — the fallback list is
+  // retired. A commentPrompt beat renders the question + sub only; bubbles
+  // exist solely when a beat deliberately stages real replies (none do).
+  const comments = (s.comments as string[]) || [];
   const pose = Stickman.poseAt(t, { gesture: 'pointR', speaking: false });
   // v3 (panel P0-3): v2 renderer · P1-1: +30% (0.96 → 1.25) · PANEL-12/P2-1
   // parallax · QA-SWEEP/PLAYBOOK D3: anchor 0.83 → 0.80, ground 0.635.
@@ -1227,7 +1227,9 @@ export function commentPromptScene(g: SceneCtx): void {
   // draws BEFORE the bubbles: the comment UI floats OVER the presenter,
   // never the reverse — and his anchor pulls left one step so the body core
   // stays visible between the bubble rows.
-  drawStickmanV2(ctx, W * 0.80, H * 0.635, 1.25, t, { pose, alpha: clamp01(t / 700), look: -0.5, parallax: true }, 36);
+  // independent-review fix: the anchor steps right one slot — at W*0.80 the
+  // body plated the centered sub-line's tail ("balance sheet?").
+  drawStickmanV2(ctx, W * 0.865, H * 0.635, 1.25, t, { pose, alpha: clamp01(t / 700), look: -0.5, parallax: true }, 36);
   comments.forEach((c, i) => {
     const bp = clamp01((t - 600 - i * 500) / 800);
     if (bp <= 0) return;

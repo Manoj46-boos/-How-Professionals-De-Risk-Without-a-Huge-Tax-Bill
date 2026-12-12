@@ -89,6 +89,31 @@ export function figureRects(): KeepOutRect[] {
   return figRects;
 }
 
+// R2 STRUCTURAL (review Part 3 — THE FIGURE-NEVER-COVERS-DATA GUARANTEE):
+// a scene can now declare DATA fills (tile fields, bar bands, decision
+// rows) as STAGE-BLOCKING — no plain-staged side host may resolve its lane
+// onto them. Unlike reading text (which already blocks), a stage block
+// binds the FULL envelope: a host standing "in front of" a fill hides the
+// data mass the frame exists to show. Scenes that stage figures ON or
+// BEHIND data on purpose keep control: the split-draw phases ('far'/'rest')
+// and declared contact verbs skip the resolver, so the certified
+// on-the-data staging (barsCompare, drawdownChart, payoffDiagram) is
+// untouched — only un-staged lanes respect the blocks.
+const stageBlocks: KeepOutRect[] = [];
+
+export function resetStageBlocks(): void {
+  stageBlocks.length = 0;
+}
+
+export function registerStageBlock(x: number, y: number, w: number, h: number, label: string): void {
+  if (!(w > 0) || !(h > 0)) return;
+  stageBlocks.push({ x, y, w, h, label });
+}
+
+export function stageBlockRects(): KeepOutRect[] {
+  return stageBlocks;
+}
+
 /**
  * Nearest x to `preferredX` whose full standing envelope clears every
  * registered reading rect (screen space). Deterministic outward scan —
@@ -104,8 +129,12 @@ export function figureClearX(
   // U1: the reading set = the gesture keep-outs + collision's ALWAYS-ON
   // text registry (scene titles, row labels, chips — sceneTitle and the
   // D1-scene drawers register there every frame, guard on or off).
+  // R2: + the scene-declared stage blocks (data fills the host may not
+  // stand on — see registerStageBlock above).
   const all: Array<{ x: number; y: number; w: number; h: number }> =
-    (rects as Array<{ x: number; y: number; w: number; h: number }>).concat(collision.readingRects());
+    (rects as Array<{ x: number; y: number; w: number; h: number }>)
+      .concat(collision.readingRects())
+      .concat(stageBlocks as Array<{ x: number; y: number; w: number; h: number }>);
   const clear = (x: number): boolean => {
     if (x - half < 40 || x + half > W - 40) return false;
     const bx0 = x - half, bx1 = x + half;
