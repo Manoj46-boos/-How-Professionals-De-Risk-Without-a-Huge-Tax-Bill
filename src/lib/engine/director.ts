@@ -6,7 +6,7 @@
  */
 
 import { clamp01, easeInQuad, easeInOutSine, easeOutCubic, window4 } from './easing';
-import { PALETTE, paintBg, rgba, FONT_DISPLAY, FONT_UI, drawRoomRail, drawChapterRoom, getRoomFamily, setRoomFamily, setWashChapter } from './theme';
+import { PALETTE, paintBg, rgba, FONT_DISPLAY, FONT_UI, drawRoomRail, drawChapterRoom, getRoomFamily, setRoomFamily, setWashChapter, chip, chipWidth } from './theme';
 import { drawGrain, lightVignette, bokehField, scalePunch, camState, guardCamState, kWipe, fgBokeh, dofPass, chapterAccent } from './effects';
 import { drawParticles, emitterKindFor } from './particles';
 import { drawCaptions, drawChapterCard, drawChapterLabel, drawProgressBar, drawWatermark } from './textfx';
@@ -22,10 +22,10 @@ import { resetFigureRegistry } from './scale-law';
 // occupancy registry reset beside the scale-law reset.
 import { setFrameContext, resetOccupancy, familyOf } from './composition';
 import { resetPropLedger, resetPropDraws } from './scene-props';
-import { resetKeepOut } from './keepout';
+import { resetKeepOut, resetFigureRects } from './keepout';
 import { hostScene, splitNumbersScene, divergeKScene, channelIntroScene, recapSplitScene, paradoxResolveScene } from './scenes-host';
 // U6 (Frame Quality Review — MOTION CADENCE): the beat-event scheduler
-import { eventDue } from './cadence';
+import { eventDue, openLoopChip } from './cadence';
 import {
   chartTwinScene, chartJourneyScene, pieChartScene, dotGridScene, magChipsScene,
   barsCompareScene, trioConvergeScene, kDefScene, credibilityChipsScene, gasPumpScene,
@@ -799,7 +799,10 @@ export function drawFrame(
   ctx.fillRect(0, 0, W, H);
   // v9 (report P0-1): per-frame collision-guard reset (no-op unless the
   // harness enabled it — zero cost in the studio render path)
-  if (collisionGuard.enabled) resetGuard(`t=${Math.round(t)}ms`);
+  // U1: the reset runs UNCONDITIONALLY now — the always-on reading-text
+  // registry (keepout.figureClearX's input) must clear every frame even
+  // with the QA guard disabled.
+  resetGuard(`t=${Math.round(t)}ms`);
   // PHASE 1 (100-Judge audit Table 6): the scale-law figure registry and
   // the prop-ledger usage registry reset per frame alongside the guard —
   // the harness asserts THIS frame's stagings and props, never stale ones.
@@ -808,6 +811,7 @@ export function drawFrame(
   resetPropLedger();
   resetPropDraws();
   resetKeepOut(); // U2/F-07 (audit): gesture keep-out rects are per-frame; scenes re-register theirs
+  resetFigureRects(); // U1: the figure-envelope registry resets with the rest
   // PHASE-0 (§7-D2): the caption-vs-headline registry resets per frame, so
   // a scene's declared headline only suppresses captions on its own frame.
   resetHeadlineDedup();
@@ -1232,6 +1236,25 @@ export function drawFrame(
     }
   }
 
+  // U9 (Frame Quality Review Part 3 — MID-ROLL OPEN LOOPS): the last 1.2s
+  // of every chapter but the last carries the NEXT chapter's teaser chip —
+  // an open loop at exactly the seam where retention data puts the
+  // leave-decision. Top band, centered, clear of the rail (y ≤ 58) and the
+  // title band (y ≥ 170).
+  if (chIdx >= 0 && chIdx < tl.chapters.length - 1 && !tl.chapterCards.some((c) => t >= c.startMs && t < c.endMs)) {
+    const toEnd = tl.chapters[chIdx].endMs - t;
+    if (toEnd <= 1200) {
+      const loopText = openLoopChip(chIdx);
+      if (loopText) {
+        const a = clamp01((1200 - toEnd) / 260) * clamp01(toEnd / 160);
+        if (a > 0.01) {
+        const w = chipWidth(ctx, loopText, { size: 30, padX: 26 });
+        chip(ctx, loopText, W / 2 - w / 2, 100, { size: 30, weight: 600, padX: 26, padY: 14, bg: PALETTE.white, fg: PALETTE.goldDeep, border: rgba(PALETTE.gold, 0.6), alpha: a * 0.95 });
+        }
+      }
+    }
+  }
+
   // captions
   // v9 (report P0-2): host scenes draw a ONE-ROW pill (6-word window) — the
   // host figure lives in the lower third and a 2-row pill's top edge at
@@ -1251,7 +1274,12 @@ export function drawFrame(
     // UPGRADE P12: killCard's hazard chips (y 796-858) sat inside the
     // 2-row pill band (top 816) — the caption printed over the stakes. The
     // 1-row pill (top 884) clears them by 26px.
-    beat.beat.scene.type === 'killCard';
+    beat.beat.scene.type === 'killCard' ||
+    // D11 (Frame Quality Review — THE SAVE-ARTIFACT'S AIR): the decision
+    // table is the frame the viewer is told to screenshot; a 2-row pill
+    // crowded its lower rows at feed scale. One row keeps the table's
+    // bottom band readable.
+    beat.beat.scene.type === 'decisionTable';
   // U9 (Frame Quality Review — ATMOSPHERE NEVER TOUCHES READING FURNITURE):
   // the vignette drew LAST — after captions, the watermark and the progress
   // bar — darkening their outer corners every frame. It now finishes the

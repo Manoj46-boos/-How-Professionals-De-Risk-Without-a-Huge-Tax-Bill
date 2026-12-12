@@ -13,6 +13,8 @@
  * into the pose angles). Reset once per frame in director.drawFrame.
  */
 
+import * as collision from './collision'; // U1: the always-on reading-text registry
+
 export interface KeepOutRect { x: number; y: number; w: number; h: number; label: string }
 
 let rects: KeepOutRect[] = [];
@@ -52,4 +54,72 @@ export function handBlocked(
     }
   }
   return null;
+}
+
+// ── U1 (Frame Quality Review Part 3 — RENDER-TIME OCCLUSION GUARANTEE) ──────
+// The reading rects above already re-solve HANDS; nothing stopped the BODY
+// and HEAD from standing over a title or a row label (the D1 class: heads
+// plating "J.P. Morgan", "Federal long-term capital gains", the BALLMER
+// endpoint label). Two pieces close it at render time, not in a QA harness:
+//
+//   figureClearX — a scene-agnostic lane resolver: given the preferred x,
+//   the rig scale and the ground line, it walks outward in 40px steps until
+//   the figure's FULL envelope (head apex → feet) clears every registered
+//   reading rect. hostSmall calls it before drawing, so a scene that
+//   forgets the lane law still ships a readable frame.
+//
+//   registerFigureRect — the resolved envelope registers into its OWN
+//   registry (never into the hand-blocking list, or a figure would push its
+//   own hands away). Drawers that stamp chips/cards near a figure (the
+//   $100B chip in the cold open) query figureRects() and stay clear, and
+//   later text plates the figure, never the reverse.
+
+const figRects: KeepOutRect[] = [];
+
+export function resetFigureRects(): void {
+  figRects.length = 0;
+}
+
+export function registerFigureRect(x: number, y: number, w: number, h: number, label: string): void {
+  if (!(w > 0) || !(h > 0)) return;
+  figRects.push({ x, y, w, h, label });
+}
+
+export function figureRects(): KeepOutRect[] {
+  return figRects;
+}
+
+/**
+ * Nearest x to `preferredX` whose full standing envelope clears every
+ * registered reading rect (screen space). Deterministic outward scan —
+ * scrub-safe, pure f(rects). Returns the least-bad clamp when the frame is
+ * wall-to-wall text (never silently plates).
+ */
+export function figureClearX(
+  preferredX: number, scale: number, W: number, groundY: number, margin = 26
+): number {
+  const half = 62 * scale;               // torso half-width + arm allowance
+  const top = groundY - 250 * scale;     // head apex band (rig apex ≈ 241 + hair)
+  const feet = groundY + 12 * scale;
+  // U1: the reading set = the gesture keep-outs + collision's ALWAYS-ON
+  // text registry (scene titles, row labels, chips — sceneTitle and the
+  // D1-scene drawers register there every frame, guard on or off).
+  const all: Array<{ x: number; y: number; w: number; h: number }> =
+    (rects as Array<{ x: number; y: number; w: number; h: number }>).concat(collision.readingRects());
+  const clear = (x: number): boolean => {
+    if (x - half < 40 || x + half > W - 40) return false;
+    const bx0 = x - half, bx1 = x + half;
+    for (const r of all) {
+      const xClear = bx1 < r.x - margin || bx0 > r.x + r.w + margin;
+      const yClear = feet < r.y - margin || top > r.y + r.h + margin;
+      if (!(xClear || yClear)) return false;
+    }
+    return true;
+  };
+  if (clear(preferredX)) return preferredX;
+  for (let d = 60; d < W; d += 40) {
+    if (clear(preferredX + d)) return preferredX + d;
+    if (clear(preferredX - d)) return preferredX - d;
+  }
+  return Math.min(W - half - 40, Math.max(half + 40, preferredX));
 }

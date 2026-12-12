@@ -1069,24 +1069,27 @@ export function drawRoomRail(
       // shows THIS film's four sourced headline stats (cold-open beats 1-2,
       // the framework chapter and the tax chapter all state these on screen):
       // 2/3 underperform · 40% catastrophic loss · $3.7M the bill · 6 exits.
+      // U3 (Frame Quality Review Part 3 — THE LABEL FLOOR LAW): the tape's
+      // four 20px chips measured ~3px of type at the 320px feed — noise, not
+      // text, on every market-family frame. Three data-true chips survive at
+      // LABEL_FLOOR (34px): the stake, the tail risk, the promise.
       const tags: [string, string][] = [
-        ['2/3 UNDERPERFORM', PALETTE.up], ['40% −70%+', PALETTE.down],
-        ['$3.7M BILL', PALETTE.down], ['6 EXITS', PALETTE.goldDeep],
+        ['2/3 UNDERPERFORM', PALETTE.up], ['−70% TAIL RISK', PALETTE.down], ['6 EXITS', PALETTE.goldDeep],
       ];
       let tx = W * 0.17;
       const tapeEnd = W * 0.94;
-      // measure first so the four chips share the tape evenly
-      ctx.font = '700 20px Inter, sans-serif';
-      const widths = tags.map(([label]) => Math.max(86, ctx.measureText(label).width + 34));
+      // measure first so the three chips share the tape evenly
+      ctx.font = '700 ' + LABEL_FLOOR + 'px Inter, sans-serif';
+      const widths = tags.map(([label]) => Math.max(86, ctx.measureText(label).width + 40));
       const gap = Math.max(24, (tapeEnd - tx - widths.reduce((a, b) => a + b, 0)) / (tags.length - 1));
       tags.forEach(([label, col], i) => {
         const cw = widths[i];
         ctx.fillStyle = rgba(col, 0.30);
-        roundRect(ctx, tx, fy - 10, cw, 34, 8);
+        roundRect(ctx, tx, fy - 20, cw, 48, 10);
         ctx.fill();
         ctx.strokeStyle = rgba(PALETTE.ink, 0.34);
         ctx.lineWidth = 2.5;
-        roundRect(ctx, tx, fy - 10, cw, 34, 8);
+        roundRect(ctx, tx, fy - 20, cw, 48, 10);
         ctx.stroke();
         ctx.fillStyle = rgba(PALETTE.ink, 0.62);
         ctx.textAlign = 'center';
@@ -1311,8 +1314,10 @@ export function drawRoomRail(
         ctx.fill();
       }
     } else if (family === 'collar') {
-      // S12 — EXIT 4 (collars): the floor/ceiling band glyph with tick labels
-      // (the collar's own shape as the room's architecture).
+      // U3 (label-floor law): the $205/$85 tick labels retire — 22px type is
+      // sub-legible at the feed twin, and the scene's payoff diagram already
+      // carries THE FLOOR / THE CEILING at LABEL_FLOOR on every beat. The
+      // band glyph itself stays (pure shape, reads as architecture).
       ctx.fillStyle = rgba(PALETTE.gold, 0.30);
       ctx.fillRect(W * 0.17, fy - 14, W * 0.45, 10);
       ctx.fillStyle = rgba(PALETTE.up, 0.30);
@@ -1323,11 +1328,6 @@ export function drawRoomRail(
       ctx.moveTo(W * 0.17, fy + 16);
       ctx.lineTo(W * 0.62, fy + 16);
       ctx.stroke();
-      ctx.font = '700 22px Inter, sans-serif'; // F-16/U11 (audit): rail micro-labels 16 to 22px (feed readability)
-      ctx.fillStyle = rgba(PALETTE.ink, 0.5);
-      ctx.textAlign = 'left';
-      ctx.fillText('$205', W * 0.625, fy - 4);
-      ctx.fillText('$85', W * 0.625, fy + 38);
     } else if (family === 'flow') {
       // S12 — EXIT 5 (charitable): stock → vehicle → portfolio node glyph.
       ctx.strokeStyle = rgba(PALETTE.ink, 0.32);
@@ -1342,28 +1342,19 @@ export function drawRoomRail(
         ctx.strokeRect(nx, ny - 12, 34, 24);
       }
     } else if (family === 'leverage') {
-      // S12 — EXIT 6 (levered L/S): the 130/30 bar — a long block with a
-      // short block below, the structure's own glyph.
+      // U3 (label-floor law): the 130/30 micro-labels retire — the scene's
+      // own structure bars carry the numbers at readable scale. Glyph stays.
       ctx.fillStyle = rgba(PALETTE.up, 0.44);
       roundRect(ctx, W * 0.18, fy - 4, 210, 22, 5);
       ctx.fill();
       ctx.fillStyle = rgba(PALETTE.down, 0.44);
       roundRect(ctx, W * 0.18, fy + 24, 70, 18, 5);
       ctx.fill();
-      ctx.font = '700 22px Inter, sans-serif'; // F-16/U11 (audit): rail micro-labels 16 to 22px (feed readability)
-      ctx.fillStyle = rgba(PALETTE.ink, 0.5);
-      ctx.textAlign = 'left';
-      ctx.fillText('130', W * 0.18 + 216, fy + 12);
-      ctx.fillText('30', W * 0.18 + 78, fy + 38);
     } else if (family === 'framework') {
-      // S12 — THE FRAMEWORK: a six-cell table glyph (the save artifact).
-      for (let r = 0; r < 2; r++) {
-        for (let c = 0; c < 3; c++) {
-          ctx.strokeStyle = rgba(PALETTE.ink, 0.30);
-          ctx.lineWidth = 2.5;
-          ctx.strokeRect(W * (0.18 + c * 0.052), fy - 10 + r * 22, 34, 16);
-        }
-      }
+      // U3 (label-floor law): the six-cell glyph retires — the decision
+      // table (the save artifact itself) draws the same six cells at
+      // LABEL_FLOOR scale on its own beats; the rail duplicate was
+      // sub-legible furniture.
     }
 
   // P0 defect sweep: the rail's guard envelope ran y 10..80 — 26px of air

@@ -28,7 +28,7 @@ import { PALETTE, rgba, roundRect, hexLerp } from './theme';
 import { clamp, clamp01, hash01, easeOutCubic } from './easing';
 import { registerRect, auditArmLength } from './collision';
 import * as keepout from './keepout';
-import { camState } from './effects';
+import { camState, drawIngot } from './effects';
 import { AMP, INK } from './perception';
 // PHASE 3 COMPOSITION (Visual Audit — Composition & value): subject
 // figures self-measure their drawn bbox and register the frame-area
@@ -530,7 +530,7 @@ function boilOff(): { dx: number; dy: number } {
   // 4 -> 6px: the wobble reads as hand-drawn ink, not a texture the eye
   // must squint at. Mid rigs (1.5-2) keep the certified 4px cap; below
   // 1.5 the vectors stay clean (the existing gate).
-  const capPx = (boilRigScale >= 2 ? 3.0 : BOIL_CAP_PX) * boilBoost; // U-AUDIT C-04: the hero wobble caps at 3px — the face froze while the body shimmered (two frame rates on one character)
+  const capPx = (boilRigScale >= 2 ? 1.6 : BOIL_CAP_PX) * boilBoost; // D10 (Frame Quality Review — HERO-STILL SHIMMER): the 3px hero wobble read as video noise on paused frames (two frame rates on one character); 1.6px keeps the alive-ink texture at the feed twin while the hero close-up holds its geometry
   const amp = (boilFast ? 0.5 : 1) * Math.min(AMP.boilPx * boilBoost, capPx / boilRigScale);
   const phase = Math.floor(boilT / BOIL_MS) % mod;
   const j = boilJoint++;
@@ -1151,7 +1151,7 @@ export function handGlyph(
       const by = y + Math.cos(fa) * hs * 0.44 + pyn * off * hs * 1.1;
       const ex = x + Math.sin(ffa) * hs * 1.34, ey = y + Math.cos(ffa) * hs * 1.34;
       const px2 = Math.sin(ffa + Math.PI / 2), py2 = Math.cos(ffa + Math.PI / 2);
-      const w0 = Math.min(6, Math.max(hs * 0.19, 5)), w1 = Math.min(3.6, Math.max(hs * 0.11, 2.4)), dx2 = Math.sin(ffa), dy2 = Math.cos(ffa);
+      const w0 = Math.min(7, Math.max(hs * 0.19, 6)), w1 = Math.min(4.2, Math.max(hs * 0.11, 3.0)), dx2 = Math.sin(ffa), dy2 = Math.cos(ffa); // D8 (Frame Quality Review — HANDS THAT READ): the finger-break floors lift one step (roots 5→6px, tips 2.4→3px) so the breaks survive the transcode at the 1.25-2.0 band where the film's presenters live
       ctx.moveTo(bx - px2 * w0, by - py2 * w0);
       ctx.lineTo(ex - px2 * w1, ey - py2 * w1);
       ctx.quadraticCurveTo(ex + dx2 * w1 * 0.9, ey + dy2 * w1 * 0.9, ex + px2 * w1, ey + py2 * w1);
@@ -1536,6 +1536,13 @@ export function drawStickmanV2(
     alpha?: number;
     flip?: boolean;
     look?: number;
+    /** U10 (Frame Quality Review Part 3 — TWO-CHARACTER CHOREOGRAPHY): a
+     *  SCENE-space point the head and eyes commit to (the other character,
+     *  the verdict card). Overrides the scalar `look` — head yaw AND pupil
+     *  travel derive from the gaze vector, so a pair or a figure-and-number
+     *  staging reads as two characters / a presenter reacting to a thing,
+     *  never two parallel puppets. Pure f(t), scrub-safe. */
+    gazeAt?: { x: number; y: number };
     shadow?: number;
     scarf?: boolean;
   // PHASE 2 (§3.4): a scene's register may echo on the scarf tail (killCard red).
@@ -1736,6 +1743,19 @@ export function drawStickmanV2(
      *  scale with the figure and read at the 320px gate. */
     briefcase?: boolean;
     lunchbox?: boolean;
+    /** U4 (Frame Quality Review Part 3 — THE SIGNATURE PROP): the struck-gold
+     *  INGOT briefcase — the film's owned object riding every walk entrance.
+     *  The MD always arrives carrying the ledger: a one-glyph prop on the
+     *  far hand's solved position (held, never floating), drawn in rig units
+     *  so it scales with the figure. */
+    ingotCase?: boolean;
+    /** U2 (Frame Quality Review Part 3 — DARK-PANEL SEPARATION): the scene's
+     *  furniture is a dark slab (the kill card's emerald register). The rig
+     *  lifts its leg/torso inks toward ivory, strokes the gold rim along the
+     *  lit edge, and swaps the dark ground shadow for a light contact glow —
+     *  the figure separates from the panel instead of dissolving into it
+     *  (the D2 "floating head on a dark slab" class dies). */
+    panelDark?: boolean;
   },
   seed = 0
 ): void {
@@ -2195,9 +2215,31 @@ export function drawStickmanV2(
   // ground (v2 layered shadow; P3-2 skew + P3-3 one-light offset inside)
   // AUDIT-ROUND-2 (fix 19): the shadow belongs to the FAR pass — it grounds
   // the figure behind anything the caller interposes between the phases.
-  if ((r.shadow ?? 1) > 0 && drawFar) groundShadowV2(ctx, 0, 0, 1, r.shadowSkew ?? 0, r.shadowRot ?? 0);
+  if ((r.shadow ?? 1) > 0 && drawFar) {
+    if (r.panelDark) {
+      // U2: on dark furniture the contact is a LIGHT pool — the slab's own
+      // light gathering under the feet — not a dark cast (a shadow on a
+      // shadow is what made the legs vanish). Same local space as the dark
+      // shadow call, one soft ivory ellipse + a crisp seat line.
+      ctx.save();
+      const glow = ctx.createRadialGradient(0, 8, 2, 0, 8, 88);
+      glow.addColorStop(0, rgba('#F7EFD8', 0.30 * clamp(scale / 1.9, 0.62, 1)));
+      glow.addColorStop(0.6, rgba('#F7EFD8', 0.12 * clamp(scale / 1.9, 0.62, 1)));
+      glow.addColorStop(1, rgba('#F7EFD8', 0));
+      ctx.fillStyle = glow;
+      ctx.beginPath();
+      ctx.ellipse(0, 8, 84, 14, -0.1, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    } else {
+      groundShadowV2(ctx, 0, 0, 1, r.shadowSkew ?? 0, r.shadowRot ?? 0);
+    }
+  }
 
-  const ink = PALETTE.ink;
+  // U2 (dark-panel separation): on dark furniture the ONE-ink system lifts
+  // toward ivory so every limb mass separates from the slab (the report's
+  // tone lift; the silhouette edges stay ink via the stroke contrast).
+  const ink = r.panelDark ? hexLerp(PALETTE.ink, '#E8DFC8', 0.22) : PALETTE.ink; // R2 (reviewer round 2): 0.42 desaturated the figure to washed gray; 0.22 keeps ink-dark limbs that still separate
   // AUDIT-ROUND-3 (Fix 1 — ONE INK): the two-tone split (#3A4A45 far vs
   // #1F3328 near, at different widths) was read by two independent
   // judges as a rigging error — "the legs are two different widths with
@@ -2550,6 +2592,23 @@ export function drawStickmanV2(
     ctx.strokeStyle = ink;
     ctx.lineWidth = 3.5;
     ctx.stroke();
+    // U2: the gold rim along the LIT (right) edge — the film's one-light
+    // system keys upper-right, so the subject on a dark slab carries the
+    // same edge light the ivory head already gets; the torso stops reading
+    // as a hole in the panel.
+    if (r.panelDark) {
+      ctx.save();
+      ctx.strokeStyle = rgba(PALETTE.goldDisplay, 0.85);
+      ctx.lineWidth = 2.8;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(rX(0, wH), rY(0, wH));
+      ctx.quadraticCurveTo(rX(0.25, wH * 0.7), rY(0.25, wH * 0.7), rX(0.45, wW), rY(0.45, wW));
+      ctx.quadraticCurveTo(rX(0.6, wW * 1.1), rY(0.6, wW * 1.1), rX(0.75, wC), rY(0.75, wC));
+      ctx.quadraticCurveTo(rX(0.9, wC * 0.95), rY(0.9, wC * 0.95), rX(1.0, wS), rY(1.0, wS));
+      ctx.stroke();
+      ctx.restore();
+    }
     // P1 — THE GOLD VEST PANEL. U8 (review report U8 — THE VEST IS ONE GOLD
     // PANEL): the old split owned only the chest band 0.50..0.98 and the tee
     // owned the belly — the gold stopped mid-torso and read as a BIB. The
@@ -3369,7 +3428,7 @@ export function drawStickmanV2(
   // from the FAR hand (the near arm belongs to climb / facepalm), riding
   // farHand's solved position with the walk's own swing — a held prop, never
   // a floating decal (the audit's "nothing free-floats" rule).
-  if ((r.briefcase || r.lunchbox) && farHandRef) {
+  if ((r.briefcase || r.lunchbox || r.ingotCase) && farHandRef) {
     const swing = Math.sin(t / 340 + seed * 2.2) * 0.09;
     ctx.save();
     // the prop hangs FROM the hand (handle at the grip) — the case body
@@ -3378,7 +3437,28 @@ export function drawStickmanV2(
     ctx.rotate(swing);
     ctx.lineWidth = 4;
     ctx.strokeStyle = ink;
-    if (r.briefcase) {
+    if (r.ingotCase) {
+      // U4: the INGOT case — deep gold body, champagne seam, the brand
+      // ingot on the flap. The MD carries the ledger he narrates.
+      notePropDraw('ingotCase');
+      ctx.fillStyle = PALETTE.goldDeep;
+      roundRect(ctx, -24, -6, 48, 36, 6);
+      ctx.fill();
+      ctx.stroke();
+      ctx.strokeStyle = rgba('#F7EFD8', 0.85);
+      ctx.lineWidth = 2.4;
+      ctx.beginPath();
+      ctx.moveTo(-24, 8);
+      ctx.lineTo(24, 8);
+      ctx.stroke();
+      drawIngot(ctx, 0, 22, 16, PALETTE.goldDisplay);
+      // the handle at the grip
+      ctx.strokeStyle = ink;
+      ctx.lineWidth = 3.4;
+      ctx.beginPath();
+      ctx.arc(0, -8, 9, Math.PI * 1.05, Math.PI * 1.95);
+      ctx.stroke();
+    } else if (r.briefcase) {
       notePropDraw('briefcase');
       // the hard case — ink body, gold clasp, the handle at the hand
       ctx.fillStyle = PALETTE.ink;
@@ -3424,7 +3504,14 @@ export function drawStickmanV2(
   // not only the pupils — the audit's own rule ("head yaw first, eyes
   // second") at amplitudes that survive the 320 gate.
   const lookBase = clamp01((r.look ?? 0) * 0.5 + 0.5) * 2 - 1;
-  const look = clamp(lookBase + Math.sin(t / 7400 + seed * 1.4) * 0.15, -1, 1);
+  let look = clamp(lookBase + Math.sin(t / 7400 + seed * 1.4) * 0.15, -1, 1);
+  // U10: a scene-space gaze target overrides the scalar — the head yaw and
+  // the pupil travel both commit to the declared target (the other
+  // character / the verdict number).
+  if (r.gazeAt) {
+    const lx = (r.gazeAt.x - cx) / scale;   // scene → rig-local
+    look = clamp((lx - neckX) / 350, -1, 1);
+  }
   const tiltR = (pose.lean + pose.headTilt) * D2R;
   // AUDIT-ROUND-2 (fix 11 — HEAD YAW AT CONTENT): the whole head pivots
   // about the NECK joint by pose.headYaw. The head displaces toward the
@@ -3954,7 +4041,12 @@ export function drawStickmanV2(
   // sclera — a filled dark eye, the becker head's high-contrast trick),
   // the mouth holds 9px of ink, and the brows ride one register lower
   // (bRaise below scales 0.7). Hero rigs are untouched.
-  const feedFace = scale < 1.5;
+  // D9 (Frame Quality Review — THE SIDE-HOST FACE): the feed register was
+  // gated at rig 1.5 — but the film's figures spend most of their screen
+  // time in the 1.6-1.85 side-host band, where the pupil/mouth still
+  // starved. The register extends to every rig under 2.0 (hero rigs ≥ 2.0
+  // keep their certified face exactly).
+  const feedFace = scale < 2.0;
   const ivoryPupR = Math.min(Math.max(3.9, featureFloor(8.4), scleraR * 0.84) * regPupil, scleraR * 1.05); // A6: the pupil holds a wider ivory crescent (0.88 → 0.84) so the eye never reads as a third lens; the feedFace ×2 pupil doubling is retired — one face at every scale, the floors carry the feed
   if (becker) {
     ctx.fillStyle = faceInk;
@@ -4230,7 +4322,7 @@ export function drawStickmanV2(
     const mouthTalk = (r.talk ?? 0) > 0.18
       ? (r.talk ?? 0)
       : (surprise > 0.55 ? Math.max(0.55, surprise) : (r.talk ?? 0)); // A1: the between-words floor drops 0.86 → 0.55 — the mouth rests in the small-open register, never the round-O
-    drawMouthV2(ctx, eyeDX, pose.smile, mouthTalk, jaw2x, becker ? faceInk : PALETTE.ink, scale > 1.5, vm, feedFace ? 9 / scale : 0, lensR * 1.9); // A6: the mouth caps at the glasses span — one feature per register
+    drawMouthV2(ctx, eyeDX, pose.smile, mouthTalk, jaw2x, becker ? faceInk : PALETTE.ink, scale > 1.5, vm, feedFace ? 12 / scale : 0, lensR * 1.9); // A6: the mouth caps at the glasses span — one feature per register. D9: the side-host band takes the 12px mouth floor
   }
   // cheek warmth — very subtle (P1-1 'becker': skipped — no interior clutter)
   // 100-JUDGE PANEL REPORT (fix A4): cheek warmth 0.16 → 0.09 — the plush

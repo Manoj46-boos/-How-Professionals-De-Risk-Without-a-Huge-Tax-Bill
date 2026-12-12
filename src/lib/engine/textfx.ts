@@ -309,13 +309,14 @@ export function drawCaptions(
   const py = baseY - totalH + 4;
   ctx.globalAlpha = fade;
   ctx.translate(0, enterDy);
-  // PHASE-0 (panel report §7-D4 — ONE LIGHT): the pill's whisper shadow
-  // used to fall (+1, +4) — LOWER-RIGHT, the one shadow in the film that
-  // contradicted the upper-right key light, on the element that appears in
-  // the most frames. It now falls (−4, 0), the exact vector every figure's
-  // ground shadow obeys.
-  ctx.fillStyle = rgba(PALETTE.shadow, 0.06);
-  roundRect(ctx, px - 4, py, widest + 68, totalH, 18);
+  // D6 (Frame Quality Review — THE GHOST CAPTION): on the champagne rooms
+  // the pill's bgSoft fill sat at ~1.06:1 against the room wash — the plate
+  // vanished and the sentence floated as bare grey text ("There are six
+  // professional answers:" on exitTiles). The plate is near-white now with
+  // a doubled whisper shadow, so the pill reads as a plate on EVERY room
+  // while the gold hairline keeps the design system.
+  ctx.fillStyle = rgba(PALETTE.shadow, 0.14);
+  roundRect(ctx, px - 4, py + 2, widest + 68, totalH, 18);
   ctx.fill();
   // C5/D4 RE-SPEC (Frame Quality Review §C5 + §D4 — THE PILL JOINS THE
   // DESIGN SYSTEM): the stock white YouTube plate becomes the film's own
@@ -325,7 +326,7 @@ export function drawCaptions(
   // PHASE 3 (§3.4 Table 5): the champagne chip sits at 0.92 alpha — the
   // scene breathes through it without ghosting the text.
   ctx.globalAlpha = fade * 0.92;
-  ctx.fillStyle = PALETTE.bgSoft;
+  ctx.fillStyle = '#FFFDF8'; // D6: near-white plate — readable on every room wash
   roundRect(ctx, px, py, widest + 68, totalH, 18);
   ctx.fill();
   ctx.globalAlpha = fade;

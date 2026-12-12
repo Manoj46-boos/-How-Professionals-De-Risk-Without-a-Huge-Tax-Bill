@@ -132,7 +132,12 @@ export const SCRIPT: ChapterSpec[] = [
           hostPlace: true,
           opening: true,
           title: 'July 1, 2024 — Bloomberg Billionaires Index',
-          mode: 'build-a',
+          // U5 (Frame Quality Review Part 3 — THE HOOK RE-CUT): the first
+          // beat renders the FINISHED crossing from frame one — both lines
+          // pre-built, both decision-makers at their marks, the $100B
+          // verdict slamming at ~0.8s, the promise chip at ~1.5s. The
+          // first 3 seconds are the argument, not axes.
+          mode: 'hook',
           src: 'Bloomberg Billionaires Index, July 1, 2024',
         }),
       },
@@ -2204,6 +2209,12 @@ const U16_CYCLE = ['lean', 'countN', 'crossed', 'stepIn', 'sit', 'walk'] as cons
   let cyc = 0;
   for (const ch of SCRIPT) {
     const exits = /^exit[1-6]$/.test(ch.id);
+    // D4 (Frame Quality Review — FURNITURE REPETITION): the SIX EXITS tile
+    // contact rode EVERY host beat of an exit chapter — the same widget in
+    // the same corner 25+ times per film read as wallpaper. It now mounts
+    // on the chapter's FIRST eligible host beat only (the signposting
+    // moment); later beats keep the clean staging.
+    let exitsContactUsed = false;
     for (const b of ch.beats) {
       if (b.scene.type !== 'host') continue;
       // U13: the narration names a number → the hand parks ON the chip.
@@ -2219,7 +2230,16 @@ const U16_CYCLE = ['lean', 'countN', 'crossed', 'stepIn', 'sit', 'walk'] as cons
       }
       // U14: the chapter's held-prop / contact assignments
       if (ch.id === 'ch1' && !b.scene.verb) b.scene.verb = 'card';
-      if (exits && !b.scene.verb && !b.scene.entrance) b.scene.exitsContact = true;
+      // D4: first eligible host beat of the chapter only (see above).
+      if (exits && !exitsContactUsed && !b.scene.verb && !b.scene.entrance) {
+        b.scene.exitsContact = true;
+        exitsContactUsed = true;
+      }
+      // U4 (THE SIGNATURE PROP): every walk entrance in the chapters the
+      // MD narrates carries the ingot briefcase — he arrives WITH it.
+      if ((b.scene.entrance === 'walk') && (exits || ch.id === 'ch1' || ch.id === 'cold-open')) {
+        b.scene.ingotCase = true;
+      }
       // U16: the pose column, repeats capped at two
       if (!b.scene.gesture && !b.scene.entrance && !b.scene.verb) {
         let pose = U16_CYCLE[cyc++ % U16_CYCLE.length];
@@ -2251,15 +2271,24 @@ const U16_CYCLE = ['lean', 'countN', 'crossed', 'stepIn', 'sit', 'walk'] as cons
 // flag the host pass sets - so hostSmall's autoReaction blends the shock
 // register (pose + take + face) on every chapter's headline number instead
 // of the camera push firing alone.
+// U8 (Frame Quality Review Part 3 — REACTIONS ON EVERY HERO NUMBER): the
+// hard-coded key set is replaced with the report's rule — any non-host beat
+// whose scene TYPE renders a hero numeral (the verdict cards, the payoff
+// stacks, the crossing chart, the kill stakes, the decay evidence) carries
+// numberNamed. The REACTIONS map (scene-context) already keys every
+// chapter's hero scene, so the camera push, the take and the pose all fire
+// from one clock — the pattern-interrupt cadence the market benchmark asks
+// for lands on the big beats automatically.
 {
   const HERO_DATA_KEYS = new Set([
     'co-cross', 'co-enron', 'e1-bezos', 'c1-tax', 'e2-lock', 'e3-scale',
     'e4-collar', 'e5-crt', 'e5-valur', 'e6-numbers', 'fw-table',
   ]);
+  const HERO_TYPES = new Set(['statCards', 'barsCompare', 'taxStack', 'crossChart', 'killCard', 'decayCurves']);
   for (const ch of SCRIPT) {
     for (const b of ch.beats) {
       if (b.scene.type === 'host') continue;
-      if (HERO_DATA_KEYS.has(b.scene.sceneKey)) b.scene.numberNamed = true;
+      if (HERO_TYPES.has(b.scene.type) || HERO_DATA_KEYS.has(b.scene.sceneKey)) b.scene.numberNamed = true;
     }
   }
 }

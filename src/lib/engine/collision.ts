@@ -151,6 +151,11 @@ export function armAuditReport(): { frame: string; id: string; ratio: number; ge
 
 export function resetGuard(frame: string): void {
   armFrame = frame;
+  // U1 (Frame Quality Review — RENDER-TIME OCCLUSION GUARANTEE): the
+  // reading-text registry is ALWAYS-ON now (it feeds keepout.figureClearX in
+  // the render path, not just the QA guard), so it clears on every reset
+  // regardless of the guard switch.
+  readingRectsStore.length = 0;
   if (!collisionGuard.enabled) return;
   collisionGuard.frame = frame;
   collisionGuard.content = [];
@@ -239,12 +244,24 @@ export function registerRect(
  *  never rides the camera — e.g. the source tag): it joins the text-text
  *  check untransformed and is NOT treated as camera-riding content. */
 export function registerText(id: string, x: number, y: number, w: number, h: number, screen = false): void {
+  // U1: the always-on reading-rect store — every registered text rect feeds
+  // keepout.figureClearX in the RENDER path (the D1 class dies at render
+  // time, not only in --guard QA runs). Bounded per frame by resetGuard.
+  readingRectsStore.push({ x, y, w, h });
   const g = collisionGuard;
   if (!g.enabled || w <= 0 || h <= 0) return;
   if (x > 1920 || y > 1080 || x + w < 0 || y + h < 0) return;
   const entry = { id, x, y, w, h, screen };
   if (!screen) g.content.push({ id, x, y, w, h });
   g.texts.push(entry);
+}
+
+// U1: the render-path reading registry (design-grid px). Populated by every
+// registerText call, cleared by resetGuard each frame.
+const readingRectsStore: Array<{ x: number; y: number; w: number; h: number }> = [];
+
+export function readingRects(): Array<{ x: number; y: number; w: number; h: number }> {
+  return readingRectsStore;
 }
 
 /** Register the caption pill's rect (called by drawCaptions itself). */

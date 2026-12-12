@@ -163,6 +163,14 @@ export const REACTIONS: Record<string, ReactionSpec> = {
   'e3-scale': { atFrac: 0.45, durMs: AMP.reactionWindowMs, amp: 0.12, px: 640, py: 540 },
   'e5-crt': { atFrac: 0.5, durMs: AMP.reactionWindowMs, amp: 0.10, px: 640, py: 500 },
   'e6-numbers': { atFrac: 0.5, durMs: AMP.reactionWindowMs, amp: 0.11, px: 700, py: 540 },
+  // U8 (Frame Quality Review Part 3 — REACTIONS ON EVERY HERO NUMBER): the
+  // newly-flagged hero keys join the grammar — the kill-card stakes (the
+  // WRONG-ANSWER beat is the chapter's emotional floor), the Elm-Wealth
+  // ">50%" verdict card and the decay-curve fee-drain. Pivots sit on each
+  // scene's host chest zone; amps ride the certified 0.10-0.12 band.
+  'e1-kill': { atFrac: 0.42, durMs: AMP.reactionWindowMs, amp: 0.10, px: 520, py: 560 },
+  'e3-elm': { atFrac: 0.45, durMs: AMP.reactionWindowMs, amp: 0.11, px: 620, py: 560 },
+  'e6-decay': { atFrac: 0.5, durMs: AMP.reactionWindowMs, amp: 0.10, px: 640, py: 540 },
 };
 
 /** S19 (Visual QA report — THE PILL RE-STATING STATEMENT BEATS): the dedup

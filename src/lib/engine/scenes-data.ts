@@ -14,6 +14,7 @@ import { pivotTakeStart } from './pivots';
 import { lineChart, lineChartYBounds, pieChart, barRow, dotGrid, gauge, statCard, sourceTag, sceneTitle, wrapText, heroNumber } from './charts';
 import { Stickman, POSES, blendPose, accentPulse, accentSlotClock, numberTakeStart, take, walkIn } from './stickman';
 import { drawStickmanV2, talkAt } from './stickman-v2';
+import { figureClearX, registerFigureRect } from './keepout'; // U1: render-time occlusion guarantee
 import { walkStrike, walkPush } from './scenes-host';
 import { registerRect, registerText, declareHostContact } from './collision';
 // U3 (visual audit B2): the scripted-performance sequencer for the pivot beats
@@ -179,8 +180,28 @@ export function hostSmall(
   // OWN-THE-FRAME (Frame Quality Review §3.4 — killCard): the scarf tone
   // override — a scene whose register owns the host's scarf echo (the red
   // stakes keyline) passes its tone; default keeps the gold signature.
-  scarfTone?: string
+  scarfTone?: string,
+  // U2 (Frame Quality Review Part 3 — DARK-PANEL SEPARATION): passthrough
+  // of the rig's panelDark register — scenes whose furniture is a dark slab
+  // (the kill card) lift the figure's inks, add the lit-edge rim and swap
+  // the ground shadow for a light contact pool. LAST position.
+  panelDark?: boolean
 ): void {
+  // U1 (Frame Quality Review — RENDER-TIME OCCLUSION GUARANTEE): the
+  // figure's full envelope (head apex → feet) must clear every registered
+  // reading rect. The lane resolves BEFORE the staging reads x, and the
+  // resolved envelope registers so later chips/cards plate the figure,
+  // never the reverse. Skipped for declared contact verbs, the sit
+  // staging, and the far/rest SPLIT-DRAW — a split draw stages the figure
+  // BEHIND/IN-FRONT of its data on purpose, and the two passes must
+  // resolve to the SAME lane (registration grows between them: the far
+  // pass runs before the chart, the rest pass after it — a per-pass
+  // resolve would tear one figure into two positions, the drawdownChart
+  // regression the reviewer caught).
+  if (sitAt === undefined && contact === undefined && phase === undefined) {
+    x = figureClearX(x, scale, g.W, groundY);
+  }
+  registerFigureRect(x - 62 * scale, groundY - 250 * scale, 124 * scale, 262 * scale, 'host@' + Math.round(x));
   // v10 (panel CHAR-1/CHAR-3): the side host CYCLES through a gesture set
   // instead of holding one pose for the whole scene — "two poses: shrug,
   // arms-out" was the panel's read, and it was right: every hostSmall call
@@ -435,7 +456,7 @@ export function hostSmall(
       // (chartTwin, pieChart, kDef, trioConverge, credibilityChips) resolve
       // to false: the presenter carries nothing there.
       satchel: resolveProp(g.beat.scene.type, 'satchel', gesture !== 'crossed'),
-      faceScale: 1 + 0.15 + (faceTarget - 1.15) * reaction,
+      faceScale: 1 + 0.35 + (faceTarget - 1.15) * reaction, // D9 iterate 2 (reviewer round 2): side-host face base 1.15 -> 1.35
       jaw2x: 1 + (jawX - 1) * reaction,
       parallax,
       // P2-4 (audit Table 4): the reaction windows ARE the hero moments —
@@ -458,9 +479,15 @@ export function hostSmall(
       // figureProp ('holdCard' | 'padlock') — the figure does something
       // with the stakes instead of standing beside the chart.
       prop: prop ?? ((g.s as any).figureProp as typeof prop | undefined),
+      // U4 (THE SIGNATURE PROP): the scene declares ingotCase on walk
+      // entrances — the MD arrives carrying the ingot briefcase.
+      ingotCase: (g.s as any).ingotCase === true,
       // B6: the split-draw phase — 'far' renders shadow + far limbs only,
       // 'rest' from the near leg onward (the contact solve runs in both).
       phase,
+      // U2: dark-furniture register (the kill card's emerald slab) —
+      // lifted inks, lit-edge rim, light contact pool.
+      panelDark: panelDark ?? ((g.s as any).panelDark as boolean | undefined),
       // B2 MARKET-STANDARD FIX (review report B2 [P1]): every side host
       // registers its figure area with the occupancy registry — the data
       // family's presenter floor (3%) has teeth, and the harness can
@@ -1299,8 +1326,14 @@ export function dotGridScene(g: SceneCtx): void {
   // 1265 so the declared palm lands ON the field's bottom-right corner
   // inside 1.02x span (the 1330 anchor left the solve 1.30x over reach —
   // the hovering-palm class).
-  hostSmall(g, 1265, 'present', 8, H * 0.66, 1.5, 0, 'aha', 1.4, 1, true, 0.4,
-    undefined, undefined, { x: 1188, y: 676, hand: 'palm', easeAt: 700 }, 'left', undefined,
+  // U1 (D12 fix, verified on BEFORE_dotGrid-bess): at x=1265 / ground
+  // H*0.66 the presenter's body core covered ~7 counted dots mid-field —
+  // the frame's whole story is "4 of 100". He stages OUTSIDE the field's
+  // bottom-right corner (x=1400, ground H*0.74): head and core clear the
+  // field's right edge, and the declared palm lands ON the corner from
+  // below — the touch survives, the counted dots stay visible.
+  hostSmall(g, 1400, 'present', 8, H * 0.74, 1.5, 0, 'aha', 1.4, 1, true, 0.4,
+    undefined, undefined, { x: 1305, y: 748, hand: 'palm', easeAt: 700 }, 'left', undefined,
     // P2 (Verdict report — BALANCE THE NUMBERS): the counting beat's coin
     // stack rides the near palm, ledger-resolved.
     resolveProp('dotGrid', 'coinStack', true) ? 'coinStack' : undefined);
@@ -1435,13 +1468,18 @@ export function barsCompareScene(g: SceneCtx): void {
   // F-23/F-22 (audit): the far pass rides the SAME rig as the near pass.
   // U-AUDIT S-05: one lane at 165 — the valur beat's body no longer clips
   // at the left frame edge under the exit truck (see the near pass below).
-  hostSmall(g, hostXInFrame(165, 1.35), 'present', 13, H * 0.66, 1.35,
+  // D1c iterate 2 (reviewer round 1): at 1.35 the head still grazed row
+  // 3's label ("Charitable remainder trust"). The rig drops to 1.15 — the
+  // head now sits BETWEEN the label bands (row 3's top 519 < head top 554)
+  // — and the fist retargets to row 2's track edge BELOW its label
+  // (reachable at the smaller rig: dist 117 < reach 130).
+  hostSmall(g, hostXInFrame(150, 1.15), 'present', 13, H * 0.72, 1.15,
     // U2 (Visual QA report — REACTIONS ON THE HERO NUMBERS): the Valur
     // verdict beat's window drives the take on its own clock; other
     // barsCompare beats are unaffected (keyed by sceneKey).
     reactionAt(String(g.beat.scene.sceneKey || ''), g.t, g.d) > 0 ? 1 : 0,
     'aha', 1.4, 1, true, 0.4,
-    undefined, undefined, { x: 233, y: 458, hand: 'fist' as const }, 'right',
+    undefined, undefined, { x: 233, y: 500, hand: 'fist' as const }, 'right',
     undefined, undefined, 'far');
   const bars = (s.bars as any[]) || [];
   // UPGRADE P13: track W-620 → W-460 — on the fee beats (no right-column
@@ -1613,8 +1651,8 @@ export function barsCompareScene(g: SceneCtx): void {
   // slide (the barsCompare evidence frame). The lane moves to 165 — the
   // presenter fully inside the left frame edge at every camera state —
   // and the fist contact follows the cap.
-  hostSmall(g, hostXInFrame(165, 1.35), 'present', 13, H * 0.66, 1.35, 0, 'aha', 1.4, 1, true, 0.4,
-    undefined, undefined, { x: 233, y: 458, hand: 'fist' as const }, 'right',
+  hostSmall(g, hostXInFrame(150, 1.15), 'present', 13, H * 0.72, 1.15, 0, 'aha', 1.4, 1, true, 0.4,
+    undefined, undefined, { x: 233, y: 500, hand: 'fist' as const }, 'right',
     undefined, undefined, 'rest');
 }
 

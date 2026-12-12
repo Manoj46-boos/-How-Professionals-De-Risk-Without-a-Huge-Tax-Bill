@@ -978,7 +978,34 @@ export function hostSceneV2(g: SceneCtx): void {
     // with the deep-gold ring, and the label prints the exit counter
     // (EXIT N OF 6). Zero new furniture — the certified exhibit slot holds.
     const rp = Number(g.s.reprise ?? 0);
-    for (let i = 0; i < barsN; i++) {
+    // D4 (Frame Quality Review — FURNITURE REPETITION): the ladder drew on
+    // EVERY editorial host frame — the same widget in the same corner 25+
+    // times per film read as wallpaper. It now draws ONLY on the reprise
+    // signpost beats (the completion rail, its information moment); every
+    // other host frame shows the film's K junction instead — variety in
+    // the slot, the ladder reserved for the beats that state progress.
+    if (rp <= 0) {
+      // the K junction — the market line rising, the main-street line
+      // falling (the film's title object, per the P0-5 design)
+      const rise = Math.min(46, fh * 0.30);
+      ctx.strokeStyle = PALETTE.upVivid;
+      ctx.lineWidth = 7;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(jx - 40, jy + rise);
+      ctx.quadraticCurveTo(jx + (tipX - jx) * 0.5, jy + rise * 0.25, tipX, jy - rise * 0.4);
+      ctx.stroke();
+      ctx.strokeStyle = rgba(PALETTE.down, 0.75);
+      ctx.beginPath();
+      ctx.moveTo(jx - 40, jy - rise);
+      ctx.quadraticCurveTo(jx + (tipX - jx) * 0.5, jy - rise * 0.2, tipX, jy + rise * 0.55);
+      ctx.stroke();
+      setFont(ctx, 20, 700);
+      ctx.fillStyle = PALETTE.inkSoft;
+      ctx.textAlign = 'left';
+      ctx.fillText('MARKETS', tipX + 14, jy - rise * 0.4 + 6);
+      ctx.fillText('MAIN STREET', tipX + 14, jy + rise * 0.55 + 6);
+    } else for (let i = 0; i < barsN; i++) {
       const bh = 26 + i * 15;
       const bx2 = lx0 + i * (barW + 14);
       const done = rp > 0 && i < rp;

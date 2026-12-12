@@ -23,3 +23,24 @@ export function eventDue(groupT: number, groupDur: number, seed: number): number
   if (phase <= jitter || phase >= jitter + 500) return 0;
   return Math.sin(((phase - jitter) / 500) * Math.PI);
 }
+
+// ── U9 (Frame Quality Review Part 3 — MID-ROLL OPEN LOOPS) ──────────────────
+// Retention data puts the leave-decision at chapter seams. The last 1.2s of
+// chapters 1-8 carries a ONE-LINE teaser chip for the next exit — an open
+// loop at exactly the seam where viewers decide (the 60-90s pattern-
+// interrupt benchmark). Pure lookup, deterministic; the director draws it
+// from the same chapter table the progress bar uses.
+export const OPEN_LOOPS: Record<number, string> = {
+  0: 'next: the math of the trap — your numbers',
+  1: 'next: exit 1 — the conveyor belt',
+  2: 'next: exit 2 — the seven-year marriage',
+  3: 'next: exit 3 — tax alpha or expensive ETF?',
+  4: 'next: exit 4 — the trade that saved Cuban $1B',
+  5: 'next: exit 5 — the best math you cannot undo',
+  6: 'next: exit 6 — the family-office tool',
+  7: 'next: the six-tool framework',
+};
+
+export function openLoopChip(chapterIdx: number): string | null {
+  return OPEN_LOOPS[chapterIdx] ?? null;
+}

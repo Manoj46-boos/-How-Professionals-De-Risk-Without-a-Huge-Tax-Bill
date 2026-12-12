@@ -252,6 +252,9 @@ export function lineChart(ctx: CanvasRenderingContext2D, opts: LineChartOpts): v
     // band) so the caption clearance holds at the feed-scale size.
     const bandH = Math.ceil(axSize * 1.2);
     registerRect('lineChart:xLabels', x, y + h - bandH, w, bandH);
+    // U1: the axis-date band is READING text — the always-on registry feeds
+    // keepout.figureClearX in the render path (the D1 feet-over-label class).
+    registerText('lineChart:xLabels#label', x, y + h - bandH, w, bandH);
     // 100-JUDGE PANEL REPORT (defect D3 — THE SMEARED LABEL): each label
     // clamped inward independently, so when two labels landed within a
     // half-width of each other ("Jun" and "today" under the truck) both
@@ -1146,6 +1149,9 @@ export function barRow(
   ctx.fillStyle = PALETTE.ink;
   ctx.textAlign = 'left';
   registerRect(`barRow:${label.slice(0, 14)}`, x, y + rowH * 0.5 - 44, Math.min(ctx.measureText(label).width, w), 40);
+  // U1: the bar label is READING text — the always-on registry feeds
+  // keepout.figureClearX in the render path (the D1 head-over-label class).
+  registerText(`barRow:${label.slice(0, 14)}#label`, x, y + rowH * 0.5 - 44, Math.min(ctx.measureText(label).width, w), 40);
   ctx.fillText(label, x, y + rowH * 0.5 - 14);
   // bar track — v8: cool track at 0.3 (was warm greige 0.25)
   const by = y + rowH * 0.5 - 2;

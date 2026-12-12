@@ -41,7 +41,10 @@ import { buildCutTimeline } from './rebase-timeline.mjs';
 const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const BUILD = path.join(REPO, '.render-check-build');
 const arg = (n, d = undefined) => { const i = process.argv.indexOf('--' + n); return i >= 0 ? process.argv[i + 1] : d; };
-const CUT = arg('cut', 'full');
+// U9 (Frame Quality Review Part 3): the FIRST_UPLOAD_CUT is the default
+// shipping cut — retention-per-minute beats total length for a new channel,
+// and the 38-minute full cut is the archive release, not the upload.
+const CUT = arg('cut', 'first');
 const OUT = arg('out', path.join(REPO, 'film.mp4'));
 const SECONDS = Number(arg('seconds', 0)); // smoke-test cap (0 = full)
 const CHUNK_SECONDS = Number(arg('chunk-seconds', 90)); // A2: ~90 s of film per process

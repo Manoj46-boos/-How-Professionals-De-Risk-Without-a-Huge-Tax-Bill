@@ -91,7 +91,12 @@ function ledgerCard(
   // left"; the engine's own 50%-seam doctrine).
   seamAt?: number
 ): void {
-  const cp = clamp01((t - delay) / 600);
+  // U6 (Frame Quality Review Part 3 — CONTENT LANDS WITH ITS CONTAINER):
+  // the plate's own fade ran 600ms — for its first half the card read as an
+  // empty white plate floating in the hook (motion-sheet evidence). The
+  // fade tightens to 300ms: title and plate land together (alpha cp), rows
+  // already stagger in from delay+60 — no legible moment of a blank card.
+  const cp = clamp01((t - delay) / 300);
   if (cp <= 0) return;
   ctx.save();
   ctx.globalAlpha = cp;
@@ -129,7 +134,11 @@ function ledgerCard(
     // THROUGH the label). The label now MEASURES against the value's left
     // edge and shrinks to an ellipsis inside its own column — both texts
     // always fully readable, on every card width.
-    setFont(ctx, 34, 700, FONT_DISPLAY);
+    // D13 (Frame Quality Review — THE EVIDENTIARY NUMERALS): the gold
+    // values lift 34 → 38px with one step of leading — the card is the
+    // "show your work" element; the dollars must read as evidence at the
+    // feed twin, not as decoration.
+    setFont(ctx, 38, 700, FONT_DISPLAY);
     const valueW = ctx.measureText(r.value).width;
     const valueLeft = x + w - 30 - valueW;
     const maxLabelW = valueLeft - (x + 30) - 24;
@@ -148,7 +157,7 @@ function ledgerCard(
     // value drew — every ledger value in the film rendered at 24px instead
     // of the certified 34px display serif (the card's largest element per
     // the Phase-5 spec). Restore the display register first.
-    setFont(ctx, 34, 700, FONT_DISPLAY);
+    setFont(ctx, 38, 700, FONT_DISPLAY); // D13: the display register lifts to 38px (the draw font is what ships — the 34px re-set was why the reviewer measured no change)
     ctx.fillStyle = r.tone === 'down' ? PALETTE.down : r.tone === 'up' ? PALETTE.up : r.tone === 'gold' ? PALETTE.goldDeep : PALETTE.ink;
     ctx.textAlign = 'right';
     ctx.fillText(r.value, x + w - 30, ry + 20);
@@ -359,7 +368,9 @@ export function crossChartScene(g: SceneCtx): void {
   // only in the legend (readable before the ledger lands, colour-blind
   // safe, and the tip the crossing beat points at is named on screen).
   if (!isXclr && pb >= 1 && pa >= 1) {
-    const ep = clamp01((t - 1500) / 500);
+    // D1d iterate (reviewer round 1): the labels were faint at their ramp
+    // start — both hold a 0.85 alpha floor once both lines are complete.
+    const ep = Math.max(0.85, clamp01((t - 1500) / 500));
     if (ep > 0) {
       try {
         const [yLo, yHi] = lineChartYBounds({ x: cx, y: cy, w: cw, h: ch, series: [
@@ -377,10 +388,18 @@ export function crossChartScene(g: SceneCtx): void {
         // feed scale; the clamp keeps a clearance.
         // UPGRADE F-18: the clearance widens 90 → 130px — at feed scale a
         // 90px gap between a label and a white card still reads as contact.
+        // U1 (D1 fix, verified on BEFORE_crossChart-delta): BALLMER's label
+        // sat BELOW its tip — exactly where the presenter's pointing forearm
+        // parks — and shipped half-plated. The pair SWAPS: BALLMER rides
+        // above its tip, GATES below, both clear of the forearm plane; both
+        // join the reading registry.
         const labelRight = Math.min(cx + cw - 12, W - 470 - 80 - 130);
-        ctx.fillText('GATES', labelRight, Y(124) - 14);
         ctx.fillStyle = PALETTE.upVivid;
-        ctx.fillText('BALLMER', labelRight, Y(139) + 30);
+        ctx.fillText('BALLMER', labelRight, Y(139) - 16);
+        registerText('crossChart:epBallmer', labelRight - 120, Y(139) - 38, 120, 26);
+        ctx.fillStyle = PALETTE.goldDisplay;
+        ctx.fillText('GATES', labelRight, Y(124) + 46);
+        registerText('crossChart:epGates', labelRight - 80, Y(124) + 24, 80, 26);
         ctx.restore();
       } catch { /* bounds helper unavailable — the legend still names both */ }
     }
@@ -422,7 +441,7 @@ export function crossChartScene(g: SceneCtx): void {
   // opener's entry walk) to the mark's left and the contact solve lands
   // his fingertip ON the crossing dot the moment the gold ring pops —
   // the presenter physically touches the crossing.
-  if (mode === 'cross-marked' || mode === 'delta') {
+  if (mode === 'cross-marked' || mode === 'delta' || mode === 'hook') {
     // 2.1: the presenter stands IN the data to touch the crossing — the
     // designed host-over-chart depth beat; the guard is told which rects
     // the host may overlap (the plot he stands before, the mark chip he
@@ -433,8 +452,11 @@ export function crossChartScene(g: SceneCtx): void {
     // stay fully visible; the palm parks just under its edge instead of
     // owning it. The ring shrinks 26→15 so the marker reads as a datum,
     // not a bracelet on the fist.
+    // U1 (D1 fix): the palm target steps further up-left of the crossing —
+    // clear of the swapped endpoint labels (BALLMER above the tip, GATES
+    // below) and of the forearm plane that plated them in the BEFORE render.
     hostSmall(g, cx + cw * 0.88 - 130, 'pointR', 31, g.H * 0.66, 1.6, 0, 'aha', 1.4, 1, true, 0.4,
-      undefined, undefined, { x: cx + cw * 0.88 - 26, y: cy + ch * 0.36 + 34, hand: 'palm', easeAt: 900 },
+      undefined, undefined, { x: cx + cw * 0.88 - 60, y: cy + ch * 0.36 - 40, hand: 'palm', easeAt: 900 },
       undefined, undefined, undefined, undefined, 900);
   } else if (mode !== 'build-b') {
     // U9 (visual audit — THE FEED GATE): the film's opening beat carries a
@@ -475,17 +497,67 @@ export function crossChartScene(g: SceneCtx): void {
       // (Gates sold = gold, Ballmer held = green), so the cast reads as
       // two PEOPLE at any rig, not copies.
       drawStickmanV2(ctx, cx + cw * 0.10, cy + ch + 6, 1.28, t,
-        { pose: POSES.idle, variant: 'suit', suitTie: PALETTE.goldDisplay, look: 0.7, scarf: false }, 21);
+        {
+          pose: POSES.idle, variant: 'suit', suitTie: PALETTE.goldDisplay, scarf: false,
+          look: 0.7,
+          // U10: the pair choreography — Gates commits his gaze to Ballmer
+          gazeAt: { x: cx + cw * 0.34, y: cy + ch - 120 },
+        }, 21);
       // openPalms, not count1: the count gestures raise the LEFT arm to
       // horizontal, which swept across Gates' face at this spacing.
       drawStickmanV2(ctx, cx + cw * 0.34, cy + ch + 6, 1.28, t,
-        { pose: POSES.openPalms, variant: 'suit', suitTie: PALETTE.upVivid, look: -0.5, scarf: false }, 22);
+        {
+          pose: POSES.openPalms, variant: 'suit', suitTie: PALETTE.upVivid, scarf: false,
+          // U10: Ballmer answers — eyes to Gates, then out to the held line
+          gazeAt: { x: cx + cw * 0.10, y: cy + ch - 120 },
+        }, 22);
+      ctx.restore();
+    }
+  }
+
+  // U5 (Frame Quality Review Part 3 — THE HOOK RE-CUT, mode 'hook'): the
+  // cold open's first beat renders the FINISHED crossing from frame one —
+  // both lines pre-built, both decision-makers already at their 2024 marks,
+  // the $100B verdict slamming at ~0.8s and the promise chip at ~1.5s. The
+  // first 3 seconds stop being axes and become the argument (the D5 fix;
+  // the benchmark: the first-30-seconds pattern-interrupt rule).
+  // Design choices vs the report sketch: the suits stand ON the plot floor
+  // at fracs 0.70/0.80 (the build-b certified staging) instead of literally
+  // at the crossing x — standing AT x=1208 would plate the crossing dot,
+  // the endpoint labels and the verdict card (the D1 class this pass
+  // removes). Gaze choreography (U10): Gates commits his head/eyes to
+  // Ballmer, Ballmer to the verdict card — the pair reacts to each other
+  // and to the number, no longer two parallel puppets.
+  if (!isXclr && mode === 'hook') {
+    const castP = clamp01((t - 120) / 500);
+    if (castP > 0) {
+      ctx.save();
+      ctx.globalAlpha = castP;
+      drawStickmanV2(ctx, cx + cw * 0.70, cy + ch + 6, 1.28, t,
+        {
+          pose: POSES.idle, variant: 'suit', suitTie: PALETTE.goldDisplay, scarf: false,
+          gazeAt: { x: cx + cw * 0.80, y: cy + ch * 0.4 }, // Gates looks at Ballmer
+        }, 21);
+      drawStickmanV2(ctx, cx + cw * 0.80, cy + ch + 6, 1.28, t,
+        {
+          pose: clamp01((t - 900) / 500) > 0 ? POSES.openPalms : POSES.idle,
+          variant: 'suit', suitTie: PALETTE.upVivid, scarf: false,
+          gazeAt: { x: W - 550 + 235, y: 548 + 105 }, // Ballmer faces the $100B verdict
+        }, 22);
+      ctx.restore();
+    }
+    // the promise chip — the format's contract, on screen at 1.5s
+    const pcm = clamp01((t - 1500) / 400);
+    if (pcm > 0) {
+      ctx.save();
+      ctx.globalAlpha = pcm * 0.94;
+      chip(ctx, '6 EXITS · EVERY NUMBER SOURCED', cx + 60, cy + 92, { size: 30, bg: PALETTE.white, fg: PALETTE.goldDeep, border: rgba(PALETTE.gold, 0.6) });
       ctx.restore();
     }
   }
 
   // the HOLD chip — the thesis in one word
-  if (mode === 'hold-chip' || mode === 'build-b' || mode === 'cross-marked' || mode === 'delta') {
+  if (mode === 'hold-chip' || mode === 'build-b' || mode === 'cross-marked' || mode === 'delta' || mode === 'hook') {
     const cp = clamp01((t - 200) / 500);
     if (cp > 0) {
       ctx.save();
@@ -500,7 +572,7 @@ export function crossChartScene(g: SceneCtx): void {
     }
   }
   // the cross marker + delta chip
-  if (mode === 'cross-marked' || mode === 'delta') {
+  if (mode === 'cross-marked' || mode === 'delta' || mode === 'hook') {
     const mp = clamp01((t - 300) / 600);
     if (mp > 0) {
       ctx.save();
@@ -522,8 +594,10 @@ export function crossChartScene(g: SceneCtx): void {
       ctx.restore();
     }
   }
-  if (mode === 'delta') {
-    const dp = clamp01((t - 900) / 700);
+  if (mode === 'delta' || mode === 'hook') {
+    const dp = mode === 'hook'
+      ? clamp01((t - 800) / 450) // U5: the verdict slams at ~0.8s — the hook IS the delta
+      : clamp01((t - 900) / 700);
     if (dp > 0) {
       ctx.save();
       ctx.globalAlpha = dp;
@@ -730,8 +804,12 @@ export function drawdownChartScene(g: SceneCtx): void {
   // passes BEHIND him instead of colliding with his head, and the pointing
   // arm still lands on the chart.
   declareHostContact('lineChart:plot@190');
+  // U1 (D1 fix, verified on BEFORE_drawdownChart): at x=300 the presenter's
+  // feet + shadow plated the "late 2024" axis tick. He stages at x=450 —
+  // feet clear the tick's span (190-330) — with the curve's left flank
+  // passing behind him as the F-19 designed depth beat (far/rest split).
   if (!isEnron) {
-    hostSmall(g, 300, 'pointR', 35, g.H * 0.66, 1.75, 0, 'aha', 1.4, 1, true, 0.4,
+    hostSmall(g, 450, 'pointR', 35, g.H * 0.66, 1.75, 0, 'aha', 1.4, 1, true, 0.4,
       undefined, undefined, undefined, undefined, undefined, undefined, 'far');
   }
   lineChart(ctx, {
@@ -842,7 +920,7 @@ export function drawdownChartScene(g: SceneCtx): void {
   // UPGRADE F-19: the 'rest' pass completes the far/rest split opened
   // before the lineChart — one figure, the curve passing behind his torso.
   if (!isEnron) {
-    hostSmall(g, 300, 'pointR', 35, g.H * 0.66, 1.75, 0, 'aha', 1.4, 1, true, 0.4,
+    hostSmall(g, 450, 'pointR', 35, g.H * 0.66, 1.75, 0, 'aha', 1.4, 1, true, 0.4,
       undefined, undefined, undefined, undefined, undefined, undefined, 'rest');
   }
 }
@@ -1203,12 +1281,19 @@ export function distBarsScene(g: SceneCtx): void {
   // UPGRADE U5 (lane law): the 40%-beat presenter stages in the quiet left
   // lane on the rows' baseline — beside the data, never on it.
   const bar2HostX = 96;
+  // U1 (Frame Quality Review — the D1 fix, verified on BEFORE_distBars-40pct):
+  // the bar-2 presenter's head apex grazed the scene-title band (the head
+  // plated "J.P. Morgan"). His ground drops to the room floor (H*0.68) —
+  // head apex ≈ H*0.68 - 250*1.85 ≈ 272 clears the title band's bottom
+  // (246) with air — and the lane steps right of the label column's left
+  // edge. The contact verb survives (the reach gate closes the residual).
+  const bar2HostGround = H * 0.68;
   // ON THE DATA split draw, pass 1 (FAR): shadow + far limbs reassemble
   // BEHIND the 40% row — the bars then draw over the body core. No palm
   // contact here: the bar surface runs at his knees, so the stance reads
   // through the point along the row (the reach gate audits every chain).
   if (mode === 'bar-2') {
-    hostSmall(g, bar2HostX, 'pointR', 32, bar40Y + 43, 1.85, 0, 'aha', 1.4, 1, false, 0.4,
+    hostSmall(g, bar2HostX + 54, 'pointR', 32, bar2HostGround, 1.85, 0, 'aha', 1.4, 1, false, 0.4,
       undefined, undefined, undefined, 'right', undefined, undefined, 'far');
   }
   for (let i = 0; i < showCount; i++) {
@@ -1285,10 +1370,14 @@ export function distBarsScene(g: SceneCtx): void {
     // P0-2: the rest pass carries the contact verb — the palm solves onto
     // the row's track beside the 40% numeral (within 90% reach), the head
     // and gesture aimed at the verdict column.
-    hostSmall(g, bar2HostX, 'pointR', 32, bar40Y + 43, 1.85, 0, 'aha', 1.4, 1, false, 0.4,
+    // U1: same lane + ground as the far pass — the pair reassembles one figure.
+    hostSmall(g, bar2HostX + 54, 'pointR', 32, bar2HostGround, 1.85, 0, 'aha', 1.4, 1, false, 0.4,
       undefined, undefined, { x: bx + bw - 414, y: bar40Y - 40, hand: 'palm' }, 'right', undefined, undefined, 'rest');
   } else {
-    hostSmall(g, 110, 'pointR', 32, g.H * 0.66, 1.85, 0, 'aha', 1.4, 1, true, 0.4,
+    // U1 (D1 fix): the intro/bar-1/bar-3 presenter's ground raises to the
+    // report's H*0.72 — head apex ≈ 778-462 ≈ 316, fully clear of the
+    // title band (170-246); the walk-in lane resolves through figureClearX.
+    hostSmall(g, 110, 'pointR', 32, g.H * 0.72, 1.85, 0, 'aha', 1.4, 1, true, 0.4,
       undefined, undefined, undefined, undefined, undefined, undefined, undefined,
       // E5 RE-SPEC (Frame Quality Review §E5 — MID-CHAPTER WALKS): the
       // presenter WALKS INTO the base-rate frame on the intro beat — the
@@ -1342,12 +1431,18 @@ export function taxStackScene(g: SceneCtx): void {
       // C-08 (Frame Quality Review — NOTHING PRINTED THROUGH THE HOST):
       // the counting host's torso lane ends at x 247; the label inset moves
       // 34 → 130 so no label's first glyphs print through the figure.
-      ctx.fillText(`${r.label}  ·  ${r.pct}%`, bx + 130, y + hgt / 2 + 14);
+      const labelTxt = `${r.label}  ·  ${r.pct}%`;
+      ctx.fillText(labelTxt, bx + 130, y + hgt / 2 + 14);
+      // U1: the row label joins the reading registry — the render-path lane
+      // resolver (keepout.figureClearX) now protects it, not just the guard.
+      registerText(`taxStack:row${i}#label`, bx + 130, y + hgt / 2 - 16, Math.min(ctx.measureText(labelTxt).width, bw - 130), 44);
     } else {
       ctx.fillStyle = PALETTE.inkSoft;
       setFont(ctx, 30, 600);
       ctx.textAlign = 'right';
-      ctx.fillText(`${r.label}  ·  ${r.pct}%`, bx + bw, y - 12);
+      const labelTxt = `${r.label}  ·  ${r.pct}%`;
+      ctx.fillText(labelTxt, bx + bw, y - 12);
+      registerText(`taxStack:row${i}#label`, bx + bw - Math.min(ctx.measureText(labelTxt).width, 700), y - 42, Math.min(ctx.measureText(labelTxt).width, 700), 40);
       ctx.textAlign = 'left';
     }
     ctx.restore();
@@ -1436,7 +1531,11 @@ export function taxStackScene(g: SceneCtx): void {
     // the number someone touches, nothing printed through, and clear of the
     // ledger column (the first fix staged him right of the card and the
     // guard caught his body inside the ledger's registered rect).
-    hostSmall(g, 475, 'pointR', 33, g.H * 0.66, 1.8, reactionAt('c1-tax', g.t, g.d) > 0 ? 1 : 0, 'shock', 1.5, 1.25, true, 0.4,
+    // U1 (D1 fix, verified on BEFORE_taxStack-total): at x=475 his head
+    // plated row 1's label and his torso row 3's. He stages in the quiet
+    // left lane (x=90) — head/torso clear of every label column — and the
+    // card contact degrades honestly (a declared point toward the verdict).
+    hostSmall(g, 90, 'pointR', 33, g.H * 0.66, 1.8, reactionAt('c1-tax', g.t, g.d) > 0 ? 1 : 0, 'shock', 1.5, 1.25, true, 0.4,
       undefined, undefined, { x: 580, y: H * 0.515 + 76, hand: 'palm', easeAt: 1200 },
       undefined, undefined, resolveProp('taxStack', 'coinStack', true) ? 'coinStack' : undefined);
   }
@@ -2060,6 +2159,10 @@ export function killCardScene(g: SceneCtx): void {
     const stemX = 340 + ctx.measureText(stakeLabel + ' ').width;
     fitText(ctx, stem, stemX, itemY0 + i * itemPitch, W - 340 - 24 - stemX, 42, 600, FONT_UI,
       i % 2 === 0 ? '#E8D9B0' : 'rgba(241,231,207,0.75)');
+    // D2 iterate (reviewer round 1): the item rows join the reading
+    // registry — keepout.handBlocked re-solves the reaction fist off the
+    // "WRONG ANSWER IF" glyphs it grazed in the AFTER render.
+    registerText(`killCard:item${i}`, 340, itemY0 + i * itemPitch - 34, W - 340 - 60, 46);
     // the gold tick
     ctx.strokeStyle = PALETTE.gold;
     ctx.lineWidth = 3.5;
@@ -2152,22 +2255,20 @@ export function killCardScene(g: SceneCtx): void {
   // vanishing into the slab (legs and near arm invisible, feet unreadable).
   // A CHAMPAGNE WASH under the figure — the card's own light spilling onto
   // the subject — separates every ink mass from the emerald field.
-  ctx.save();
-  {
-    const wg = ctx.createRadialGradient(190, H * 0.66 - 200, 40, 190, H * 0.66 - 200, 330);
-    wg.addColorStop(0, 'rgba(247,239,216,0.22)');
-    wg.addColorStop(0.55, 'rgba(247,239,216,0.13)');
-    wg.addColorStop(1, 'rgba(247,239,216,0)');
-    ctx.fillStyle = wg;
-    ctx.beginPath();
-    ctx.ellipse(190, H * 0.66 - 190, 235, 330, 0, 0, Math.PI * 2);
-    ctx.fill();
-  }
-  ctx.restore();
+  // U2 (Frame Quality Review Part 3): the bespoke champagne wash retires —
+  // the panelDark register (lit-edge rim + lifted inks + light contact pool)
+  // now separates the figure from the slab, and the soft subject halo below
+  // remains the engine-standard ambient lift. The old wash's hard edge read
+  // as a white blob behind the head in the BEFORE render.
   subjectHalo(ctx, 165, 430, 300, 0.85);
+  // U2 (Frame Quality Review Part 3 — DARK-PANEL SEPARATION): the panelDark
+  // register rides the rig — lifted leg/torso inks, the gold lit-edge rim,
+  // a light contact pool instead of a dark shadow on the dark slab. The
+  // figure separates from the emerald field (the D2 swallowed-figure class);
+  // the champagne wash and subject halo stay as the ambient layer.
   hostSmall(g, hostXInFrame(155, 2.05), 'crossed', 47, g.H * 0.66, 2.05, 0, 'aha', 1.4, 1, true, 0.4,
     undefined, undefined, undefined,
-    undefined, undefined, undefined, undefined, undefined, '#C4586B');
+    undefined, undefined, undefined, undefined, undefined, '#C4586B', true);
 
   // F-30/U6 (audit): restore the citation signature on the film's most
   // dramatic card — every kill beat now carries its own source line.
