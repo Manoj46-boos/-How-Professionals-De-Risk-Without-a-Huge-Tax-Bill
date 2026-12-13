@@ -103,7 +103,13 @@ function ledgerCard(
   ctx.translate(0, (1 - easeOutCubic(cp)) * 18);
   card(ctx, x, y, w, h, { r: 20 });
   registerRect('ledger:' + head.slice(0, 14), x, y, w, h);
-  setFont(ctx, 25, 700);
+  // U-AUDIT U8 (THE EVIDENCE-TEXT FLOOR): the ledger is the film's
+  // "show your work" card — its head and row labels rendered at 25/24px,
+  // under the film's own 34px label floor and the first thing the 320px
+  // feed dissolved. Head and labels lift to the 30px register; the values
+  // keep their 38px display serif. The S10 ellipsis shrink still governs
+  // any overflow.
+  setFont(ctx, 30, 700);
   ctx.fillStyle = PALETTE.goldDeep;
   ctx.textAlign = 'left';
   ctx.fillText(head, x + 30, y + 46);
@@ -143,7 +149,7 @@ function ledgerCard(
     const valueLeft = x + w - 30 - valueW;
     const maxLabelW = valueLeft - (x + 30) - 24;
     let label = r.label;
-    setFont(ctx, 24, 600);
+    setFont(ctx, 30, 600); // U8: was 24 — the label floor
     if (ctx.measureText(label).width > maxLabelW && maxLabelW > 60) {
       while (ctx.measureText(label + '…').width > maxLabelW && label.length > 4) {
         label = label.slice(0, -1);
@@ -459,7 +465,7 @@ export function crossChartScene(g: SceneCtx): void {
     // U1 (D1 fix): the palm target steps further up-left of the crossing —
     // clear of the swapped endpoint labels (BALLMER above the tip, GATES
     // below) and of the forearm plane that plated them in the BEFORE render.
-    hostSmall(g, cx + cw * 0.88 - 130, 'pointR', 31, g.H * 0.66, 1.6, 0, 'aha', 1.4, 1, true, 0.4,
+    hostSmall(g, cx + cw * 0.88 - 130, 'pointR', 31, 300 + H * 0.44 + 6, 1.6, 0, 'aha', 1.4, 1, true, 0.4,
       undefined, undefined, { x: cx + cw * 0.88 - 60, y: cy + ch * 0.36 - 40, hand: 'palm', easeAt: 900 },
       undefined, undefined, undefined, undefined, 900);
   } else if (mode === 'hook') {
@@ -467,7 +473,7 @@ export function crossChartScene(g: SceneCtx): void {
     // quiet left lane, presenting INTO the frame — no contact solve onto
     // the datum, no cast pile-up. The crossing chip moves ABOVE the datum
     // (the block below) so the film's thesis address is never occluded.
-    hostSmall(g, 420, 'pointR', 31, g.H * 0.66, 1.6, 0, 'aha', 1.4, 1, true, 0.4,
+    hostSmall(g, 420, 'pointR', 31, 300 + H * 0.44 + 6, 1.6, 0, 'aha', 1.4, 1, true, 0.4,
       undefined, undefined, undefined, 'right', undefined, undefined, undefined,
       (s as { opening?: boolean }).opening ? 1100 : undefined);
   } else if (mode !== 'build-b') {
@@ -486,7 +492,7 @@ export function crossChartScene(g: SceneCtx): void {
     // hostPlace the presenter stands from frame 0 — at x=130 his head sat
     // on the y-axis "100" label. The mark moves to x=300: right of the
     // label column, left of the counters, still presenting into the frame.
-    hostSmall(g, (s as { hostPlace?: boolean }).hostPlace ? 360 : 130, 'present', 31, g.H * 0.66, 1.6, 0, 'aha', 1.4, 1, true, 0.4,
+    hostSmall(g, (s as { hostPlace?: boolean }).hostPlace ? 360 : 130, 'present', 31, 300 + H * 0.44 + 6, 1.6, 0, 'aha', 1.4, 1, true, 0.4,
       undefined, undefined, undefined, undefined, undefined, undefined, undefined,
       (s as { opening?: boolean }).opening ? 1100 : undefined);
   }
@@ -811,7 +817,7 @@ export function drawdownChartScene(g: SceneCtx): void {
   // S-3/R2 (review Part 3): the Enron beats keep the presenter too — the
   // figureless section dropped the channel's retention contract during its
   // most narrative beat. Same behind-the-data split draw as UNH.
-  hostSmall(g, 450, 'pointR', 35, g.H * 0.66, 1.75, 0, 'aha', 1.4, 1, true, 0.4,
+  hostSmall(g, 450, 'pointR', 35, 300 + H * 0.44 + 6, 1.75, 0, 'aha', 1.4, 1, true, 0.4,
     undefined, undefined, undefined, undefined, undefined, undefined, 'far');
   lineChart(ctx, {
     x: cx, y: cy, w: cw, h: ch,
@@ -923,7 +929,7 @@ export function drawdownChartScene(g: SceneCtx): void {
   // left flank and the point arc stops short of the peak annotation.
   // UPGRADE F-19: the 'rest' pass completes the far/rest split opened
   // before the lineChart — one figure, the curve passing behind his torso.
-  hostSmall(g, 450, 'pointR', 35, g.H * 0.66, 1.75, 0, 'aha', 1.4, 1, true, 0.4,
+  hostSmall(g, 450, 'pointR', 35, 300 + H * 0.44 + 6, 1.75, 0, 'aha', 1.4, 1, true, 0.4,
     undefined, undefined, undefined, undefined, undefined, undefined, 'rest');
 }
 
@@ -1771,8 +1777,12 @@ export function lockupScene(g: SceneCtx): void {
   const catchRows = mode === 'marriage'
     ? [{ label: 'seven years, or the deal unwinds', value: '7 YRS', tone: 'gold' as const }]
     : [{ label: 'early exit → stock back', value: '+1–2%', tone: 'down' as const },
-       { label: 'exit fees on the way out', value: '2 LAYERS', tone: 'down' as const }];
-  ledgerCard(ctx, W - 520 - 80, H * 0.235, 520, 128 + catchRows.length * 58 + (mode === 'marriage' ? 40 : 20),
+       { label: 'exit fees, twice over', value: '2 LAYERS', tone: 'down' as const }];
+  // U-AUDIT U8 iter-2 (THE NEW TRUNCATION): the 30px label floor on the
+  // 520-wide card re-introduced the ellipsis path the F-31 reword had
+  // retired ("early exit → stock b…", panel-measured). The card widens to
+  // 580 — the label column clears the value column at the raised floor.
+  ledgerCard(ctx, W - 580 - 80, H * 0.235, 580, 128 + catchRows.length * 58 + (mode === 'marriage' ? 40 : 20),
     catchHead, catchRows, t, 700,
     mode === 'marriage' ? 'A marriage. With a pre-nup you cannot sign.' : 'benchmark ghost: the sell-anytime route pays all of these');
   // U5 (Frame Quality Review — the year-7 seal, second pass): the seal now
@@ -2912,7 +2922,12 @@ export function payoffDiagramScene(g: SceneCtx): void {
       // whole torso; at 0.30 the path rides above his head and only the
       // floor line he holds passes at his feet.
       drawStickmanV2(ctx, cx + cw * 0.30, yOf(85) + 4, 1.30, t,
-        { pose: POSES.crossed, variant: 'suit', look: 0.5, scarf: false }, 23);
+        // U-AUDIT U6 (THE TWIN READ): the Cuban suit now differs from the
+        // host at any rig — the tie kite runs 1.5x local width and the gaze
+        // commits DOWN the price path (his own object), while the host
+        // presents at the cap line. Pose/gaze/accessory: a cast member,
+        // never a cloned host.
+        { pose: POSES.crossed, variant: 'suit', look: 0.5, scarf: false, suitTieScale: 1.5 }, 23);
       ctx.restore();
     }
   }
@@ -3022,7 +3037,9 @@ export function payoffDiagramScene(g: SceneCtx): void {
     // (yOf(85)+2) — the fixed [0,260] scale shares coordinates with the
     // chart, so the cane visually plants on the floor it is about.
     { x: payoffHostX - 90, y: yOf(85) + 2, hand: 'palm', easeAt: 1300 },
-    undefined, undefined, undefined, undefined,
+    // U-AUDIT U6: the host's head commits toward the Cuban suit (his scene
+    // partner) — the two figures read as cast in conversation, not clones.
+    'left', undefined, undefined, undefined,
     // E3: on the cost beat the free weight-shift verb stages the surrender
     // — he LEANS, worn, on the frame's K stem (the grip pose key).
     // E5: on the floor beat he WALKS to the collar's free column.
@@ -3039,7 +3056,7 @@ export function payoffDiagramScene(g: SceneCtx): void {
       // C-16 (Frame Quality Review — THE CAST MUST NOT READ AS THE HOST
       // TWICE): the in-chart protagonist carries his name chip — a suit
       // with a name reads as a character, never as the host twice.
-      chip(ctx, 'CUBAN', cx + cw * 0.46 - 52, yOf(85) - 372, { size: 30, bg: PALETTE.goldWash, fg: PALETTE.goldDeep, border: rgba(PALETTE.gold, 0.6) });
+      chip(ctx, 'CUBAN', cx + cw * 0.46 - 56, yOf(85) - 372, { size: 34, bg: PALETTE.goldWash, fg: PALETTE.goldDeep, border: rgba(PALETTE.gold, 0.6) });
       ctx.restore();
     }
   }
@@ -3736,7 +3753,7 @@ export function decisionTableScene(g: SceneCtx): void {
         }
         ctx.fillStyle = col;
         lines.forEach((ln, i) => {
-          setFont(ctx, i === 0 ? 30 : 27, 600);
+          setFont(ctx, i === 0 ? 30 : 30, 600); // U8: cells at the 30px register
           ctx.fillText(ln, cx, y + 32 + i * 30);
         });
         // U-AUDIT U7: the cell text joins the registry under its own row's
@@ -3871,12 +3888,15 @@ export function sequenceStackScene(g: SceneCtx): void {
   const shown = stage === 1 ? layers.slice(0, 2) : stage === 2 ? layers.slice(2) : layers;
   const ghostOf = stage === 2 ? layers.slice(0, 2) : [];
   let y = H * 0.272;
-  // stage 2: the core layers hold as 0.26-alpha ghosts — context, not
-  // competitors for the eye.
+  // U-AUDIT F-13 iter-2 (THE PERMANENT WASH): the 0.26 ghost hold read as
+  // the same mid-fade wash the clock fix retired — the panel scored the
+  // top rows "washed, not committed" on the AFTER evidence. The hold lifts
+  // to 0.5 alpha with a deeper ink: the rows read as committed context
+  // that has stepped back, never as a frame caught mid-dissolve.
   for (let gi = 0; gi < ghostOf.length; gi++) {
     const gy2 = H * 0.272 + gi * 124;
     ctx.save();
-    ctx.globalAlpha = 0.26;
+    ctx.globalAlpha = 0.72;
     const gw2 = W * 0.62 - gi * 60;
     gildedCard(ctx, 190 + gi * 30, gy2, gw2, 112, undefined);
     setFont(ctx, 42, 700, FONT_DISPLAY);
@@ -3890,7 +3910,12 @@ export function sequenceStackScene(g: SceneCtx): void {
   }
   if (stage === 2) y = H * 0.272 + ghostOf.length * 124 + 16;
   for (let i = 0; i < shown.length; i++) {
-    const lp = clamp01((t - 350 - i * 380) / 550);
+    // U-AUDIT F-13 (REVEAL CLOCKS): the 380ms stagger x 550ms fade kept
+    // every row at mid-alpha for ~0.9s — the sampled frames read as washed
+    // ghost rows on the champagne room. The stagger tightens to 280ms and
+    // the fade to 420ms: rows commit while the eye is still on the stack,
+    // and no row idles below alpha 0.6 for more than ~0.3s.
+    const lp = clamp01((t - 350 - i * 280) / 420);
     if (lp <= 0) continue;
     ctx.save();
     ctx.globalAlpha = lp;

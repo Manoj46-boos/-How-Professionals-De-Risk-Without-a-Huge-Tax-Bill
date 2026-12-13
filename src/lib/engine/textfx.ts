@@ -293,7 +293,12 @@ export function drawCaptions(
   // enough to never read as flicker, slow enough to not pop.
   const appearAt = handoff ? active.start - 120 : active.start - 40;
   const fadeIn = handoff ? clamp01((tMs - appearAt) / 30) : clamp01((tMs - appearAt) / 80);
-  const fadeOut = tMs > active.end ? (handoff ? 1 : 1 - clamp01((tMs - active.end) / 260)) : 1;
+  // U-AUDIT FIX-6 (F-04 — THE 40% GHOST): the 260ms exit left the pill
+  // lingering at ~40% alpha through the beat's tail — on the champagne/gold
+  // rooms the sampled frames read as a ghost sentence behind the furniture.
+  // The exit now completes in 150ms (crisp, symmetric with the 80ms entry):
+  // no half-alpha pill survives into the pause.
+  const fadeOut = tMs > active.end ? (handoff ? 1 : 1 - clamp01((tMs - active.end) / 150)) : 1;
   const fade = Math.min(fadeIn, fadeOut);
   // P5 (100-judge audit §13 — THE CAPTION PILL MOVES): the only element on
   // screen for all 35,000 frames entered with alpha only. The pill now
@@ -332,6 +337,16 @@ export function drawCaptions(
   ctx.globalAlpha = fade;
   ctx.lineWidth = 2;
   ctx.strokeStyle = rgba(PALETTE.gold, 0.5);
+  roundRect(ctx, px, py, widest + 68, totalH, 18);
+  ctx.stroke();
+  // UPGRADE FIX-4 (audit Part 2, P1 — THE GHOST PILL): on the champagne and
+  // gold rooms the near-white plate at 0.92 measured <1.15:1 against the
+  // wash — the karaoke sentence read as bare ghost text plated by the
+  // bottom furniture (verified on the co-six beat). A second ink hairline
+  // (0.32) gives the plate a visible edge on every room while the gold
+  // hairline keeps the design system.
+  ctx.lineWidth = 2;
+  ctx.strokeStyle = rgba(PALETTE.ink, 0.32);
   roundRect(ctx, px, py, widest + 68, totalH, 18);
   ctx.stroke();
   // the voice mark — the INGOT bullet (the film's own object)

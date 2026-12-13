@@ -356,8 +356,15 @@ export function hostSceneV2(g: SceneCtx): void {
   // must clear the headline column (W*0.47 = 902) at 0.325·W + 37 + 233
   // = 894 ✓. The old 0.34 block (653px) plated the headline by 13-20px
   // whenever the drift ran right — caught by the full-film guard sweep.
-  // Set: 461 / 547 / 624 — genuine 86-163px crossings, all walkable.
-  const BLOCKS = [W * 0.24, W * 0.285, W * 0.325];
+  // U-AUDIT U7 (THE STAGE IS THE WALK'S FLOOR): the certified set spanned
+  // 86-163px — LESS than half a natural stride pair (~434px at the hero
+  // rig), so even the cadence law could only stage a step-and-settle. The
+  // blocks widen to 403/557/710 (0.21/0.29/0.37W): 154-307px crossings =
+  // 0.4-0.7 stride pairs, real crossings the keyed walk can perform. The
+  // top block keeps the figure's raised-hand envelope under the headline
+  // column's floor, and the walkFrom floor (240) still yields up to ~470px
+  // of travel — 1.08 full stride pairs on the long crossings.
+  const BLOCKS = [W * 0.21, W * 0.27, W * 0.345]; // U7 iter-2: the top block pulls back — at 0.37W the head (with camera drift) grazed the kicker chip's left edge (measured)
   const blockX = (idx: number): number => BLOCKS[Math.max(0, Math.min(BLOCKS.length - 1, idx))];
   const blockFor = (id?: string): number => {
     if (!id) return W * 0.34; // not speaking → the house block (centre of the set)

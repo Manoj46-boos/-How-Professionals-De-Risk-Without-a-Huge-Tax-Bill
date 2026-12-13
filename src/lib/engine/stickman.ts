@@ -135,9 +135,17 @@ export const POSES: Record<string, Pose> = {
   think: { ...base(), rAU: 14, rAL: 150, lAU: -14, lAL: -10, headTilt: 5, browRaise: 0.35 },
   shrug: { ...base(), lAU: -20, lAL: -30, rAU: 58, rAL: 118, headTilt: 6, browRaise: 0.6, smile: 0.15, pelvisTilt: 4, shoulderTilt: -3 }, // P1-4 iterate: the shrug goes ASYMMETRIC (the far arm rests, the near hand offers) — the symmetric both-arms-flung still was the mannequin tell at the co-question beat
   wave: { ...base(), rAU: 104, rAL: 152, lAU: -8, lAL: -6, smile: 0.7, browRaise: 0.4 },
-  count1: { ...base(), lAU: -96, lAL: -110, rAU: 10, rAL: 8, headTilt: -2, lHand: 'count1' },
-  count2: { ...base(), lAU: -96, lAL: -110, rAU: 104, rAL: 120, headTilt: -2, lHand: 'count2' },
-  count3: { ...base(), lAU: -96, lAL: -110, rAU: 104, rAL: 120, headTilt: -2, smile: 0.4, lHand: 'count3' },
+  // U-AUDIT F-08 (THE COUNTER-COLUMN COUNT): the count poses raised the FAR
+  // arm up-LEFT (-96/-110) — away from the right-side headline column, with
+  // the count hand crossing the chin zone from behind the torso (measured
+  // on the e1-intro strip: the counting hand sat at head height on the
+  // OPPOSITE side of the frame from the words being counted). The count now
+  // rides the NEAR arm on an up-right diagonal (118/135): the counted
+  // fingers are visible IN FRONT of the torso, the gesture aims at the
+  // headline column it counts, and the hand stays ~80px clear of the head.
+  count1: { ...base(), rAU: 118, rAL: 135, headTilt: -2, rHand: 'count1' },
+  count2: { ...base(), rAU: 118, rAL: 135, headTilt: -2, rHand: 'count2' },
+  count3: { ...base(), rAU: 118, rAL: 135, headTilt: -2, smile: 0.4, rHand: 'count3' },
   // PHASE-1 VISUAL AUDIT (report Phase 1 — poses re-keyed AS SILHOUETTES;
   // frame evidence BEFORE_fix3-poses_climb): the old key had BOTH arms
   // overhead (lAU -104 / rAU 134) — the silhouette read as a cheer, not
@@ -1326,6 +1334,19 @@ export function walkIn(
    *  path still matches — scrub-stable either way. */
   pSeed?: number
 ): { x: number; pose: Pose; walking: boolean; phase: number } {
+  // UPGRADE FIX-2 (audit Part 2, P0 — THE 0.8s-PER-STEP FLOAT): the film's
+  // stage-block routes (86-260px) are shorter than ONE natural stride pair
+  // (~434 screen px at the hero rig), so the distance-keyed cycle stretched
+  // a single step across the whole entrance — a slow-motion float, not a
+  // walk. The walk now runs at a natural cadence (~1.05s per stride pair):
+  // duration derives from the route length, clamped to [500, dur]. Phase
+  // stays distance-keyed, so the planted-foot math is untouched.
+  {
+    const route0 = Math.abs(to - from);
+    const strideNat = 129 * 1.15 * Math.max(0.1, rigScale || 1);
+    const cycles = Math.max(0.45, route0 / strideNat);
+    dur = Math.max(500, Math.min(dur, cycles * 1050));
+  }
   const p = dur > 0 ? clamp01(t / dur) : 1;
   const e = walkEase(p);
   const x = lerp(from, to, e);

@@ -313,19 +313,34 @@ export function bigTextScene(g: SceneCtx): void {
       ctx.globalAlpha = ep * 0.95;
       // the chapter recap rail — the six exits, one measured row
       const railItems = ['1 10b5-1', '2 EXCHANGE FUND', '3 DIRECT INDEXING', '4 COLLARS', '5 CRT / DAF', '6 LEVERED L/S'];
-      setFont(ctx, 28, 600); // U6: 22px sub-floor recap chips
+      // UPGRADE FIX-5 (audit Part 2, P1 — THE MERGED FURNITURE BAND): the
+      // recap chips printed at 22px (below the film's own 34px label floor)
+      // and the subscribe row sat 13px under them — at feed scale the two
+      // rows merged into one unreadable band. Chips rise to the label
+      // floor (30px), the rail lifts to 0.595H and the CTA row drops to
+      // 0.70H: two rows, 60px of daylight between them.
+      setFont(ctx, 30, 600);
       const gap2 = 22;
-      const widths = railItems.map((tx) => ctx.measureText(tx).width + 44);
-      const railW = widths.reduce((a, b) => a + b, 0) + gap2 * (railItems.length - 1);
-      let rx = (W - railW) / 2;
+      let widths = railItems.map((tx) => ctx.measureText(tx).width + 44);
+      let railW = widths.reduce((a, b) => a + b, 0) + gap2 * (railItems.length - 1);
+      // U-5b: at 30px the rail ran past the reacting host's column (W*0.79)
+      // and chip 6 plated under his body. The rail caps at 68% of the frame
+      // and the chip padding shrinks to fit — chip 6 stays clear of the host.
+      const railCap = W * 0.68;
+      if (railW > railCap) {
+        const k = (railCap - gap2 * (railItems.length - 1)) / (railW - gap2 * (railItems.length - 1));
+        widths = widths.map((w2) => w2 * k);
+        railW = railCap;
+      }
+      let rx = (W - railW) / 2 - W * 0.04;
       railItems.forEach((tx, i) => {
-        chip(ctx, tx, rx, H * 0.625, { size: 22, bg: PALETTE.white, fg: PALETTE.inkSoft, border: rgba(PALETTE.gold, 0.4) });
+        chip(ctx, tx, rx, H * 0.595, { size: 30, bg: PALETTE.white, fg: PALETTE.inkSoft, border: rgba(PALETTE.gold, 0.4) });
         rx += widths[i] + gap2;
       });
       // the subscribe chip + the next-video plate
       const sbW = 330, nvW = 660, gap3 = 30;
       const rowX = (W - (sbW + gap3 + nvW)) / 2;
-      const rowY = H * 0.68, rowH2 = 56;
+      const rowY = H * 0.70, rowH2 = 56;
       ctx.fillStyle = rgba(PALETTE.shadow, 0.14);
       roundRect(ctx, rowX - 5, rowY + 10, sbW, rowH2, 16);
       ctx.fill();

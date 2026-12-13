@@ -333,9 +333,15 @@ export function hostSmall(
   // the mouth OPEN in a gasp (talk 0.88 drives the round-O shape, and the
   // jaw2x multiplier doubles it) — a paused/closed mouth on a shock face
   // read as "presenting", not reacting.
+  // U-AUDIT U9 (THE HELD MASK): during a reaction window the talk envelope
+  // went to a CONSTANT 0.88 — the mouth froze in one shape for the whole
+  // take (the measured "posing, not performing" register). The gasp now
+  // breathes with the word clock: the mutter rides at 25% amplitude under
+  // the reaction, and the gasp floor modulates 0.31-0.88 with the words.
+  const talkR = g.speaking ? talkAt(g.beatT, g.wordTimes) : 0;
   const talk = Math.max(
-    g.speaking ? talkAt(g.beatT, g.wordTimes) * (1 - reaction) : 0,
-    0.88 * reaction
+    talkR * (1 - 0.75 * reaction),
+    0.88 * reaction * Math.max(0.35, talkR)
   );
   // v10.1: hostBody — the guard's host-vs-content pass needs the full body,
   // not just the feet band (the statCards host plated a card unseen).
@@ -1489,7 +1495,7 @@ export function barsCompareScene(g: SceneCtx): void {
     // barsCompare beats are unaffected (keyed by sceneKey).
     reactionAt(String(g.beat.scene.sceneKey || ''), g.t, g.d) > 0 ? 1 : 0,
     'aha', 1.4, 1, true, 0.4,
-    undefined, undefined, { x: 233, y: 500, hand: 'fist' as const }, 'right',
+    undefined, undefined, { x: 233, y: 514, hand: 'fist' as const }, 'right',
     undefined, undefined, 'far');
   const bars = (s.bars as any[]) || [];
   // UPGRADE P13: track W-620 → W-460 — on the fee beats (no right-column
@@ -1662,7 +1668,7 @@ export function barsCompareScene(g: SceneCtx): void {
   // presenter fully inside the left frame edge at every camera state —
   // and the fist contact follows the cap.
   hostSmall(g, hostXInFrame(105, 1.15), 'present', 13, H * 0.66, 1.15, 0, 'aha', 1.4, 1, true, 0.4,
-    undefined, undefined, { x: 233, y: 500, hand: 'fist' as const }, 'right',
+    undefined, undefined, { x: 233, y: 514, hand: 'fist' as const }, 'right',
     undefined, undefined, 'rest');
 }
 

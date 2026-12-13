@@ -1677,6 +1677,8 @@ export function drawStickmanV2(
      *  per-character accent that keeps two suits readable as two PEOPLE at
      *  any rig (Gates gold / Ballmer green on the cold-open cast). */
     suitTie?: string;
+    /** U-AUDIT U6: widens the suit's tie kite (1.5 on the Cuban suit). */
+    suitTieScale?: number;
     /** BLUEPRINT Phase 2 (report §11): the reaction-beat jaw multiplier —
      *  the shock/wry/warm poses drive a 2x jaw opening on the twist so the
      *  gasp reads at 320px. Drive from the reaction envelope at the call
@@ -2252,7 +2254,12 @@ export function drawStickmanV2(
   // U2 (dark-panel separation): on dark furniture the ONE-ink system lifts
   // toward ivory so every limb mass separates from the slab (the report's
   // tone lift; the silhouette edges stay ink via the stroke contrast).
-  const ink = r.panelDark ? hexLerp(PALETTE.ink, '#E8DFC8', 0.22) : PALETTE.ink; // R2 (reviewer round 2): 0.42 desaturated the figure to washed gray; 0.22 keeps ink-dark limbs that still separate
+  // UPGRADE FIX-3 (audit Part 2, P0 — THE FIGURE THAT DISSOLVED INTO THE
+  // KILL CARD): the 0.22 lift left the limbs within ~8 RGB points of the
+  // #0E1F19 panel — the presenter's body merged into the slab on the film's
+  // dramatic beat (measured at 1080p). 0.55 puts every limb ~3 registers
+  // above the panel while the gold rim + the ivory head keep the identity.
+  const ink = r.panelDark ? hexLerp(PALETTE.ink, '#E8DFC8', 0.55) : PALETTE.ink;
   // AUDIT-ROUND-3 (Fix 1 — ONE INK): the two-tone split (#3A4A45 far vs
   // #1F3328 near, at different widths) was read by two independent
   // judges as a rigging error — "the legs are two different widths with
@@ -2743,20 +2750,24 @@ export function drawStickmanV2(
       // UPGRADE U-C1: the tie wedge widens 6.4 -> 8.4 local units (+31%) —
       // at side rigs the ivory kite keeps >=12px of screen width, the
       // suit's one feed-survivable accent per the report's C1 numbers.
+      // U-AUDIT U6 (THE TWIN READ): call sites may widen the kite further
+      // via r.suitTieScale (1.5 on the payoffDiagram's Cuban suit) — the
+      // cast member's silhouette differs from the host's at any rig.
       // U-AUDIT C-05 (TWINS AT SMALL RIGS): both suits shared the one ivory
       // kite, so the cold-open's two decision-makers collapsed into copies.
       // The tie tone is now a prop (r.suitTie) — the crossChart cast reads
       // Gates (gold kite) against Ballmer (green kite), two PEOPLE at any
       // rig; call sites without the prop keep the ivory accent.
       ctx.fillStyle = r.suitTie ?? '#F7EFD8';
+      const tw = 1.5 * (r.suitTieScale ?? 1);
       ctx.beginPath();
-      ctx.moveTo(neckX - 4.2, neckY + 6);
-      ctx.lineTo(neckX + 4.2, neckY + 6);
-      ctx.lineTo(neckX + 2.9, neckY + 13);
-      ctx.lineTo(neckX + 5.8, neckY + 36);
+      ctx.moveTo(neckX - 4.2 * tw, neckY + 6);
+      ctx.lineTo(neckX + 4.2 * tw, neckY + 6);
+      ctx.lineTo(neckX + 2.9 * tw, neckY + 13);
+      ctx.lineTo(neckX + 5.8 * tw, neckY + 36);
       ctx.lineTo(neckX, neckY + 42);
-      ctx.lineTo(neckX - 5.8, neckY + 36);
-      ctx.lineTo(neckX - 2.9, neckY + 13);
+      ctx.lineTo(neckX - 5.8 * tw, neckY + 36);
+      ctx.lineTo(neckX - 2.9 * tw, neckY + 13);
       ctx.closePath();
       ctx.fill();
     }
@@ -2996,17 +3007,49 @@ export function drawStickmanV2(
       );
       const aboveBand = ownSceneY < pt.y - 8;
       if (!aboveBand && dRect < cl) {
+        // UPGRADE FIX-1 (audit Part 2, P0 — THE HAND ON THE HEADLINE): the
+        // old solve refused to fire whenever the boundary point sat beyond
+        // 1.15x arm span — a hand parked DEEP inside the reading column
+        // (the e4-out reprise) kept plating the serif glyphs. The solve now
+        // ALWAYS fires: the boundary target is clamped into honest arm
+        // reach, the IK straightens toward it, and the drawn hand
+        // terminates at full extension TOWARD the column edge — pointing
+        // AT the type, never ON it.
         const cand = nearOn(ownSceneX, ownSceneY);
-        const tLx = ((cand.x - cx) / scale) * flipP;
-        const tLy = (cand.y - groundY) / scale;
-        if (Math.hypot(tLx - shXp, tLy - shYp) <= (U_ARM + L_ARM) * 1.15) {
-          target = cand;
-          fire = true;
+        let tLx = ((cand.x - cx) / scale) * flipP;
+        let tLy = (cand.y - groundY) / scale;
+        const REACHC = (U_ARM + L_ARM) * 0.98;
+        const dB = Math.hypot(tLx - shXp, tLy - shYp) || 1;
+        if (dB > REACHC) {
+          tLx = shXp + ((tLx - shXp) / dB) * REACHC;
+          tLy = shYp + ((tLy - shYp) / dB) * REACHC;
         }
+        target = { x: cx + flipP * tLx * scale, y: groundY + tLy * scale, inside: false };
+        fire = true;
       }
     } else {
       fire = (pt.strength ?? 1) > 0.02;
-      if (fire) target = nearOn(shSceneX, shSceneY);
+      if (fire) {
+        // U-AUDIT U5-A (THE SHOULDER-ANCHORED SOLVE): strength mode anchored
+        // the boundary target to the SHOULDER — when the shoulder sat inside
+        // the expanded rect (near targets: the barsCompare valur fist sat
+        // 3.5px above the shoulder line, so the head gate handed over a
+        // rect the shoulder is inside), nearOn() collapsed the target onto
+        // the shoulder itself and the arm hung at its side while the scene
+        // declared a grip on the data. The anchor is now the pose's OWN
+        // HAND (what the solve aims), clamped into honest reach — the hand
+        // travels to the nearest honest point on the target's boundary.
+        const candS = nearOn(ownSceneX, ownSceneY);
+        let tLx2 = ((candS.x - cx) / scale) * flipP;
+        let tLy2 = (candS.y - groundY) / scale;
+        const REACHS = (U_ARM + L_ARM) * 0.98;
+        const dS = Math.hypot(tLx2 - shXp, tLy2 - shYp) || 1;
+        if (dS > REACHS) {
+          tLx2 = shXp + ((tLx2 - shXp) / dS) * REACHS;
+          tLy2 = shYp + ((tLy2 - shYp) / dS) * REACHS;
+        }
+        target = { x: cx + flipP * tLx2 * scale, y: groundY + tLy2 * scale, inside: false };
+      }
     }
     if (fire && target) {
       const tLxp = ((target.x - cx) / scale) * flipP;
@@ -3212,6 +3255,59 @@ export function drawStickmanV2(
       const sol = e1 <= e2 ? ik : ik2;
       pose.rAU = sol.aU;
       pose.rAL = sol.aL;
+    }
+    // UPGRADE FIX-1b (audit Part 2, P0 — THE HAND ON THE HEADLINE, root
+    // cause): the keep-out test above checks the SHOULDER anchor, so a
+    // forearm that swings INTO a registered reading column while the
+    // shoulder stays clear shipped uncorrected — the measured e4-out
+    // reprise frame (+2.2s) printed the fist over the serif's first word.
+    // The test now runs on the FK'd HAND as well: when the drawn hand falls
+    // inside a reading rect, the solve re-aims at the nearest edge point,
+    // clamped into honest arm reach. Pure f(pose, rects) — scrub-safe.
+    {
+      const fkAU = pose.rAU * D2R, fkAL = pose.rAL * D2R;
+      const hxL = handX0 + Math.sin(fkAU) * U_ARM + Math.sin(fkAL) * L_ARM;
+      const hyL = handY0 + Math.cos(fkAU) * U_ARM + Math.cos(fkAL) * L_ARM;
+      // U-1b margin: the test point is the WRIST; the point/mitten glyph's tip
+      // reaches ~1.5 hand-units past it (~60 screen px at the hero rig). The
+      // margin must cover the glyph tip or the finger still plates the edge
+      // glyphs (measured: wrist 36px clear, fingertip ON the 'T').
+      const handHit = keepout.handBlocked(hxL, hyL, cx, groundY, scale, 130);
+      if (typeof process !== 'undefined' && process.env.DBG_PT) console.log('[dbg-h] hand scene', (cx+hxL*scale).toFixed(0), (groundY+hyL*scale).toFixed(0), 'hit', handHit ? handHit.label : 'no', 'walk', r.walkPhase !== undefined, 'contact', r.contact ? 'yes' : 'no', 'pointAt', r.pointAt ? (r.pointAt.enforce ? 'enforce' : 'strength') : 'no');
+      if (typeof process !== 'undefined' && process.env.DBG_PT) console.log('[dbg-h] hand local', hxL.toFixed(0), hyL.toFixed(0), 'hit', handHit ? handHit.label : 'no', 'cx', cx.toFixed(0), 'gy', groundY.toFixed(0), 'sc', scale.toFixed(2), 'rects', JSON.stringify(keepout.keepOutRects()), );
+      if (handHit) {
+        const dxT = handHit.x - handX0, dyT = handHit.y - handY0;
+        const dT = Math.hypot(dxT, dyT) || 1;
+        const REACH2 = (U_ARM + L_ARM) * 0.98;
+        const tx2 = dT > REACH2 ? handX0 + (dxT / dT) * REACH2 : handHit.x;
+        const ty2 = dT > REACH2 ? handY0 + (dyT / dT) * REACH2 : handHit.y;
+        const elbLX2 = handX0 + Math.sin(pose.rAU * D2R) * U_ARM;
+        const elbLY2 = handY0 + Math.cos(pose.rAU * D2R) * U_ARM;
+        const ikA = armIk(handX0, handY0, tx2, ty2, U_ARM, L_ARM, 1);
+        const ikB = armIk(handX0, handY0, tx2, ty2, U_ARM, L_ARM, -1);
+        // U7 follow-up (THE ELBOW THROUGH THE COLUMN): the pushed HAND can
+        // clear the reading rect while the solved ELBOW stays inside it —
+        // the forearm then crosses the glyphs the hand avoided (measured on
+        // the e1-intro block-3 frame). Pick the IK solution whose ELBOW is
+        // outside the rect; when both elbows sit inside, drop the arm to
+        // the resting register — the gesture yields to the type.
+        const elbInside = (ik3: { aU: number; aL: number }): boolean => {
+          const ex3 = handX0 + Math.sin(ik3.aU * D2R) * U_ARM;
+          const ey3 = handY0 + Math.cos(ik3.aU * D2R) * U_ARM;
+          const hit3 = keepout.handBlocked(ex3, ey3, cx, groundY, scale, 12);
+          return hit3 !== null;
+        };
+        const aInside = elbInside(ikA);
+        const bInside = elbInside(ikB);
+        let sol2: { aU: number; aL: number };
+        if (aInside && bInside) {
+          sol2 = { aU: 10, aL: 8 };
+        } else {
+          sol2 = aInside ? ikB : bInside ? ikA : (Math.hypot(handX0 + Math.sin(ikA.aU * D2R) * U_ARM - elbLX2, handY0 + Math.cos(ikA.aU * D2R) * U_ARM - elbLY2) <= Math.hypot(handX0 + Math.sin(ikB.aU * D2R) * U_ARM - elbLX2, handY0 + Math.cos(ikB.aU * D2R) * U_ARM - elbLY2) ? ikA : ikB);
+        }
+        pose.rAU = sol2.aU;
+        pose.rAL = sol2.aL;
+      }
     }
     return limb2(ctx, handX0, handY0, pose.rAU, pose.rAL, U_ARM, L_ARM, INK.armNear[0], INK.armNear[1], INK.armNear[2], nearArmCol, 0, 0.92); // iter-3: elbow mass
   })();

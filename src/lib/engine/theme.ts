@@ -1048,7 +1048,7 @@ export function drawRoomRail(
     if (family === 'market') {
       // THE TICKER RAIL — the market room's own architecture: an ink tape
       // line with live price tags (up teal / down coral) and a LIVE dot.
-      ctx.strokeStyle = rgba(PALETTE.ink, 0.36);
+      ctx.strokeStyle = rgba(PALETTE.ink, 0.22);
       ctx.lineWidth = 4;
       ctx.beginPath();
       // P0 defect sweep (watermark-vs-chip): the baseline rule started at
@@ -1081,14 +1081,17 @@ export function drawRoomRail(
       const gap = Math.max(24, (tapeEnd - tx - widths.reduce((a, b) => a + b, 0)) / (tags.length - 1));
       tags.forEach(([label, col], i) => {
         const cw = widths[i];
-        ctx.fillStyle = rgba(col, 0.30);
+        // U-AUDIT F-11 (ONE TOP-BAND OWNER): the tape demotes to quiet
+        // chrome (structure, not content — the 3-12% ink-on-field law);
+        // the scene title owns the band, the tape reads beneath it.
+        ctx.fillStyle = rgba(col, 0.16);
         roundRect(ctx, tx, fy - 20, cw, 48, 10);
         ctx.fill();
-        ctx.strokeStyle = rgba(PALETTE.ink, 0.34);
+        ctx.strokeStyle = rgba(PALETTE.ink, 0.20);
         ctx.lineWidth = 2.5;
         roundRect(ctx, tx, fy - 20, cw, 48, 10);
         ctx.stroke();
-        ctx.fillStyle = rgba(PALETTE.ink, 0.62);
+        ctx.fillStyle = rgba(PALETTE.ink, 0.42);
         ctx.textAlign = 'center';
         ctx.fillText(label, tx + cw / 2, fy + 14);
         tx += cw + gap;
