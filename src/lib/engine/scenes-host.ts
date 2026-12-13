@@ -4,7 +4,7 @@
  */
 
 import { clamp01, easeInOutSine, easeOutCubic, easeOutQuad, hashStr, lerp, seamArrival, landPulse } from './easing';
-import { PALETTE, TONE, card, chip, chipWidth, rgba, roundRect, setFont, glowBlob, paintBg, scenePlate, chapterFamily, FONT_DISPLAY, CAPTION_ZONE_TOP, TYPE_FLOOR } from './theme';
+import { PALETTE, TONE, card, chip, chipWidth, rgba, roundRect, setFont, glowBlob, paintBg, scenePlate, chapterFamily, FONT_DISPLAY, CAPTION_ZONE_TOP, TYPE_FLOOR, fitText, FONT_UI} from './theme';
 import { bokehField, drawK3D, drawK, drawIngot, softBloom, kMotifs, lightRays, slideUp, subjectHalo, microShake, impactRing, depthShift } from './effects';
 import { Stickman, POSES, blendPose, walkIn, nodPulse, accentPulse, launchPulse, walkSmear, take, heroTake } from './stickman';
 import { camState } from './effects';
@@ -1039,11 +1039,16 @@ export function hostSceneV2(g: SceneCtx): void {
     setFont(ctx, TYPE_FLOOR, 700);
     ctx.textAlign = 'right';
     ctx.fillStyle = rp > 0 ? PALETTE.goldDeep : PALETTE.ink;
-    ctx.fillText(
-      rp > 0
-        ? `${rp} OF 6 DONE${rp < 6 ? ` — NEXT: ${DT_ROWS[rp][0].toUpperCase()}` : ''}`
-        : 'THE SIX EXITS',
-      fx0 + fw - 24, fy0 + 44);
+    // D22 (visual audit — THE OVERFLOWING RAIL LABEL): '4 OF 6 DONE — NEXT:
+    // CRT / DAF' at the 30px floor measures ~470px — wider than the ladder
+    // card on the split-stage beats, so the tail printed over the card's
+    // left neighbor. fitText caps it inside the card (shortens the NEXT
+    // tail first, then steps the size down to the floor — never clipped).
+    const railLabel = rp > 0
+      ? `${rp} OF 6 DONE${rp < 6 ? ` — NEXT: ${DT_ROWS[rp][0].toUpperCase()}` : ''}`
+      : 'THE SIX EXITS';
+    fitText(ctx, railLabel, fx0 + fw - 24, fy0 + 44, fw - 48, TYPE_FLOOR, 700, FONT_UI,
+      rp > 0 ? PALETTE.goldDeep : PALETTE.ink);
     ctx.restore();
   }
   // S-4/R3 (review Part 3): the chartstand easel block is RETIRED — the

@@ -112,7 +112,11 @@ function ledgerCard(
   setFont(ctx, 30, 700);
   ctx.fillStyle = PALETTE.goldDeep;
   ctx.textAlign = 'left';
-  ctx.fillText(head, x + 30, y + 46);
+  // S5 (visual audit — NO-TRUNCATION RULE): the head line is measured and
+  // steps down to the 26px floor inside its own column — all-caps 30px
+  // heads ('THE TRADE — AT A GLANCE' ≈ 460px in a 470px card) clipped at
+  // the card's right edge in the audit render.
+  fitText(ctx, head, x + 30, y + 46, w - 60, 30, 700, FONT_UI, PALETTE.goldDeep);
   ctx.strokeStyle = rgba(PALETTE.gold, 0.5);
   ctx.lineWidth = 2;
   ctx.beginPath();
@@ -146,16 +150,32 @@ function ledgerCard(
     // feed twin, not as decoration.
     setFont(ctx, 38, 700, FONT_DISPLAY);
     const valueW = ctx.measureText(r.value).width;
-    const valueLeft = x + w - 30 - valueW;
+    // S5 (visual audit — NO-TRUNCATION RULE applies to values too): a long
+    // value ('carried over') steps down to the 30px floor before it can
+    // crowd the label column — never clipped, never ellipsized.
+    let valueSize = 38;
+    const valueMax = w * 0.58;
+    if (valueW > valueMax) { valueSize = 30; setFont(ctx, 30, 700, FONT_DISPLAY); }
+    const valueLeft = x + w - 30 - ctx.measureText(r.value).width;
     const maxLabelW = valueLeft - (x + 30) - 24;
     let label = r.label;
-    setFont(ctx, 30, 600); // U8: was 24 — the label floor
+    let labelSize = 30;
+    setFont(ctx, labelSize, 600); // U8: was 24 — the label floor
+    // S5 (visual audit — NO-TRUNCATION RULE): shrink to the 26px floor
+    // FIRST; the ellipsis is the last resort, never the default path.
     if (ctx.measureText(label).width > maxLabelW && maxLabelW > 60) {
-      while (ctx.measureText(label + '…').width > maxLabelW && label.length > 4) {
-        label = label.slice(0, -1);
+      if (ctx.measureText(label).width > maxLabelW) {
+        setFont(ctx, 26, 600);
+        labelSize = 26;
       }
-      label += '…';
+      if (ctx.measureText(label).width > maxLabelW && maxLabelW > 60) {
+        while (ctx.measureText(label + '…').width > maxLabelW && label.length > 4) {
+          label = label.slice(0, -1);
+        }
+        label += '…';
+      }
     }
+    setFont(ctx, labelSize, 600);
     ctx.fillStyle = PALETTE.inkSoft;
     ctx.textAlign = 'left';
     ctx.fillText(label, x + 30, ry + 20);
@@ -163,7 +183,7 @@ function ledgerCard(
     // value drew — every ledger value in the film rendered at 24px instead
     // of the certified 34px display serif (the card's largest element per
     // the Phase-5 spec). Restore the display register first.
-    setFont(ctx, 38, 700, FONT_DISPLAY); // D13: the display register lifts to 38px (the draw font is what ships — the 34px re-set was why the reviewer measured no change)
+    setFont(ctx, valueSize, 700, FONT_DISPLAY); // D13: display register (S5: steps to 30px on long values)
     ctx.fillStyle = r.tone === 'down' ? PALETTE.down : r.tone === 'up' ? PALETTE.up : r.tone === 'gold' ? PALETTE.goldDeep : PALETTE.ink;
     ctx.textAlign = 'right';
     ctx.fillText(r.value, x + w - 30, ry + 20);
@@ -1189,6 +1209,17 @@ export function srcCiteScene(g: SceneCtx): void {
     const scx = 260 + i * (scW + 30);
     gildedCard(ctx, scx, scY, scW, scH, rgba(PALETTE.gold, 0.22));
     registerRect('srcCite:card' + i, scx, scY, scW, scH);
+    // D14/R1 (visual audit — THE CITATION WALL SWEEPS): a gold highlight
+    // walks the three cards on a 2.5s clock — the trust beat's mid-hold
+    // event (pace gate: highlight row A/B/C), and the caption's "every
+    // number carries its source" reads row by row instead of as wallpaper.
+    const active = Math.floor(t / 2500) % srcCards.length;
+    if (i === active && t > 2000) {
+      ctx.strokeStyle = rgba(PALETTE.gold, 0.85);
+      ctx.lineWidth = 3.5;
+      roundRect(ctx, scx - 5, scY - 5, scW + 10, scH + 10, 18);
+      ctx.stroke();
+    }
     // V23 FIX (Visual QA report — PILLARS BELOW THE FILM'S OWN FLOOR): the
     // pillar text printed at 24/20px against the declared 34px label floor.
     // Title 28 display serif, body 26 (wrapped), foot 22 — the trust beat
@@ -1407,7 +1438,16 @@ export function taxStackScene(g: SceneCtx): void {
     { label: 'Net investment income tax', pct: 3.8, tone: 'down' },
     { label: 'California state', pct: 13.3, tone: 'down' },
   ];
-  const show = mode === 'row-1' ? 1 : mode === 'row-2' ? 2 : 3;
+  // R2 (visual audit — THE SHOT CLOCK ON THE EVIDENCED HOLD): the long row-1
+  // beat (18.8s synthetic / ~27s voiced) no longer renders one static stack.
+  // Row 2 physically joins when the narration names it ("...net investment
+  // income tax"), the dollar translation lands at 6s, and the presenter
+  // changes pose every 4s — every window ≤ 2.5s (scripts/pace-audit.mjs).
+  const longHold = (g.d || 0) > 9000;
+  const row2JoinMs = 15000;
+  const show = mode === 'row-1'
+    ? (longHold && g.beatT >= row2JoinMs ? 2 : 1)
+    : mode === 'row-2' ? 2 : 3;
   const totalMode = mode === 'total';
   const bx = 190, bw = W - 760;
   // in total mode the stack compacts upward so the $3.7M card owns the
@@ -1437,13 +1477,15 @@ export function taxStackScene(g: SceneCtx): void {
     ctx.textAlign = 'left';
     if (hgt >= 64) {
       // C-08 (Frame Quality Review — NOTHING PRINTED THROUGH THE HOST):
-      // the counting host's torso lane ends at x 247; the label inset moves
-      // 34 → 130 so no label's first glyphs print through the figure.
+      // the counting host's torso lane ends at x 247; the label inset was
+      // 130 — the HELD CARD prop still reached ~330 and plated the label's
+      // first glyphs ("…ederal") in the audit frames. The inset moves to
+      // 240 (x 430), clear of the held card's full envelope.
       const labelTxt = `${r.label}  ·  ${r.pct}%`;
-      ctx.fillText(labelTxt, bx + 130, y + hgt / 2 + 14);
+      ctx.fillText(labelTxt, bx + 240, y + hgt / 2 + 14);
       // U1: the row label joins the reading registry — the render-path lane
       // resolver (keepout.figureClearX) now protects it, not just the guard.
-      registerText(`taxStack:row${i}#label`, bx + 130, y + hgt / 2 - 16, Math.min(ctx.measureText(labelTxt).width, bw - 130), 44);
+      registerText(`taxStack:row${i}#label`, bx + 240, y + hgt / 2 - 16, Math.min(ctx.measureText(labelTxt).width, bw - 240), 44);
     } else {
       ctx.fillStyle = PALETTE.inkSoft;
       setFont(ctx, 30, 600);
@@ -1463,11 +1505,15 @@ export function taxStackScene(g: SceneCtx): void {
   // position, totals it, and carries the fund-route benchmark ghost —
   // information, not decoration, in every third of the frame.
   const lw = 430, lx = W - lw - 80, ly = H * 0.235;
+  // S5 (visual audit — THE NO-TRUNCATION RULE): the labels carry their own
+  // percentages inside the bars already, so the card's label column drops
+  // the duplicated "· 20%" suffixes that forced the ellipsis path
+  // ("Federal LTC…", "TOTAL AT S…"). Full words always ship.
   ledgerCard(ctx, lx, ly, lw, 96 + show * 58 + 76, 'THE LEDGER — ON $10M', [
     ...([
-      { label: 'Federal LTCG · 20%', value: '$2.00M', tone: 'down' as const },
-      { label: 'NIIT · 3.8%', value: '$380K', tone: 'down' as const },
-      { label: 'California · 13.3%', value: '$1.33M', tone: 'down' as const },
+      { label: 'Federal LTCG', value: '$2.00M', tone: 'down' as const },
+      { label: 'NIIT', value: '$380K', tone: 'down' as const },
+      { label: 'California', value: '$1.33M', tone: 'down' as const },
     ].slice(0, show)),
     { label: 'TOTAL AT SALE', value: ['$2.00M', '$2.38M', '$3.71M'][show - 1], tone: 'gold' as const },
   ], t, 520, 'the fund route defers every line of it',
@@ -1486,6 +1532,43 @@ export function taxStackScene(g: SceneCtx): void {
       chip(ctx, '23.8% before the state', bx + 70, y0 + 233, { size: 34, bg: PALETTE.white, fg: PALETTE.inkSoft });
       ctx.restore();
     }
+    // R2 sub-event: the California dollar translation lands at 6s, on the
+    // narration ("In California, call it thirty-seven") — the mid-hold
+    // picture advances (pace gate event, declared in script-data).
+    if (longHold && g.beatT >= 6000) {
+      const gp = clamp01((g.beatT - 6000) / 600);
+      ctx.save();
+      ctx.globalAlpha = gp * 0.9;
+      ctx.translate(0, (1 - easeOutCubic(gp)) * 14);
+      goldNumeral(ctx, '$1,330,000', bx + 110, y0 + 233 + 56, 56, 1, 'left');
+      ctx.restore();
+    }
+  }
+  // R2 sub-event on the long row-1 hold: the federal dollar translation
+  // lands at 6s INSIDE row 1's own band (cream on the oxblood fill, right
+  // side — clear of the label column and the ledger) and the NIIT row joins
+  // at 15s (declared in script-data).
+  if (mode === 'row-1' && longHold) {
+    // the ghost retires when row 2 joins — the ledger card carries the
+    // dollars from there (two sources printing one number read as clutter
+    // in the AFTER check).
+    if (g.beatT >= 6000 && g.beatT < row2JoinMs) {
+      const gp = clamp01((g.beatT - 6000) / 600);
+      ctx.save();
+      ctx.globalAlpha = gp * 0.92;
+      ctx.translate(0, (1 - easeOutCubic(gp)) * 14);
+      // cream inside the oxblood fill — the same register as the row's own
+      // % label (gold-on-red fails contrast at feed scale)
+      setFont(ctx, 56, 700, FONT_DISPLAY);
+      ctx.fillStyle = PALETTE.white;
+      ctx.textAlign = 'right';
+      ctx.fillText('$2,000,000', bx + bw - 60, y0 + 130);
+      ctx.restore();
+    }
+    if (g.beatT >= 17000) {
+      const cp2 = clamp01((g.beatT - 17000) / 500);
+      if (cp2 > 0) chip(ctx, '+3.8% NIIT joins the bill', bx + 70, y0 + 233, { size: 34, bg: PALETTE.white, fg: PALETTE.inkSoft });
+    }
   }
   if (mode === 'total') {
     const tp = clamp01(t / 700);
@@ -1495,7 +1578,11 @@ export function taxStackScene(g: SceneCtx): void {
     ctx.translate(sx.dx, sx.dy);
     const cwid = 760;
     gildedCard(ctx, W / 2 - cwid / 2, H * 0.515, cwid, 200, rgba(PALETTE.gold, 0.45));
-    goldNumeral(ctx, '$3,700,000', W / 2, H * 0.515 + 104, 96, 1, 'center');
+    // R2 (visual audit — THE COUNT-UP LANDS ON TIME): the verdict numeral
+    // counts 0 → $3,700,000 over 0.35-1.45s and settles with the existing
+    // ring + sparkles — the number arrives as an event, not a fade.
+    const cu = easeOutCubic(clamp01((t - 350) / 1100));
+    goldNumeral(ctx, '$' + Math.round(3700000 * cu).toLocaleString('en-US'), W / 2, H * 0.515 + 104, 96, 1, 'center');
     ctx.fillStyle = PALETTE.inkSoft;
     ctx.textAlign = 'center';
     // U12 (Frame Quality Review): the 50-char subtitle at 34px measured
@@ -1528,7 +1615,10 @@ export function taxStackScene(g: SceneCtx): void {
     // leaning off the forearm (the ledger resolves the prop).
     // P0-2 (upgrade report): the contact pulls 20px left so the held card
     // clears the bill's rounded corner (the BEFORE render grazed it).
-    hostSmall(g, hostXInFrame(92, 1.85), 'present', 33, g.H * 0.66, 1.85, 0, 'aha', 1.4, 1, true, 0.4,
+    // R2 pose beats: the gesture alternates present/pointR on a 4s clock —
+    // a visible body change mid-hold (pace gate events at 4/8/12/16s).
+    hostSmall(g, hostXInFrame(92, 1.85),
+      Math.floor(g.beatT / 4000) % 2 ? 'pointR' : 'present', 33, g.H * 0.66, 1.85, 0, 'aha', 1.4, 1, true, 0.4,
       undefined, undefined, { x: 190, y: 470, hand: 'palm' }, undefined, undefined,
       resolveProp('taxStack', 'holdCard', true) ? 'holdCard' : undefined);
   } else {
@@ -1906,15 +1996,19 @@ export function planConveyorScene(g: SceneCtx): void {
     if (ap <= 0) continue;
     ctx.save();
     ctx.globalAlpha = ap;
-    card(ctx, x - 70, beltY + 10, 140, 76, { r: 16 });
+    // D11/S5 (visual audit — THE CRAMMED SLOT): the 76px box carried three
+    // 30px lines (90px of type) — 'scheduled' clipped the card's bottom and
+    // every line touched its neighbor at zero leading. The box grows to 92px
+    // and drops the redundant third line (the standing chip rail already
+    // states AUTO-EXECUTES ON SCHEDULE); two lines, real leading.
+    card(ctx, x - 70, beltY + 4, 140, 92, { r: 16 });
     setFont(ctx, 30, 700);
     ctx.fillStyle = PALETTE.up;
     ctx.textAlign = 'center';
-    ctx.fillText('SELL', x, beltY + 40);
-    setFont(ctx, 30, 600); // U6: 21px sub-floor slot dates
+    ctx.fillText('SELL', x, beltY + 36);
+    setFont(ctx, 26, 600); // U6: sub-floor slot dates
     ctx.fillStyle = PALETTE.inkSoft;
-    ctx.fillText(SLOT_DATES[i % 4], x, beltY + 66);
-    ctx.fillText('scheduled', x, beltY + 84);
+    ctx.fillText(SLOT_DATES[i % 4], x, beltY + 70);
     ctx.restore();
   }
   ctx.restore();
@@ -2382,10 +2476,12 @@ export function poolFundScene(g: SceneCtx): void {
       // your stock — the one position the viewer actually owns, ringed
       // UPGRADE F-28: ring 21→26 @4px — the owner's ring was invisible in
       // the 320px twin (3.5px); it now survives the feed.
+      // D12/R1 (visual audit): the owner's ring PULSES on a 0.9s clock from
+      // 3s — the mid-hold event the pace gate declares for the pool beats.
       ctx.strokeStyle = PALETTE.gold;
       ctx.lineWidth = 4;
       ctx.beginPath();
-      ctx.arc(x, y, 26, 0, Math.PI * 2);
+      ctx.arc(x, y, 26 + (t > 3000 ? 3 * Math.sin(t / 900) : 0), 0, Math.PI * 2);
       ctx.stroke();
     }
     ctx.restore();
@@ -2426,7 +2522,10 @@ export function poolFundScene(g: SceneCtx): void {
   // C7/C8: the trade ledger owns the right column — the beat's facts
   // (the count, the give-up, the basis) on the ledger card the data rooms
   // share; the right field stops being empty canvas.
-  ledgerCard(ctx, W - 470 - 80, H * 0.235, 470, 96 + 3 * 58 + 74, 'THE TRADE — AT A GLANCE', [
+  // S5/D12 (visual audit): the card shifts 170px further from the frame's
+  // right edge — under the beat's camera zoom the old seat (W-550) cropped
+  // the value column at the frame edge ('carried ove|'). Same card, safer lane.
+  ledgerCard(ctx, W - 470 - 170, H * 0.235, 470, 96 + 3 * 58 + 74, 'THE TRADE — AT A GLANCE', [
     { label: 'your position', value: '1 of 100', tone: 'gold' },
     { label: 'the give-up', value: '20% illiquid', tone: 'down' },
     { label: 'your basis', value: 'carried over', tone: 'muted' },

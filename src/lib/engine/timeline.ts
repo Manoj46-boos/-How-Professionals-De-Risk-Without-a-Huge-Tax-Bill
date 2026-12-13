@@ -102,8 +102,92 @@ export function gapAfter(sentence: string): number {
   return gap;
 }
 
-export function buildTimeline(manifest: AudioManifest, fps: number): Timeline {
-  const beats: TimelineBeat[] = [];
+// ── S4/R7 (visual audit — THE CAPTION NUMERIFY PASS) ────────────────────────
+// Captions are READ, not heard: spoken-out numbers double reading time and
+// mismatch the numerals on the chart. The caption track (only the caption
+// track — the VO audio is untouched) renders numbers as numerals. Merged
+// tokens span their source words' full highlight window, so karaoke timing
+// survives the merge. Benchmarks: Zella 2026 (burned captions, short
+// phrases); the report's evidence list (one-point-three-seven,
+// twenty-three-point-eight, hundred-thirty percent).
+const CAPTION_NUMERALS: Record<string, string> = {
+  'one-point-three-seven': '$1.37M',
+  'three-point-seven': '$3.7M',
+  'twenty-three-point-eight': '23.8%',
+  'hundred-thirty': '130%',
+  'sixty-two': '62%',
+  'ninety-one': '91%',
+  'twenty-two': '22%',
+  'eighty-five': '$85',
+  'two-thirty': '$230',
+  'ten-million-dollar': '$10M',
+  'thirty-seven': '37',
+  'three-point-eight': '3.8%',
+};
+const NUMBER_WORD_TO_DIGIT: Record<string, string> = {
+  twenty: '20', thirty: '30', forty: '40', fifty: '50',
+  sixty: '60', seventy: '70', eighty: '80', ninety: '90',
+};
+
+type CapWord = { t: number; d: number; w: string };
+
+export function numerifyCaption(words: CapWord[]): CapWord[] {
+  const out: CapWord[] = [];
+  for (let i = 0; i < words.length; i++) {
+    const w = words[i];
+    const low = w.w.toLowerCase();
+    const next = words[i + 1];
+    // strip punctuation before comparing ('million.' must match 'million')
+    const nextLow = next ? next.w.toLowerCase().replace(/[^a-z]/g, '') : '';
+    // "three-point-seven million" → "$3.7M" (the trailing 'million' folds in)
+    if (low === 'three-point-seven' && nextLow === 'million') {
+      out.push({ t: w.t, d: w.d + 45 + next.d, w: '$3.7M' });
+      i++;
+      continue;
+    }
+    // "one hundred percent" → "100%"
+    if (low === 'one' && nextLow === 'hundred' && words[i + 2] && words[i + 2].w.toLowerCase() === 'percent') {
+      out.push({ t: w.t, d: w.d + next.d + words[i + 2].d + 90, w: '100%' });
+      i += 2;
+      continue;
+    }
+    // "<number-word> percent" → "<numeral>%"
+    if (NUMBER_WORD_TO_DIGIT[low] && nextLow === 'percent') {
+      out.push({ t: w.t, d: w.d + next.d + 45, w: NUMBER_WORD_TO_DIGIT[low] + '%' });
+      i++;
+      continue;
+    }
+    // "five percent" → "5%"
+    if (low === 'five' && nextLow === 'percent') {
+      out.push({ t: w.t, d: w.d + next.d + 45, w: '5%' });
+      i++;
+      continue;
+    }
+    // "<already-numeric> percent" → merge the suffix
+    if (/^[\d$]/.test(w.w) && nextLow === 'percent' && !/%$/.test(w.w)) {
+      out.push({ t: w.t, d: w.d + next.d + 45, w: w.w + '%' });
+      i++;
+      continue;
+    }
+    const mapped = CAPTION_NUMERALS[low];
+    if (mapped) {
+      // a mapped token that already carries '%' consumes a following bare
+      // 'percent' — 'three-point-eight percent' renders '3.8%', never
+      // '3.8% percent' (the double-output bug the AFTER render caught).
+      if (/%$/.test(mapped) && nextLow === 'percent') {
+        out.push({ t: w.t, d: w.d + next.d + 45, w: mapped });
+        i++;
+        continue;
+      }
+      out.push({ ...w, w: mapped });
+      continue;
+    }
+    out.push(w);
+  }
+  return out;
+}
+
+export function buildTimeline(manifest: AudioManifest, fps: number): Timeline {  const beats: TimelineBeat[] = [];
   const chapterCards: Timeline['chapterCards'] = [];
   const captionLines: CaptionLine[] = [];
   const voIntervals: { start: number; end: number }[] = [];
@@ -179,7 +263,7 @@ export function buildTimeline(manifest: AudioManifest, fps: number): Timeline {
           captionLines.push({
             start: s.startMs,
             end: s.startMs + s.audioDurMs,
-            words: s.words.map((w) => ({ t: s.startMs + w.t, d: w.d, w: w.w })),
+            words: numerifyCaption(s.words).map((w) => ({ t: s.startMs + w.t, d: w.d, w: w.w })),
           });
         }
       }

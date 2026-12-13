@@ -3439,16 +3439,27 @@ export function statCardsScene(g: SceneCtx): void {
     }
     // the numeral — 190px, fitted to the card's body (floor: 100px — a
     // HERO numeral never approaches the READ floor)
+    // D24 (visual audit — THE MONEY MOMENT COUNTS): money heroes count up
+    // over 0.9-2.1s and settle on the existing ring + sparkle landing —
+    // the number arrives as an event, and the caption numerifies in step
+    // (timeline.numerifyCaption). Non-money heroes keep the direct stamp.
+    let bigText = hero.big;
+    const money = /^\$([\d.]+)([MBT])$/.exec(hero.big);
+    if (money) {
+      const dec = (money[1].split('.')[1] || '').length;
+      const cu = easeOutCubic(clamp01((t - 900) / 1200));
+      bigText = '$' + (parseFloat(money[1]) * cu).toFixed(dec) + money[2];
+    }
     let bigSize = 190;
     setFont(ctx, bigSize, 700);
-    while (ctx.measureText(hero.big).width > hw - 160 && bigSize > 100) {
+    while (ctx.measureText(bigText).width > hw - 160 && bigSize > 100) {
       bigSize -= 4;
       setFont(ctx, bigSize, 700);
     }
     ctx.fillStyle =
       valuePlane === 'room' ? PALETTE.ink : tone.main;
     ctx.textAlign = 'left';
-    ctx.fillText(hero.big, hx0 + 72, hy0 + 232);
+    ctx.fillText(bigText, hx0 + 72, hy0 + 232);
     // the label — READ text at the floor (40), one wrap, max 2 lines
     // 100-JUDGE PANEL REPORT (defect D5 — THE TRUNCATED HERO LABEL): the
     // wrap width was hw−900 = 250px inside a 1150px card — "total U.S.
