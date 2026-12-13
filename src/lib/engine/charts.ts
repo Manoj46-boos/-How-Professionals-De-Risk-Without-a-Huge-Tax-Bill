@@ -1155,7 +1155,8 @@ export function barRow(
   ctx.fillText(label, x, y + rowH * 0.5 - 14);
   // bar track — v8: cool track at 0.3 (was warm greige 0.25)
   const by = y + rowH * 0.5 - 2;
-  ctx.fillStyle = rgba(PALETTE.track, 0.30);
+  // U-S10: the near-invisible track (≈1.2:1) reads at 0.42.
+  ctx.fillStyle = rgba(PALETTE.track, 0.42);
   roundRect(ctx, x, by, w, 30, 15);
   ctx.fill();
   // value bar
@@ -1348,8 +1349,9 @@ export function gauge(
   // minor radial ticks (v4: vision panel — a gauge without interior ticks
   // cannot be read against a number; every 10% inside the ring, subtle but
   // legible — the first attempt at 0.28 alpha was invisible at 1080p)
-  ctx.strokeStyle = rgba(PALETTE.ink, 0.42);
-  ctx.lineWidth = 2.5;
+  // U-S10: minor ticks printed ≈1.7px at 720p — sub-pixel. 3.5px @ 0.6.
+  ctx.strokeStyle = rgba(PALETTE.ink, 0.6);
+  ctx.lineWidth = 3.5;
   for (let v = 10; v < 100; v += 10) {
     if (v % 25 === 0) continue; // major labels already anchor the quarters
     const a = lerp(a0, a1, v / 100);
@@ -1486,7 +1488,10 @@ export function sparkPanel(
   // the label — top-left, UI register, truncated to the value chip's edge
   ctx.fillStyle = PALETTE.inkSoft;
   ctx.textAlign = 'left';
-  setFont(ctx, 15, 600);
+  // U6 (audit report S3 — SUB-FLOOR TEXT): the 15px label and 22px value
+  // printed at 10/14.7px on a 720p timeline. The panel grows 52 → 64 and
+  // both strings floor at 30 (the label truncates instead of shrinking).
+  setFont(ctx, 30, 600);
   const chipW = ctx.measureText(opts.value).width + 44;
   const labelMax = Math.max(60, w - chipW - 24);
   let label = opts.label.toUpperCase();
@@ -1494,7 +1499,7 @@ export function sparkPanel(
     while (label.length > 4 && ctx.measureText(label + '…').width > labelMax) label = label.slice(0, -1);
     label += '…';
   }
-  ctx.fillText(label, x + 16, y + 20);
+  ctx.fillText(label, x + 16, y + 30);
   // the sparkline — a deterministic hash-jittered walk ending at the value
   const n = 16;
   const gx0 = x + 16, gx1 = x + w - 118, gy = y + h - 14, gh = h - 40;
@@ -1521,14 +1526,14 @@ export function sparkPanel(
     ctx.beginPath();
     ctx.arc(ex, ey, 5, 0, Math.PI * 2);
     ctx.fill();
-    setFont(ctx, 22, 700);
+    setFont(ctx, 30, 700);
     const vw = ctx.measureText(opts.value).width;
     ctx.fillStyle = PALETTE.gold;
-    roundRect(ctx, x + w - vw - 28, y + 12, vw + 22, 30, 15);
+    roundRect(ctx, x + w - vw - 28, y + 8, vw + 22, 40, 15);
     ctx.fill();
     ctx.fillStyle = '#14100A';
-    setFont(ctx, 22, 700);
-    ctx.fillText(opts.value, x + w - vw - 17, y + 34);
+    setFont(ctx, 30, 700);
+    ctx.fillText(opts.value, x + w - vw - 17, y + 37);
   }
   ctx.restore();
 }

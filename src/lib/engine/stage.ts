@@ -117,7 +117,9 @@ export function drawStageWorld(
   const vpx = W * 0.5;
   const vpy = horizonY;
   ctx.strokeStyle = rgba(ink, st.floorAlpha * 1.25);
-  ctx.lineWidth = Math.max(8, W * 0.005);
+  // U-S9: the floor lines out-weighed every content stroke in the film
+  // (8-9.6px vs the 7px title rule). Capped at 6 — architecture, not ink.
+  ctx.lineWidth = Math.min(6, Math.max(3.5, W * 0.0032));
   for (let i = 0; i < st.floorLines; i++) {
     const spread = 0.28 + hash01(i * 7.3 + 11) * 0.9;    // deterministic x at the frame foot
     const footX = W * (0.06 + spread * 0.88);

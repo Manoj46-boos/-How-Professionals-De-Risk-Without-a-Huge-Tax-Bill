@@ -15,6 +15,11 @@ import { registerRect, registerFixed, declareHostContact } from './collision';
 import { drawStageWorld } from './stage';
 
 export interface Palette {
+  /** U-S9: the kill card's dark dramatic register (tokenized). */
+  panelDark: string;
+  panelIvory: string;
+  dangerLight: string;
+  creamDim: string;
   bgTop: string;
   bgBottom: string;
   bgSoft: string;
@@ -167,6 +172,14 @@ export const PALETTE: Palette = {
   downVivid: '#B23B47',
   inkDeep: '#121914',
   muted: '#BFB498',
+  // U-S9 (audit report — THE ROGUE DARK SET): the kill card's dramatic
+  // register shipped as raw hex inside the scene. Tokenized so the film's
+  // ONE dark register is tunable in one place (deliberately kept — it is
+  // the dramatic beat the doctrine's 'no dark canvas' makes room for).
+  panelDark: '#0E1F19',
+  panelIvory: '#F1E7CF',
+  dangerLight: '#D26A77',
+  creamDim: '#E8D9B0',
   chipBg: '#FBF5E6',
   white: '#FFFFFF',
 };
@@ -925,7 +938,7 @@ export function scenePlate(
       ctx.fillStyle = rgba(PALETTE.ink, 0.09);
       roundRect(ctx, W * 0.60, dy2 - 10, W * 0.37, 12, 6);
       ctx.fill();
-      ctx.strokeStyle = rgba(PALETTE.ink, 0.22);
+      ctx.strokeStyle = rgba(PALETTE.ink, 0.35); // U-S10: track was ≈invisible
       ctx.lineWidth = 5;
       ctx.beginPath();
       ctx.moveTo(W * 0.60, dy2);
@@ -1187,16 +1200,16 @@ export function drawRoomRail(
       chips.forEach(([fx, label, col]) => {
         const tx = W * fx;
         ctx.fillStyle = rgba(col, 0.40);
-        roundRect(ctx, tx, fy - 10, 118, 36, 9);
+        roundRect(ctx, tx, fy - 13, 132, 42, 10);
         ctx.fill();
         ctx.strokeStyle = rgba(PALETTE.ink, 0.36);
         ctx.lineWidth = 2.5;
-        roundRect(ctx, tx, fy - 10, 118, 36, 9);
+        roundRect(ctx, tx, fy - 13, 132, 42, 10);
         ctx.stroke();
-        ctx.fillStyle = rgba(PALETTE.ink, 0.62);
-        ctx.font = '700 19px Inter, sans-serif';
+        ctx.fillStyle = rgba(PALETTE.ink, 0.72);
+        ctx.font = '700 28px Inter, sans-serif';
         ctx.textAlign = 'center';
-        ctx.fillText(label, tx + 59, fy + 15);
+        ctx.fillText(label, tx + 66, fy + 18);
       });
     } else if (family === 'ledgerroom') {
       // S12 — THE MATH CHAPTER'S OWN WALL: a ledger rule with two ruled

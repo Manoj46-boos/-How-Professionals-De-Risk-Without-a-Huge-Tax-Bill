@@ -924,6 +924,18 @@ export async function renderMix(input: MixInput): Promise<AudioBuffer> {
       let target = gap;
       while (mi < merged.length && t >= merged[mi].e) mi++;
       if (mi < merged.length && t >= merged[mi].s - 0.09) target = ducked;
+      // U10 (audit report — THE SEAM DUCK): the mixer ducked for VO and for
+      // the payoff silences, but hard cuts played at full bed level. The bed
+      // now ducks to the silence floor for 300ms before every cut and
+      // restores over 120ms after it — the cut is marked by the mix, not
+      // just the picture.
+      for (const ct of tl.cutTimes ?? []) {
+        const c = ct / 1000;
+        if (t >= c - 0.3 && t <= c + 0.12) {
+          target = Math.min(target, silLevel);
+          break;
+        }
+      }
       // silence windows override everything inside them
       for (const sw of tl.silenceWindows ?? []) {
         const s = sw.start / 1000;

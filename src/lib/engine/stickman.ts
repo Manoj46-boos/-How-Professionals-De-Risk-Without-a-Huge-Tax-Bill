@@ -872,7 +872,12 @@ export class Stickman {
     // vertical reach; the swing lift keeps the airborne leg out of
     // contention. The keyed `root` rides ON TOP (the DOWN sink past the
     // anatomical floor, the PASS stretch above it).
-    const U = 54, L = 50; // the v2 rig (5.1 heads)
+    // UPGRADE R7 (this audit — THE WALK ANCHOR MISMATCH): the anchor solved
+    // the stance on 54/50 leg lengths while the v2 renderer draws 46/42 —
+    // the planted foot ended ~19 local px below the ground line at the DOWN
+    // key and floated ~12 above at PASS (x2.65 at host rig ≈ 50 screen px).
+    // The anchor now matches the drawn rig.
+    const U = 46, L = 42; // the v2 rig (drawn lengths, stickman-v2 U_LEG/L_LEG)
     const reachL = Math.cos(lLU * D2R) * U + Math.cos(lLL * D2R) * L - liftL;
     const reachR = Math.cos(rLU * D2R) * U + Math.cos(rLL * D2R) * L - liftR;
     const rootY = (U + L) - Math.max(reachL, reachR) + rootC;
@@ -975,7 +980,8 @@ export class Stickman {
     // leaves the ground. At the crossing the stance leg is flexed (knee
     // absorption) so BOTH feet are clear of the ground line: the pelvis
     // rises by the crossing pulse. Pure function of the pose's own phase.
-    const U = 54, L = 50; // PLAYBOOK P1: matches the v2 rig (5.1 heads)
+    // UPGRADE R7 (cont.): run anchor matched to the drawn 46/42 rig.
+    const U = 46, L = 42; // PLAYBOOK P1: matches the v2 drawn rig
     const reachL = Math.cos(lLU * D2R) * U + Math.cos(lLL * D2R) * L - liftL;
     const reachR = Math.cos(rLU * D2R) * U + Math.cos(rLL * D2R) * L - liftR;
     // the flight pulse: |sin| near 1 marks the pass crossings (the run's
@@ -1336,7 +1342,10 @@ export function walkIn(
   // planted foot's residual slide drops to <1px per step at rig 1.
   // P10: stride ±8% per seed; the cruise wobble rides the phase (a ±3%
   // tempo drift over ~0.9s — nobody walks like a metronome).
-  const stridePx = 152 * (0.92 + 0.16 * seedN) * speed * Math.max(0.1, rigScale);
+  // UPGRADE R7 (cont.): 152 matched the 54/50 stance sweep (-76/half-cycle);
+  // the 46/42 rig sweeps -64.3 → stride 128.6 (the keyed walk plants, never
+  // slides, at the drawn leg lengths).
+  const stridePx = 129 * (0.92 + 0.16 * seedN) * speed * Math.max(0.1, rigScale);
   // P10: the cruise wobble rides the CADENCE (the speed term walkPose
   // consumes), never the planted phase — phase modulation would slide the
   // feet the keyed-walk machinery exists to prevent.

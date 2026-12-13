@@ -103,11 +103,16 @@ interface State {
    *  longer rely on a static ±20px envelope. Null = envelope mode (Shorts,
    *  probes). */
   camera: { dx: number; dy: number; scale: number } | null;
+  /** U-S11: the real output frame (portrait Shorts sets 1080×1920). */
+  frameW: number;
+  frameH: number;
 }
 
 /** Global guard state. The harness flips `enabled` before rendering. */
 export const collisionGuard: State = {
   enabled: false,
+  frameW: 1920,
+  frameH: 1080,
   frame: '',
   content: [],
   texts: [],
@@ -231,7 +236,11 @@ export function registerRect(
   const g = collisionGuard;
   if (!g.enabled || w <= 0 || h <= 0) return;
   // Ignore degenerate far-offscreen rects (camera bleed fills etc.)
-  if (x > 1920 || y > 1080 || x + w < 0 || y + h < 0) return;
+  // U-S11 (audit report — THE BLIND CULL): the cull hardcoded 1920×1080,
+  // silently exempting every portrait (Shorts) rect below y=1080 from all
+  // checks. The frame dims ride the guard state (set by drawFrame).
+  const FW = g.frameW || 1920, FH = g.frameH || 1080;
+  if (x > FW || y > FH || x + w < 0 || y + h < 0) return;
   g.content.push({ id, x, y, w, h, cls, noEdge: opts.edge === false });
 }
 
@@ -250,7 +259,8 @@ export function registerText(id: string, x: number, y: number, w: number, h: num
   readingRectsStore.push({ x, y, w, h });
   const g = collisionGuard;
   if (!g.enabled || w <= 0 || h <= 0) return;
-  if (x > 1920 || y > 1080 || x + w < 0 || y + h < 0) return;
+  const FW2 = collisionGuard.frameW || 1920, FH2 = collisionGuard.frameH || 1080;
+  if (x > FW2 || y > FH2 || x + w < 0 || y + h < 0) return; // U-S11: was hardcoded
   const entry = { id, x, y, w, h, screen };
   if (!screen) g.content.push({ id, x, y, w, h });
   g.texts.push(entry);

@@ -469,7 +469,7 @@ export function drawChapterCard(
   const softRaw =
     tone === 'down' ? PALETTE.downSoft
     : tone === 'gold' ? PALETTE.goldWash
-    : tone === 'neutral' ? '#E0EFE9'
+    : tone === 'neutral' ? '#DCE9E3' // U-S9: was #E0EFE9 — theme's neutral is #DCE9E3
     : PALETTE.upSoft;
   const soft = hexLerp(softRaw, PALETTE.bgTop, 0.55);
   ctx.globalAlpha = 1;

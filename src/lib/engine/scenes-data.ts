@@ -568,7 +568,10 @@ export function chartTwinScene(g: SceneCtx): void {
   const plotH1 = ch - 60;
   const last1 = (c1 ? c1.points[c1.points.length - 1] : [40, 122]) as [number, number];
   const dotX = plotX1 + plotW1;
-  const dotY = plotY1 + plotH1 - ((last1[1] - yMin1) / (yMax1 - yMin1)) * plotH1;
+  // S12: a flat series (yMax == yMin) made the endpoint dot 0/0 = NaN —
+  // it vanished from the render. Flat series pin the dot to the plot mid.
+  const dotT = yMax1 - yMin1 > 1e-6 ? (last1[1] - yMin1) / (yMax1 - yMin1) : 0.5;
+  const dotY = plotY1 + plotH1 - dotT * plotH1;
   charts.slice(0, 2).forEach((c, i) => {
     const x = x0 + i * (cw + gap);
     const ap = clamp01((t - i * 260) / 650);
@@ -736,7 +739,7 @@ export function chartJourneyScene(g: SceneCtx): void {
   // unreadable face and no contact read) with a PLANTED FIST GRIP on the
   // data line at his station. The annotation layer clamps above his
   // crown at the new height.
-  const walkerCrown = floorY - 241 * 1.2;
+  const walkerCrown = floorY - 241 * 1.25; // S12: match the drawn rig (drawStickmanV2 1.25)
 
   const series = (s.series as any[] | undefined)?.map((sr) => ({
     name: sr.name as string,
@@ -927,6 +930,9 @@ export function chartJourneyScene(g: SceneCtx): void {
   // screen bottom = 540+17+1.15×(y+48−540) ≤ 786 → y ≤ 690. The pill is
   // screen-space (never rides the camera), so this is the exact math the
   // guard's camera-exact pass asserts.
+  // S12 (audit round 2 — REVERTED): the "always 690" min-term is a code
+  // smell, not a visual bug — 690 is the SAFE row (the 788 ceiling pushed
+  // the chips' card bodies into the 2-row pill band). Kept at 690.
   const chipsY = Math.min(H * 0.76 + extraStats.length * 84, 690);
   // 100-JUDGE REPORT (fix D21 — THE RUN-TOGETHER CHIPS): the row advanced
   // at a fixed 600px pitch while chip plates are MEASURED widths — a long
@@ -1075,7 +1081,7 @@ export function chartJourneyScene(g: SceneCtx): void {
     // PHASE 1 SCALE LAW: the axis walker registers as a participant — he
     // paces the chart's own baseline and points at the milestones (the
     // gesture cycle's pointIn term is the declared contact verb).
-    registerFigure(g.beat.scene.sceneKey, 'axis-walker', 'participant', 1.2, H, true);
+    registerFigure(g.beat.scene.sceneKey, 'axis-walker', 'participant', 1.25, H, true); // S12: drawn rig is 1.25
   }
   sourceTag(ctx, W, s.source as string, H - 60);
 }
@@ -1170,7 +1176,9 @@ export function pieChartScene(g: SceneCtx): void {
         ctx.fillStyle = sl.tone === 'gold' ? PALETTE.goldInk : TONE(sl.tone).main;
         ctx.textAlign = 'left';
         ctx.textBaseline = 'alphabetic';
-        ctx.fillText(`${Math.round(sl.value)}%`, lx + 80, ly + 54);
+        // S12: sub-1% slices rounded to '0%' — a rounding lie on a data
+        // scene. One decimal below 3%.
+        ctx.fillText(`${sl.value < 3 ? sl.value.toFixed(1) : Math.round(sl.value)}%`, lx + 80, ly + 54);
         // the label — wrapped under the value, aligned to its left edge
         setFont(ctx, 42, 600);
         ctx.fillStyle = PALETTE.ink;
@@ -1334,8 +1342,8 @@ export function dotGridScene(g: SceneCtx): void {
   // bottom-right corner (x=1400, ground H*0.74): head and core clear the
   // field's right edge, and the declared palm lands ON the corner from
   // below — the touch survives, the counted dots stay visible.
-  hostSmall(g, 1400, 'present', 8, H * 0.74, 1.5, 0, 'aha', 1.4, 1, true, 0.4,
-    undefined, undefined, { x: 1305, y: 748, hand: 'palm', easeAt: 700 }, 'left', undefined,
+  hostSmall(g, 1400, 'present', 8, H * 0.71, 1.5, 0, 'aha', 1.4, 1, true, 0.4,
+    undefined, undefined, { x: 1315, y: 660, hand: 'palm', easeAt: 700 }, 'left', undefined,
     // P2 (Verdict report — BALANCE THE NUMBERS): the counting beat's coin
     // stack rides the near palm, ledger-resolved.
     resolveProp('dotGrid', 'coinStack', true) ? 'coinStack' : undefined);
@@ -1475,7 +1483,7 @@ export function barsCompareScene(g: SceneCtx): void {
   // head now sits BETWEEN the label bands (row 3's top 519 < head top 554)
   // — and the fist retargets to row 2's track edge BELOW its label
   // (reachable at the smaller rig: dist 117 < reach 130).
-  hostSmall(g, hostXInFrame(150, 1.15), 'present', 13, H * 0.72, 1.15,
+  hostSmall(g, hostXInFrame(105, 1.15), 'present', 13, H * 0.66, 1.15,
     // U2 (Visual QA report — REACTIONS ON THE HERO NUMBERS): the Valur
     // verdict beat's window drives the take on its own clock; other
     // barsCompare beats are unaffected (keyed by sceneKey).
@@ -1653,7 +1661,7 @@ export function barsCompareScene(g: SceneCtx): void {
   // slide (the barsCompare evidence frame). The lane moves to 165 — the
   // presenter fully inside the left frame edge at every camera state —
   // and the fist contact follows the cap.
-  hostSmall(g, hostXInFrame(150, 1.15), 'present', 13, H * 0.72, 1.15, 0, 'aha', 1.4, 1, true, 0.4,
+  hostSmall(g, hostXInFrame(105, 1.15), 'present', 13, H * 0.66, 1.15, 0, 'aha', 1.4, 1, true, 0.4,
     undefined, undefined, { x: 233, y: 500, hand: 'fist' as const }, 'right',
     undefined, undefined, 'rest');
 }
@@ -1717,7 +1725,7 @@ export function trioConvergeScene(g: SceneCtx): void {
     ctx.save();
     ctx.globalAlpha = cp;
     const cx = W / 2;
-    const cy = H * 0.78;
+    const cy = H * 0.70; // U3: the converge check sat at 842 — inside the pill band
     // three lines converge to a point
     ctx.lineWidth = 6;
     ctx.lineCap = 'round';
@@ -1750,7 +1758,7 @@ export function trioConvergeScene(g: SceneCtx): void {
     ctx.fillStyle = PALETTE.ink;
     ctx.textAlign = 'center';
     ctx.globalAlpha = cp * (1 - mottoIn);
-    ctx.fillText('same shape · same time', cx, (1000 / 1080) * H);
+    ctx.fillText('same shape · same time', cx, (790 / 1080) * H); // U3: was 1000 (under the pill)
     ctx.restore();
   }
   // crossfade target — the motto uses the same slot the caption line vacated
@@ -1762,12 +1770,12 @@ export function trioConvergeScene(g: SceneCtx): void {
     ctx.textAlign = 'center';
     setFont(ctx, 40, 700);
     ctx.fillStyle = PALETTE.goldDeep;
-    ctx.fillText(motto, W / 2, (1000 / 1080) * H);
+    ctx.fillText(motto, W / 2, (790 / 1080) * H); // U3: was 1000 (under the pill)
     // F6: the sub-caption rides the TYPE_FLOOR (40px) — 34px bypassed the
     // theme's own must-read floor (the report's "and friends" class).
     setFont(ctx, 40, 600);
     ctx.fillStyle = PALETTE.inkSoft;
-    ctx.fillText(s.sub as string, W / 2, (1035 / 1080) * H);
+    ctx.fillText(s.sub as string, W / 2, (824 / 1080) * H); // U3: was 1035 (under the pill)
     ctx.restore();
   }
   // ── 100-JUDGE PANEL / PHASE 2 item 1 — CONTACT VERBS EVERYWHERE (report
@@ -1966,7 +1974,9 @@ export function credibilityChipsScene(g: SceneCtx): void {
     ctx.textAlign = 'center';
     setFont(ctx, 34, 700);
     ctx.fillStyle = PALETTE.goldDeep;
-    ctx.fillText(s.year as string, W / 2, H * 0.225 + chipsList.length * 96 + 60);
+    // U3 (audit report S1): with six chips the year baseline landed at 879 —
+    // inside the pill band. Capped to the content ceiling (776).
+    ctx.fillText(s.year as string, W / 2, Math.min(H * 0.225 + chipsList.length * 96 + 60, 776));
     ctx.restore();
   }
   // ── 100-JUDGE PANEL / PHASE 1 item 1 — CONTACT IS MANDATORY: the chip
@@ -2551,7 +2561,7 @@ export function recessionGaugeScene(g: SceneCtx): void {
     // its own column (W*0.70): the 100% label now clears the host torso by
     // ~28px and the arm corridor passes above the whole label band. The
     // coin chip below tracks the same constant.
-    cx: W * 0.70, cy: H * 0.52, r: 240,
+    cx: W * 0.70, cy: H * 0.505, r: 232, // U3: dial bottom 801.6 → 777.2, clear of the pill
     value: (s.gaugeTo as number) || 48,
     p: clamp01((t - 1200) / 600), // B18: the hero needle lands at 1.8s
     t,
@@ -2714,6 +2724,10 @@ export function aiDatacenterScene(g: SceneCtx): void {
   // the aiDatacenter's RACKS are this chapter's scene-level owned object
   // (the audit's own example) — the room keeps its clean top band here.
   scenePlate(ctx, W, H, g.chapterTone ?? 'up', 0.95, null);
+  // S13 (audit report — MISSING ATTRIBUTION): the scene reads its citation
+  // from s.src / s.source and prints the house source tag; absent prop = silent.
+  const _src = (g.s.src ?? g.s.source) as string | undefined;
+  if (_src) sourceTag(ctx, W, _src, H - 60);
   // P0-4 panel re-review: bokeh trimmed 1.15→0.95 / gold 0.5→0.4 — the
   // corner discs read as "stray decorative circles" at full strength; at
   // 0.95 they stay atmosphere without asserting themselves.
@@ -3598,6 +3612,10 @@ export function statCardsScene(g: SceneCtx): void {
 export function ownerWorkerScene(g: SceneCtx): void {
   const { ctx, W, H, t, s } = g;
   bg(g, 191);
+  // S13 (audit report — MISSING ATTRIBUTION): the scene reads its citation
+  // from s.src / s.source and prints the house source tag; absent prop = silent.
+  const _src = (g.s.src ?? g.s.source) as string | undefined;
+  if (_src) sourceTag(ctx, W, _src, H - 60);
   const L = s.left as any;
   const R = s.right as any;
   // PHASE 1 item 2: the dashed divider is RETIRED — the shared terrain's
@@ -4043,7 +4061,11 @@ export function fundSplitScene(g: SceneCtx): void {
   const rsR = 1 + rSpec.amp * rP0;
   const titleX = rSpec.px + (180 - rSpec.px) / rsR;
   // (title row 150->190 as all sceneTitle sites — D-08; see charts.sceneTitle)
-  sceneTitle(ctx, 'What\u2019s inside “the S&P 500”?', titleX, 220, clamp01(t / 600)); // AUDIT-2 §10.3: +24px left margin — clears the raised camera stack
+  sceneTitle(ctx, 'What\u2019s inside “the S&P 500”?', titleX, 220, clamp01(t / 600));
+  // S13 (audit report — MISSING ATTRIBUTION): the scene reads its citation
+  // from s.src / s.source and prints the house source tag; absent prop = silent.
+  const _src = (g.s.src ?? g.s.source) as string | undefined;
+  if (_src) sourceTag(ctx, W, _src, H - 60); // AUDIT-2 §10.3: +24px left margin — clears the raised camera stack
   // the fund box
   const bx = W * 0.09;
   const by = H * 0.24;
@@ -4262,6 +4284,11 @@ export function fundSplitScene(g: SceneCtx): void {
   // carries the full sentences: "roughly 42% of the index's 2025 return…
   // under 1.5% of its names").
   const stats = (s.stats as any[]) || [];
+  // U3 (audit report S1 — THE STAT STACK UNDER THE PILL): y0 = H*0.5 with a
+  // fixed 120 pitch put the third stat's bottom at 884 — inside the 2-row
+  // pill band (top 816). The stack now anchors to a ceiling of 776: the
+  // start rises as the count grows, pitch is unchanged, no overlaps.
+  const statY0 = Math.min(H * 0.5, 776 - 104 - (stats.length - 1) * 120);
   stats.forEach((st, i) => {
     const sp2 = clamp01((t - 2600 - i * 700) / 800);
     if (sp2 <= 0) return;
@@ -4283,7 +4310,7 @@ export function fundSplitScene(g: SceneCtx): void {
     // clear of the worst-case 2-row pill envelope (776) by 12px (the chips
     // are registered — the guard asserts it), and the band's left half
     // carries content down to 764.
-    const y = H * 0.5 + i * 120;
+    const y = statY0 + i * 120;
     const c = TONE(st.tone || 'default');
     registerRect(`fundSplit:stat${i}`, W * 0.09, y, 420, 104);
     card(ctx, W * 0.09, y, 420, 104, { r: 24 });
@@ -4336,7 +4363,7 @@ export function fundSplitScene(g: SceneCtx): void {
       // PHASE-0 note: stays at the 996 below-pill gap anchor (D-09) — the
       // re-anchored stat chips (0.56H, 150px pitch) end at ~0.78H, clear
       // of this chip's band by >150px; the guard sweep is the referee.
-      const chy = 996;
+      const chy = H - 58; // U3: the sourceTag's own bottom row, clear of the pill
       registerRect('fundSplit:callbackChip', W / 2 - tw / 2 - 28, chy, tw + 56, 54);
       ctx.fillStyle = PALETTE.goldWash;
       roundRect(ctx, W / 2 - tw / 2 - 28, chy, tw + 56, 54, 27);
@@ -4595,9 +4622,15 @@ export function oddsSpreadScene(g: SceneCtx): void {
     // the fresh pin's clearance point: while the newest marker is young, the
     // hand parks 40-60px outside it (reachable for the right-side pins; the
     // arm straightens toward the far ones — always AT the data).
-    const pinX = trackX + (clamp01(markers[newest].at / 100)) * trackW;
-    if (t < land(newest) + 2600) {
-      pointRect = { x: pinX - 14, y: trackY - 14, w: 28, h: 28 };
+    // UPGRADE R4 (this audit): the rope/chip blocks guard `markers.length`,
+    // this walker read `markers[newest].at` unguarded — an empty markers
+    // prop (the prop's default is []) threw a TypeError and killed the
+    // frame render. The point target is guarded; the host still draws.
+    if (markers.length) {
+      const pinX = trackX + (clamp01(markers[newest].at / 100)) * trackW;
+      if (t < land(newest) + 2600) {
+        pointRect = { x: pinX - 14, y: trackY - 14, w: 28, h: 28 };
+      }
     }
     const talkO = g.speaking ? talkAt(g.beatT, g.wordTimes) : 0;
     // B5 RE-SPEC: the odds-spread host joins the 1.25 cast tier (was 1.15).

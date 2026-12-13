@@ -764,6 +764,8 @@ export function drawdownChartScene(g: SceneCtx): void {
   const drawP = mode === 'unh-path' || mode === 'enron' ? clamp01(t / 2600) : 1;
 
   const cx = 190, cy = 300, cw = W - 700, ch = H * 0.44;
+
+
   // the shaded loss region after the peak
   // B6 RE-SPEC (Frame Quality Review §B6 — THE LOSS IS A SHAPE, NOT A SLAB):
   // the shade was a full-height rectangle from the peak's x to the chart
@@ -1536,7 +1538,13 @@ export function taxStackScene(g: SceneCtx): void {
     // left lane (x=90) — head/torso clear of every label column — and the
     // card contact degrades honestly (a declared point toward the verdict).
     hostSmall(g, 90, 'pointR', 33, g.H * 0.66, 1.8, reactionAt('c1-tax', g.t, g.d) > 0 ? 1 : 0, 'shock', 1.5, 1.25, true, 0.4,
-      undefined, undefined, { x: 580, y: H * 0.515 + 76, hand: 'palm', easeAt: 1200 },
+      // S12 (audit report — THE UNREACHABLE PALM): total mode parked the
+      // contact 500px past reach (target 580,632 from a shoulder at ~90,353
+      // vs reach ≈286 at rig 1.8) — the palm pointed at air beside the
+      // $3.7M card. The contact re-stages onto the compacted bill's own
+      // left edge (186,372) — inside reach at 98px, the certified
+      // bill-edge verb from line mode.
+      undefined, undefined, { x: 186, y: 372, hand: 'palm' },
       undefined, undefined, resolveProp('taxStack', 'coinStack', true) ? 'coinStack' : undefined);
   }
 }
@@ -1654,6 +1662,9 @@ export function lockupScene(g: SceneCtx): void {
   const { ctx, W, H, t, s } = g;
   room(g, 'gold');
   title(g, (s.title as string) || 'The seven-year lock');
+  // S13 (audit report — MISSING ATTRIBUTION): the lock-up beat cites the
+  // exchange-fund code sections when the beat ships them.
+  srcChip(g);
   const mode = (s.mode as string) || 'intro';
   const ap = clamp01(t / 500);
   // UPGRADE F-25: the track narrows (W-760 → W-850) so its right end — the
@@ -1744,13 +1755,13 @@ export function lockupScene(g: SceneCtx): void {
       ctx.stroke();
     }
     registerRect('lockup:step' + yr2, sx2, stepY, stepW, 108);
-    setFont(ctx, 25, 700, FONT_DISPLAY);
+    setFont(ctx, 30, 700, FONT_DISPLAY); // U6: 25px sub-floor
     ctx.fillStyle = vested ? PALETTE.white : PALETTE.inkSoft;
     ctx.textAlign = 'center';
     ctx.fillText(vested ? '100%' : '0%', sx2 + stepW / 2, stepY + 46);
-    setFont(ctx, 24, 600);
+    setFont(ctx, 30, 600); // U6: 24px sub-floor
     ctx.fillStyle = vested ? rgba(PALETTE.white, 0.9) : PALETTE.inkSoft;
-    ctx.fillText(vested ? 'VESTED' : 'LIQUID', sx2 + stepW / 2, stepY + 78);
+    ctx.fillText(vested ? 'VESTED' : 'LIQUID', sx2 + stepW / 2, stepY + 84);
     ctx.restore();
   }
   const catchHead = mode === 'marriage' ? 'NOT A PARKING SPOT —' : 'THE CATCH';
@@ -1890,7 +1901,7 @@ export function planConveyorScene(g: SceneCtx): void {
     ctx.fillStyle = PALETTE.up;
     ctx.textAlign = 'center';
     ctx.fillText('SELL', x, beltY + 40);
-    setFont(ctx, 21, 600);
+    setFont(ctx, 30, 600); // U6: 21px sub-floor slot dates
     ctx.fillStyle = PALETTE.inkSoft;
     ctx.fillText(SLOT_DATES[i % 4], x, beltY + 66);
     ctx.fillText('scheduled', x, beltY + 84);
@@ -2061,16 +2072,22 @@ export function killCardScene(g: SceneCtx): void {
   // F-17 (upgrade report Part 2 — THE HALF-EMPTY SLAB): the slab seats
   // lower — y 190 → 230, item stack 548 → 588 — so the emerald panel sits
   // on the frame's center of gravity and the band below it shrinks.
-  const itemY0 = 588;
-  // S-10 (review Part 3): short slabs SPREAD their stakes — at pitch 118 an
-  // item-1 beat's two rows ended ~120px above the footer and the dramatic
-  // register read as a blank emerald floor. n<=2 spreads 168 so the red
-  // stakes own the field; longer stacks keep the certified pitch.
-  const itemPitch = n <= 2 ? 168 : n <= 3 ? 118 : 96;
-  // cardH is a SLAB height (from y230): content bottom (last item + keyline)
-  // + the footer band, never past the frame.
-  const cardH = Math.max(620, itemY0 + (n - 1) * itemPitch + 130 - 230);
-  const tall = cardH > 624;
+  // UPGRADE R5 (this audit, e4-kill evidence — THE SLAB UNDER THE CAPTION):
+  // cardH 620-766 seated the slab bottom at 850-996 and the footer hazard
+  // rail at 812-900 — both inside the karaoke pill band (top 816); the
+  // g37 frame shipped the caption pill plated OVER the hazard chips. The
+  // card is re-seated: title zone tightens, the item stack rises, and the
+  // slab is CAPPED so the bottom and the footer rail always clear the
+  // caption zone (bottom ≤ 795, chips inside the slab).
+  const itemY0 = 470;
+  // S-10 (review Part 3): short slabs SPREAD their stakes; longer stacks
+  // keep a pitch that still clears the footer band.
+  const itemPitch = n <= 2 ? 118 : n <= 3 ? 92 : 80;
+  // cardH is a SLAB height (from y230): content bottom + footer band,
+  // CAPPED at 565 so the slab bottom (795) can never reach the caption
+  // band (2-row pill top 816).
+  const cardH = Math.min(565, Math.max(500, itemY0 + (n - 1) * itemPitch + 130 - 230));
+  const tall = cardH > 504;
   const slabY = 230; // F-17: the slab seats lower
   // the obsidian-emerald panel — the film's one dramatic register
   // U9 (visual audit — THE KILL CARD RE-SLAM): item-2 used to hold the
@@ -2085,7 +2102,7 @@ export function killCardScene(g: SceneCtx): void {
     ctx.scale(slamP, slamP);
     ctx.translate(-W / 2, -(slabY + cardH / 2));
   }
-  ctx.fillStyle = '#0E1F19';
+  ctx.fillStyle = PALETTE.panelDark; // U-S9: tokenized dark register
   roundRect(ctx, 150, slabY, W - 300, cardH, 34);
   ctx.fill();
   if (mode === 'item-2') impactRing(ctx, W / 2, slabY + cardH / 2, t, 60);
@@ -2097,7 +2114,7 @@ export function killCardScene(g: SceneCtx): void {
   {
     const vg = ctx.createRadialGradient(W / 2, slabY + cardH * 0.32, cardH * 0.18, W / 2, slabY + cardH * 0.42, cardH * 0.95);
     vg.addColorStop(0, 'rgba(0,0,0,0)');
-    vg.addColorStop(1, 'rgba(3,10,8,0.55)');
+    vg.addColorStop(1, 'rgba(3,10,8,0.55)'); // U-S9: inner-light tail of the panelDark register
     ctx.fillStyle = vg;
     roundRect(ctx, 150, slabY, W - 300, cardH, 34);
     ctx.fill();
@@ -2109,15 +2126,15 @@ export function killCardScene(g: SceneCtx): void {
   roundRect(ctx, 150, slabY, W - 300, cardH, 34);
   ctx.stroke();
   // the seal — S14/U4: the INGOT, the film's one mark
-  drawIngot(ctx, 260, 360, 44, PALETTE.gold);
+  drawIngot(ctx, 260, 308, 44, PALETTE.gold);
   setFont(ctx, 54, 700, FONT_DISPLAY);
-  ctx.fillStyle = '#F1E7CF';
+  ctx.fillStyle = PALETTE.panelIvory; // U-S9: tokenized
   ctx.textAlign = 'left';
-  ctx.fillText(title.toUpperCase(), 340, 378);
+  ctx.fillText(title.toUpperCase(), 340, 324);
   // the hairline
   ctx.strokeStyle = rgba(PALETTE.gold, 0.4);
   ctx.beginPath();
-  ctx.moveTo(340, 420);
+  ctx.moveTo(340, 366);
   ctx.lineTo(W - 340, 420); // F-30 (audit): horizontal — the diagonal rule contradicted the card's own grid
   ctx.stroke();
   // F-30 (audit): register the slab so caption/figure overlaps inside it are
@@ -2151,7 +2168,7 @@ export function killCardScene(g: SceneCtx): void {
     ctx.lineTo(302, itemY0 + i * itemPitch + 12);
     ctx.stroke();
     setFont(ctx, 42, 700);
-    ctx.fillStyle = '#D26A77';
+    ctx.fillStyle = PALETTE.dangerLight; // U-S9: tokenized
     ctx.fillText(stakeLabel, 340, itemY0 + i * itemPitch);
     const it = items[i];
     const stem = it.startsWith(stakeLabel) ? it.slice(stakeLabel.length) : it.startsWith(KILL_PREFIX) ? it.slice(KILL_PREFIX.length) : it;
@@ -2162,7 +2179,7 @@ export function killCardScene(g: SceneCtx): void {
     // shrinks to the type floor and wraps downward, width-guarded.
     const stemX = 340 + ctx.measureText(stakeLabel + ' ').width;
     fitText(ctx, stem, stemX, itemY0 + i * itemPitch, W - 340 - 24 - stemX, 42, 600, FONT_UI,
-      i % 2 === 0 ? '#E8D9B0' : 'rgba(241,231,207,0.75)');
+      i % 2 === 0 ? PALETTE.creamDim : 'rgba(241,231,207,0.75)'); // U-S9: tokenized
     // D2 iterate (reviewer round 1): the item rows join the reading
     // registry — keepout.handBlocked re-solves the reaction fist off the
     // "WRONG ANSWER IF" glyphs it grazed in the AFTER render.
@@ -2185,7 +2202,7 @@ export function killCardScene(g: SceneCtx): void {
     // slab-bottom seat (190+cardH-118) and the hazard chips printed through
     // the stakes. footY keys to whichever is lower: the stack's bottom + 56
     // or the certified slab-bottom seat.
-    const footY = Math.max(itemY0 + (n - 1) * itemPitch + 56, 190 + cardH - 118);
+    const footY = Math.max(itemY0 + (n - 1) * itemPitch + 56, slabY + cardH - 118);
     ctx.strokeStyle = rgba(PALETTE.gold, 0.4);
     ctx.lineWidth = 2;
     ctx.beginPath();
@@ -2207,10 +2224,12 @@ export function killCardScene(g: SceneCtx): void {
     // the frame's own stakes instead of empty dark.
     // S4: the hazards come from the BEAT (each exit's own stakes) — the
     // collar's §1259/§1092 chips no longer print under Exit 1.
-    const khz: Array<[string, string]> = (s.hazards as Array<[string, string]>) || [
-      ['THE EXIT', 'ITS OWN STAKES'],
-    ];
-    const khzY = Math.max(itemY0 + (n - 1) * itemPitch + 56, 190 + cardH - 118), khzH = 62, khzW = (W - 680 - (khz.length - 1) * 16) / khz.length;
+    // S12 (audit report — THE TEMPLATE FILLER): the default hazard chips
+    // printed another exit's risk vocabulary on beats that shipped no
+    // props. No props → no footer chips.
+    const khz: Array<[string, string]> = (s.hazards as Array<[string, string]>) || [];
+    const khzY = Math.max(itemY0 + (n - 1) * itemPitch + 56, slabY + cardH - 118), khzH = 62,
+      khzW = khz.length ? (W - 680 - (khz.length - 1) * 16) / khz.length : 0; // S12: no division by zero
     for (let i = 0; i < khz.length; i++) {
       const kp = clamp01((t - 900 - i * 120) / 400);
       if (kp <= 0) continue;
@@ -2794,7 +2813,50 @@ export function payoffDiagramScene(g: SceneCtx): void {
   title(g, (s.title as string) || 'The collar');
   srcChip(g);
   const mode = (s.mode as string) || 'floor';
+  // S12/S14 (audit report — THE EMPTY RIGHT THIRD): the collar beats left
+  // x 1410-1880 bare except the source chip. When the beat ships the trade's
+  // own numbers, a compact ledger owns the column — the collar as a
+  // three-row deal ticket in the house card language.
+  const tradeFloor = s.floor as string | undefined;
+  const tradeCeil = s.ceiling as string | undefined;
+  const tradePrem = s.premium as string | undefined;
+  const hasTradeCard = !!(tradeFloor && tradeCeil);
+  const tradeRows: Array<[string, string, string]> = hasTradeCard
+    ? [['FLOOR', tradeFloor as string, 'held'],
+       ['CEILING', tradeCeil as string, 'sold'],
+       ['PREMIUM', tradePrem as string, 'net']]
+    : [];
   const cx = 190, cy = 300, cw = W - 700, ch = H * 0.44;
+  if (tradeRows.length) {
+    const lp = clamp01((t - 500) / 700);
+    if (lp > 0) {
+      ctx.save();
+      ctx.globalAlpha = lp;
+      const lx = 1408, ly = 468, lw = 466, lh = 232;
+      registerRect('payoff:tradeCard', lx, ly, lw, lh);
+      gildedCard(ctx, lx, ly, lw, lh, rgba(PALETTE.gold, 0.3));
+      setFont(ctx, 30, 700);
+      ctx.fillStyle = PALETTE.goldDeep;
+      ctx.textAlign = 'left';
+      ctx.fillText('THE TRADE', lx + 36, ly + 52);
+      tradeRows.forEach(([k, v, sub], i) => {
+        const ry = ly + 92 + i * 46;
+        setFont(ctx, 28, 700);
+        ctx.fillStyle = PALETTE.inkSoft;
+        ctx.fillText(k, lx + 36, ry);
+        setFont(ctx, 34, 700, FONT_DISPLAY);
+        ctx.fillStyle = PALETTE.ink;
+        ctx.fillText(v, lx + 150, ry);
+        // U6-consistency: the row note floors at 28 with a SHORT word — the
+        // first ledger shipped 22px sub-floor phrases.
+        setFont(ctx, 28, 600);
+        ctx.fillStyle = PALETTE.inkFaint;
+        ctx.fillText(sub, lx + 288, ry);
+      });
+      ctx.restore();
+    }
+  }
+
   // the band — floor at 85, ceiling at 205 on a 0..260 range
   const yOf = (v: number) => cy + ch - (v / 260) * ch;
   const bandP = mode === 'floor' ? clamp01((t - 400) / 800) : clamp01(t / 600);
@@ -3297,7 +3359,7 @@ export function ruleChangeScene(g: SceneCtx): void {
     roundRect(ctx, 190, bandY, 640, bandH, 16);
     ctx.fill();
     registerRect('ruleChange:old', 190, bandY, 640, bandH);
-    setFont(ctx, 22, 700);
+    setFont(ctx, 28, 700); // U6: 22px sub-floor kicker
     ctx.fillStyle = PALETTE.inkSoft;
     ctx.textAlign = 'left';
     ctx.fillText(ch2[0], 220, bandY + 40);
@@ -3323,7 +3385,7 @@ export function ruleChangeScene(g: SceneCtx): void {
     roundRect(ctx, 1030, bandY, 700, bandH, 16);
     ctx.stroke();
     registerRect('ruleChange:new', 1030, bandY, 700, bandH);
-    setFont(ctx, 22, 700);
+    setFont(ctx, 28, 700); // U6: 22px sub-floor kicker
     ctx.fillStyle = PALETTE.goldDeep;
     ctx.textAlign = 'left';
     ctx.fillText('OBBBA 2026', 1060, bandY + 40);
@@ -3812,11 +3874,11 @@ export function sequenceStackScene(g: SceneCtx): void {
   // stage 2: the core layers hold as 0.26-alpha ghosts — context, not
   // competitors for the eye.
   for (let gi = 0; gi < ghostOf.length; gi++) {
-    const gy2 = H * 0.272 + gi * 136;
+    const gy2 = H * 0.272 + gi * 124;
     ctx.save();
     ctx.globalAlpha = 0.26;
     const gw2 = W * 0.62 - gi * 60;
-    gildedCard(ctx, 190 + gi * 30, gy2, gw2, 118, undefined);
+    gildedCard(ctx, 190 + gi * 30, gy2, gw2, 112, undefined);
     setFont(ctx, 42, 700, FONT_DISPLAY);
     ctx.fillStyle = ghostOf[gi][2];
     ctx.textAlign = 'left';
@@ -3826,7 +3888,7 @@ export function sequenceStackScene(g: SceneCtx): void {
     ctx.fillText(ghostOf[gi][1], 190 + gi * 30 + 240, gy2 + 68);
     ctx.restore();
   }
-  if (stage === 2) y = H * 0.272 + ghostOf.length * 136 + 16;
+  if (stage === 2) y = H * 0.272 + ghostOf.length * 124 + 16;
   for (let i = 0; i < shown.length; i++) {
     const lp = clamp01((t - 350 - i * 380) / 550);
     if (lp <= 0) continue;
@@ -3834,8 +3896,11 @@ export function sequenceStackScene(g: SceneCtx): void {
     ctx.globalAlpha = lp;
     const w = W * 0.62 - (stage === 2 ? i + ghostOf.length : i) * 60;
     const x = 190 + (stage === 2 ? i + ghostOf.length : i) * 30;
-    gildedCard(ctx, x, y, w, 118, i === 0 && stage !== 2 ? rgba(PALETTE.gold, 0.3) : undefined);
-    registerRect('sequenceStack:row' + i + 's' + stage, x, y, w, 118);
+    // U3 (audit report S1): pitch 136 + h 118 put stage-0 row 4 at 819.8 and
+    // stage-2 satellites at 835.8 — both inside the pill band. Pitch 124,
+    // height 112 keep the whole stack under 800.
+    gildedCard(ctx, x, y, w, 112, i === 0 && stage !== 2 ? rgba(PALETTE.gold, 0.3) : undefined);
+    registerRect('sequenceStack:row' + i + 's' + stage, x, y, w, 112);
     setFont(ctx, 42, 700, FONT_DISPLAY);
     ctx.fillStyle = shown[i][2];
     ctx.textAlign = 'left';
@@ -3844,7 +3909,7 @@ export function sequenceStackScene(g: SceneCtx): void {
     ctx.fillStyle = PALETTE.inkSoft;
     ctx.fillText(shown[i][1], x + 240, y + 68);
     ctx.restore();
-    y += 136;
+    y += 124;
   }
 
   // E3 MARKET-STANDARD FIX (review report E3 [P1] — THE MASCOT IS ABSENT
@@ -3854,7 +3919,14 @@ export function sequenceStackScene(g: SceneCtx): void {
   // The certified side-host register (the B2 staging: the free left band,
   // gesture cycle aimed INTO the scene's content) joins this drawer.
   hostSmall(g, hostXInFrame(60, 1.6), 'pointR', 33, g.H * 0.66, 1.6, 0, 'aha', 1.4, 1, true, 0.4,
-    undefined, undefined, undefined, undefined, undefined, undefined, undefined,
+    // S4 (audit report — THE ARM ON THE ROW LABEL): the narrator's gesture
+    // cycle parked its point ON the row's ghost label ("10b5-1"). A declared
+    // contact plants the fist on the first row's left BORDER — touching the
+    // sequence, never the text.
+    undefined, undefined,
+    // S4: row 3's left border — beside the $1M, never on the ghost label
+    { x: 182, y: 614, hand: 'fist' as const },
+    'right', undefined, undefined, undefined,
     // E5 RE-SPEC (Frame Quality Review §E5 — MID-CHAPTER WALKS): the
     // layered answer's narrator walks into the sequence's opening beat.
     ((s.mode as string) || 'intro') === 'intro' ? 850 : undefined);

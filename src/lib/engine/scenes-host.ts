@@ -222,7 +222,7 @@ export function hostSceneV2(g: SceneCtx): void {
   // middle is noise." At 0.18 alpha it IS the middle — it takes the
   // disappear branch; the brand already lives in the header plate and the
   // content ingots.
-  kMotifs(ctx, W, H, g.t, 0);
+  // U-S9: the alpha-0 kMotifs call removed — dead work every host frame.
   // P1-6 (report): the editorial host's halo — the close-up composition
   // gets the strongest lift (his face is the film's recurring close shot)
   subjectHalo(ctx, W * 0.28, H * 0.46, 520, 0.85) // AUDIT-ROUND-3 (Fix 3): the bright value plane behind the host;
@@ -253,8 +253,12 @@ export function hostSceneV2(g: SceneCtx): void {
   //     and a second hairline — structure instead of a stain.
   const roman = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X'][Math.min(9, g.chapterIdx)] ?? 'I';
   {
-    const slugY = 796;
-    const slugP = clamp01(g.sceneT / 600);
+    // U3 (audit report S1): the slug band sat at 774-838 with its underline
+    // at 838 — inside the pill band — and the chapter-opening walk crossed
+    // its zone. Lifted above 808 and faded out for the first 1.1s of the
+    // chapter (the walk window).
+    const slugY = 744;
+    const slugP = clamp01(g.sceneT / 600) * clamp01(((g.sceneT ?? 0) - 1100) / 400);
     if (slugP > 0) {
       ctx.save();
       ctx.globalAlpha = 0.85 * slugP;
@@ -271,10 +275,10 @@ export function hostSceneV2(g: SceneCtx): void {
       ctx.strokeStyle = rgba(PALETTE.shadow, 0.22);
       ctx.lineWidth = 3;
       ctx.beginPath();
-      ctx.moveTo(80, 838);
-      ctx.lineTo(220, 838);
-      ctx.moveTo(256, 838);
-      ctx.lineTo(320, 838);
+      ctx.moveTo(80, slugY + 42);
+      ctx.lineTo(220, slugY + 42);
+      ctx.moveTo(256, slugY + 42);
+      ctx.lineTo(320, slugY + 42);
       ctx.stroke();
       ctx.restore();
       registerRect('hostV2:chapterslug', 80, slugY - 22, 190, 44);
@@ -716,6 +720,8 @@ export function hostSceneV2(g: SceneCtx): void {
       // object every frame (pointAt keeps enforcing the text clearance for
       // the card-holding arm as well).
       prop: verbRule ? ('holdCard' as const) : undefined,
+      // U-S4: the card must never cross into the serif type column
+      propMaxX: hx2 - 24,
       // E3 MARKET-STANDARD FIX (review report E3 [P0] — hb-2/hb-5/hb-8):
       // the enforce band began at y 158 — BELOW the chapter chip (the
       // "the both-sides beat" chip rides y 96-140), so the raised exhibit
@@ -745,13 +751,19 @@ export function hostSceneV2(g: SceneCtx): void {
   // mid-sentence ("complexity, and a large exit tax —…"). The sub now
   // prefers sentence 2 WHOLE (a sentence-boundary start) and falls back to
   // pull.rest only when the beat ships a single sentence.
+  // S4 (audit report - THE MID-WORD TRUNCATION): the 110-char hard slice shipped
+  // subs like '...has told you "I' - cut mid-token. Truncation now backs up to
+  // the last word boundary before the cap.
+  const cutAtWord = (v: string, cap: number): string =>
+    v.length <= cap ? v
+      : v.slice(0, cap).replace(/[\s,;:\u2014\u2013]*[^\s]*$/, '').replace(/[\s,;:\u2014\u2013]+$/, '') + '\u2026';
   const sub = (g.s.sub as string) ??
-    (voSentences[1] ? (voSentences[1].length > 110 ? voSentences[1].slice(0, 109) + '…' : voSentences[1])
+    (voSentences[1] ? cutAtWord(voSentences[1], 110)
     // single-sentence beats: the rest is mid-sentence BY CONSTRUCTION — it
     // renders only when it reads as a start (capital/numeral head, ≥12
     // chars); otherwise the headline stands alone (the derive-or-omit law).
     : (pull.rest && pull.rest.length >= 12 && /^[A-Z0-9$"\u2018\u201c]/.test(pull.rest.trim())
-       ? (pull.rest.length > 110 ? pull.rest.slice(0, 109) + '…' : pull.rest)
+       ? cutAtWord(pull.rest, 110)
     : ''));
 
   // kicker chip — derived or omitted (S3)
@@ -792,7 +804,12 @@ export function hostSceneV2(g: SceneCtx): void {
     }
   }
   registerRect('hostV2:kicker', hx2, 168, kw + 48, 52);
-  const ap = clamp01((t - 150) / 500);
+  // UPGRADE R6 (this audit, cut-strip evidence — THE EMPTY ROOM AT THE CUT):
+  // the kicker faded in from t=150 and completed ~650ms; on walk-entrance
+  // beats the first 650ms of every scene change was a bare room with a
+  // distant walking figure — the retention dead window at every hard cut.
+  // The kicker now lands inside the first 200ms.
+  const ap = clamp01((t - 60) / 340);
   if (ap > 0) {
     ctx.save();
     ctx.globalAlpha = ap;
@@ -827,8 +844,8 @@ export function hostSceneV2(g: SceneCtx): void {
       const sw = Math.min(330, W - 180 - sx);
       if (sw >= 220) {
         const sp = clamp01((t - 500) / 900);
-        registerRect('hostV2:spark', sx, 168, sw, 52);
-        sparkPanel(ctx, sx, 168, sw, 52, {
+        registerRect('hostV2:spark', sx, 168, sw, 64);
+        sparkPanel(ctx, sx, 168, sw, 64, {
           seed: Math.abs(hashStr(g.s.sceneKey ?? 'host')) % 1000,
           label: sparkLabel,
           value: sparkValue,
@@ -848,10 +865,16 @@ export function hostSceneV2(g: SceneCtx): void {
   // walking host plated the serif line on every right-anchored reprise
   // (verified on motion strip F). Mid-scene stage blocks are certified left
   // of the type column, so only the entrance gates the type block.
-  // Benchmark: figure enters first, then his line lands (After Skool /
-  // Sprouts staging grammar).
-  const typeGate = entrance === 'walk' ? clamp01((t - 1600 * 0.88) / 260) : 1;
-  const hp = clamp01((t - 300) / 650) * typeGate;
+  // UPGRADE R6 (cont. — THE EMPTY ROOM AT THE CUT): the walk-settle gate
+  // held the headline off screen for ~1.4s at every scene open (the type
+  // column sits at hx2 ≈ 0.55W while the walk lives in the 0.24-0.33W
+  // stage blocks — the host never crosses the type column during the
+  // entrance, so the plate risk the gate guarded against does not exist
+  // on the entrance path). The headline now types on DURING the walk:
+  // visible by ~300ms, full by ~800ms, while the host is still mid-walk —
+  // the After-Skool/Sprouts grammar (figure and line arrive together).
+  const typeGate = 1;
+  const hp = clamp01((t - 140) / 650) * typeGate;
   if (hp > 0) {
     // PHASE-0 (panel report §7-D2 — the caption-vs-headline dedup): the
     // moment this serif headline is on screen it is DECLARED, and the

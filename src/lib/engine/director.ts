@@ -785,6 +785,8 @@ export function drawFrame(
   const W = ctx.canvas.width;
   const H = ctx.canvas.height;
   const t = clamp01(tMs / Math.max(1, tl.durationMs)) * tl.durationMs;
+  // U-S11: the guard culls against THIS frame, whatever its orientation.
+  if (collisionGuard.enabled) { collisionGuard.frameW = W; collisionGuard.frameH = H; }
   ctx.save();
   ctx.clearRect(0, 0, W, H);
   // 100-JUDGE PANEL REPORT (defect D11 — THE EDGE NOISE BAND): the scene

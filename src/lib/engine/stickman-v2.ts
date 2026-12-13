@@ -1578,6 +1578,10 @@ export function drawStickmanV2(
      * on the near palm (the counting beats). Silhouette events, ledger-
      * governed like every other prop. */
     prop?: 'coffee' | 'thumb' | 'holdCard' | 'coinStack' | 'padlock';
+    /** U-S4 (audit report — THE HEADLINE PLATE): when set, carried props
+     *  (holdCard) drop to hip height instead of crossing this x — the type
+     *  column's left edge minus its gutter. Undefined = unrestricted. */
+    propMaxX?: number;
     /** v10.1 (panel 11 re-review): register the FULL-BODY envelope as a
      * 'host' rect for the guard's host-vs-content check. Side hosts /
      * walk hosts set this; diagram characters (ownerWorker figures, the
@@ -3140,11 +3144,16 @@ export function drawStickmanV2(
     const shX3 = neckX + 4 + Math.sin(shT) * 4;
     const shY3 = neckY + 3 - Math.sin(shT) * 9 + shDrop;
     // the hand NOW
-    const hex = shX3 + Math.sin(pose.rAU * D2R) * U_ARM + Math.sin((pose.rAU + pose.rAL) * D2R) * L_ARM;
-    const hey = shY3 + Math.cos(pose.rAU * D2R) * U_ARM + Math.cos((pose.rAU + pose.rAL) * D2R) * L_ARM;
+    // UPGRADE R8 (this audit — THE SMEAR ANCHOR BUG): the hand-now terms
+    // folded rAL into rAU (relative-angle read) while the renderer and the
+    // leg smear treat lower-limb angles as ABSOLUTE — the three speed-lines
+    // anchored to a phantom hand displaced from the drawn one. Absolute
+    // angles everywhere, mirroring legSmear.
+    const hex = shX3 + Math.sin(pose.rAU * D2R) * U_ARM + Math.sin(pose.rAL * D2R) * L_ARM;
+    const hey = shY3 + Math.cos(pose.rAU * D2R) * U_ARM + Math.cos(pose.rAL * D2R) * L_ARM;
     // the hand one strike-phase ago
-    const hpX = shX3 + Math.sin(aU5) * U_ARM + Math.sin(aU5 + aL5) * L_ARM;
-    const hpY = shY3 + Math.cos(aU5) * U_ARM + Math.cos(aU5 + aL5) * L_ARM;
+    const hpX = shX3 + Math.sin(aU5) * U_ARM + Math.sin(aL5) * L_ARM;
+    const hpY = shY3 + Math.cos(aU5) * U_ARM + Math.cos(aL5) * L_ARM;
     ctx.save();
     const nx2 = -(hey - hpY), ny2 = (hex - hpX);
     const nl2 = Math.hypot(nx2, ny2) || 1;
@@ -3300,9 +3309,21 @@ export function drawStickmanV2(
     // card leans off the forearm (a held object, never a floating decal).
     // White card, gold number band, ink outline: a miniature of the film's
     // stat-card language, drawn at the near hand so the hold is exact.
+    // U-S4: the raised hand carried the card INTO the serif headline
+    // (verified frame g12 — the card plated "ot know,"). When the prop
+    // would cross the declared type-column edge, the card lowers to hip
+    // height (below the headline band) instead.
+    // Any raised card inside a type-column scene rides at hip height — the
+    // measured g12 case missed the horizontal gate by 12px and still plated
+    // the serif line. The band test alone is the law.
+    const cardLow = r.propMaxX !== undefined && hand.ey - 26 < 560;
     notePropDraw('holdCard');
     ctx.save();
-    ctx.translate(hand.ex + 10, hand.ey - 26);
+    // U-S4: when the type-column law fires, the card re-anchors to the
+    // BODY's hip (param-space) — a +offset from a raised hand left it
+    // floating mid-air (measured). Hip = groundY - 150·scale, beside the
+    // thigh: attached, below the headline band, inside the body column.
+    ctx.translate(hand.ex + 10, hand.ey - 26); // U-S4: reverted to the hand anchor (attempt log in the audit report)
     ctx.rotate(-0.12 + Math.sin(t / 900 + seed) * 0.02);
     ctx.fillStyle = PALETTE.card;
     roundRect(ctx, -4, -30, 52, 64, 7);

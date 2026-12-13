@@ -1226,17 +1226,7 @@ export function popIn(t: number, dur = 560): { s: number; a: number } {
   return { s: 0.86 + 0.14 * springTo(0, 1, Math.min(Math.max(p, 0) * dur, dur), 170, 21), a: Math.min(1, p * 2) };
 }
 
-/** Soft radial flash used on hard cuts / reveals.
- *  @deprecated v1 strobe — use softBloom (PATCH 5) at new call sites. */
-export function flash(ctx: CanvasRenderingContext2D, W: number, H: number, age: number, dur = 340): void {
-  if (age < 0 || age > dur) return;
-  const p = age / dur;
-  ctx.save();
-  ctx.globalAlpha = (1 - p) * 0.5;
-  ctx.fillStyle = '#FFFFFF';
-  ctx.fillRect(0, 0, W, H);
-  ctx.restore();
-}
+
 
 /**
  * v2 soft bloom (PATCH 5) — replaces flash() at cut call sites.
@@ -1261,74 +1251,7 @@ export function softBloom(
   ctx.restore();
 }
 
-/**
- * v2 scale punch for hard cuts (PATCH 5) — 3.5% overshoot decaying over
- * 200ms (v8: was 2%/160ms — the panel found 2% below perception next to
- * the new 5% camera moves; the punch must clear the camera or it reads
- * as nothing). Multiply into the camera scale right after a cut.
- * PANEL-12 / P2-3 (report §14.3): `amp` — bigText and stampCard land the
- * film's loudest words, so their cut-punch runs 0.035 → 0.05.
- */
-export function scalePunch(age: number, dur = 200, amp = 0.035): number {
-  if (age < 0 || age > dur) return 1;
-  const p = age / dur;
-  // U8 (Frame Quality Review — TRUE PEAK): sin(p·π)·(1−p) peaks at 0.577·amp
-  // — a "5% punch" landed 2.9% and the slam register read as a nudge. The
-  // steeper sin^1.4 envelope peaks at ~amp exactly (1.0 at p ≈ 0.36), so the
-  // documented overshoot is the overshoot the viewer sees.
-  return 1 + amp * Math.pow(Math.sin(p * Math.PI), 1.4);
-}
 
-// ── v8: the K-WIPE — the brand-owned chapter transition ────────────────────
-// A giant soft K sweeps left→right across the frame for the first 420ms of
-// every chapter card: the audience learns it by chapter 3 and starts to
-// feel "new section coming" — the same trick a great show's title sequence
-// does with motion, not words. One clipped drawK per frame, fully
-// deterministic, ~0.2ms of render time on the 8 GB Dell.
-export function kWipeLegacy(
-  ctx: CanvasRenderingContext2D,
-  W: number,
-  H: number,
-  tMs: number,
-  dur = 420
-): void {
-  if (tMs < 0 || tMs > dur) return;
-  const p = tMs / dur;
-  // easeInOut through the frame; alpha peaks mid-sweep
-  const e = p < 0.5 ? 2 * p * p : 1 - Math.pow(-2 * p + 2, 2) / 2;
-  const a = Math.sin(p * Math.PI) * 0.07;
-  const cx = -W * 0.35 + e * W * 1.7;
-  ctx.save();
-  ctx.globalAlpha = a;
-  ctx.strokeStyle = PALETTE.up;
-  ctx.lineCap = 'round';
-  ctx.lineJoin = 'round';
-  // one huge K, arms trailing the vertex like a brush stroke
-  const s = H * 0.42;
-  ctx.lineWidth = 46;
-  ctx.beginPath();
-  ctx.moveTo(cx, H * 0.5 - s);
-  ctx.lineTo(cx, H * 0.5 + s);
-  ctx.stroke();
-  ctx.beginPath();
-  ctx.moveTo(cx, H * 0.5 + s * 0.08);
-  ctx.lineTo(cx + s * 1.12, H * 0.5 - s * 0.92);
-  ctx.stroke();
-  ctx.beginPath();
-  ctx.moveTo(cx, H * 0.5 + s * 0.08);
-  ctx.lineTo(cx + s * 1.12, H * 0.5 + s * 0.92);
-  ctx.stroke();
-  // a warm counter-stroke a beat behind — depth on the sweep
-  ctx.globalAlpha = a * 0.6;
-  ctx.strokeStyle = PALETTE.gold;
-  const cx2 = cx - W * 0.05;
-  ctx.lineWidth = 20;
-  ctx.beginPath();
-  ctx.moveTo(cx2, H * 0.5 - s * 0.9);
-  ctx.lineTo(cx2, H * 0.5 + s * 0.9);
-  ctx.stroke();
-  ctx.restore();
-}
 
 /** Deterministic floating gold coins (for pump / wealth scenes).
  *  PANEL-12 / P2-5 (report §14.5): coins, not bubbles — an edge ring
@@ -1720,6 +1643,24 @@ export function drawK3D(
  *  hairline sweeps the frame left→right with a champagne trail and a
  *  scatter of ingot sparks at the leading edge — a ledger page turning,
  *  not a letter wiping. */
+/**
+ * v2 scale punch for hard cuts (PATCH 5) — 3.5% overshoot decaying over
+ * 200ms (v8: was 2%/160ms — the panel found 2% below perception next to
+ * the new 5% camera moves; the punch must clear the camera or it reads
+ * as nothing). Multiply into the camera scale right after a cut.
+ * PANEL-12 / P2-3 (report §14.3): `amp` — bigText and stampCard land the
+ * film's loudest words, so their cut-punch runs 0.035 → 0.05.
+ */
+export function scalePunch(age: number, dur = 200, amp = 0.035): number {
+  if (age < 0 || age > dur) return 1;
+  const p = age / dur;
+  // U8 (Frame Quality Review — TRUE PEAK): sin(p·π)·(1−p) peaks at 0.577·amp
+  // — a "5% punch" landed 2.9% and the slam register read as a nudge. The
+  // steeper sin^1.4 envelope peaks at ~amp exactly (1.0 at p ≈ 0.36), so the
+  // documented overshoot is the overshoot the viewer sees.
+  return 1 + amp * Math.pow(Math.sin(p * Math.PI), 1.4);
+}
+
 export function kWipe(
   ctx: CanvasRenderingContext2D,
   W: number,

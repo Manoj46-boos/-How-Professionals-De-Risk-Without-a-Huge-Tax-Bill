@@ -153,3 +153,17 @@ if (AUDIO_DIR) {
   console.warn('  node scripts/make-voice.mjs --placements .render-check-build/voice-placement.json --out audio');
   console.warn(`  node scripts/render-kaggle.mjs --cut first --audio-dir audio --out film.mp4`);
 }
+
+// ── U7 (audit report — THE CAPTION-BAND LAW, MECHANICAL): --gate sweeps the
+// whole rendered cut with the collision guard after the concat and FAILS the
+// build on any caption-pill / fixed-furniture violation (exit 1). Declared
+// figure-vs-plot contact staging is not a gate failure.
+if (process.argv.includes('--gate')) {
+  console.log('gate: sweeping the cut with the collision guard...');
+  const rGate = spawnSync('node', [path.join(REPO, 'scripts', 'render-gate.mjs'), BUILD, CUT], { stdio: 'inherit', cwd: REPO, env: process.env });
+  if (rGate.status !== 0) {
+    console.error('GATE FAILED — caption-band / fixed-furniture violations above. Fix before shipping.');
+    process.exit(1);
+  }
+  console.log('gate passed.');
+}

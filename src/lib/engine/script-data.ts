@@ -895,6 +895,7 @@ export const SCRIPT: ChapterSpec[] = [
         pauseAfter: 450,
         voStyle: 'calm',
         scene: P('lockup', 'e2-lock', {
+          src: 'IRC §721; §704(c)(1)(B)',
           title: 'The catch — seven years, or the deal unwinds',
         }),
       },
@@ -905,16 +906,18 @@ export const SCRIPT: ChapterSpec[] = [
         scene: P('lockup', 'e2-lock', {
           mode: 'early',
           title: 'The catch — seven years, or the deal unwinds',
+          src: 'IRC §721; §704(c)(1)(B)',
         }),
       },
       {
         vo:
           'Some modern funds have no formal lock-up, but the economics of early exit are designed to hurt. This is not a parking spot. It is a marriage.',
-        pauseAfter: 700,
+pauseAfter: 700,
         voStyle: 'reveal',
         scene: P('lockup', 'e2-lock', {
           mode: 'marriage',
           title: 'The catch — seven years, or the deal unwinds',
+          src: 'IRC §721; §704(c)(1)(B)',
         }),
       },
       {
@@ -1373,6 +1376,7 @@ export const SCRIPT: ChapterSpec[] = [
           mode: 'floor',
           title: 'The collar — Cuban, Yahoo, 1999',
           src: 'Business Insider / Real Vision interview, June 2020',
+          floor: '$85', ceiling: '$205', premium: '≈ $0 net',
         }),
       },
       {
@@ -1383,6 +1387,7 @@ export const SCRIPT: ChapterSpec[] = [
           mode: 'ceiling',
           title: 'The collar — Cuban, Yahoo, 1999',
           src: 'Business Insider / Real Vision interview, June 2020',
+          floor: '$85', ceiling: '$205', premium: '≈ $0 net',
         }),
       },
       {

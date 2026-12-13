@@ -89,18 +89,29 @@ export function buildCutTimeline({ buildDir, cut, audioDir = null }) {
   if (cutIds) {
     const idxToId = SCRIPT.map((ch) => ch.id);
     const kept = tl.beats.filter((b) => cutIds.has(idxToId[b.chapter]));
-    const CHAPTER_CARD_DUR = 900;
+    // S8 (audit report — HEADLESS/STUDIO CARD DURATION MISMATCH): the
+    // rebase re-inserted 900ms cards while buildTimeline (the studio build)
+    // uses 1600ms — the headless master's signpost walk landed late. Matched.
+    const CHAPTER_CARD_DUR = 1600;
 
     // re-base: kept beats end-to-end; re-insert each kept chapter's card.
+    // UPGRADE R9 (this audit, chapter-card evidence — THE GHOST NUMBERING):
+    // cardDefs carried the ORIGINAL script index (exit4 → "CHAPTER 06") so
+    // the 4-chapter first-upload cut showed cards 02 / 06 / 09 and a
+    // 9-dot progress rail for a 4-chapter film. The card now numbers by
+    // CUT POSITION (02 / 03 / 04); `chapter` keeps the script index for
+    // tone mapping only.
     const newBeats = [];
     let cur = 0;
     let prevChapter = -1;
     const cardDefs = [];
+    let cardCount = 0;
     for (const b of kept) {
       if (b.chapter !== prevChapter) {
         prevChapter = b.chapter;
         if (b.chapter > 0) {
-          cardDefs.push({ startMs: cur, endMs: cur + CHAPTER_CARD_DUR, index: b.chapter, title: b.chapterTitle, chapter: b.chapter });
+          cardCount += 1;
+          cardDefs.push({ startMs: cur, endMs: cur + CHAPTER_CARD_DUR, index: cardCount, title: b.chapterTitle, chapter: b.chapter });
           cur += CHAPTER_CARD_DUR;
         }
       }

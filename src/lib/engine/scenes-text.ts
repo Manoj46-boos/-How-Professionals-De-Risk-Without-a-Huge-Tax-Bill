@@ -3,12 +3,12 @@
  * cards, takeaways, comment prompt, and the end screen.
  */
 
-import { clamp01, easeInOutSine, easeOutBack, easeOutCubic, easeOutQuad } from './easing';
+import { clamp01, easeInOutSine, easeOutBack, easeOutCubic, easeOutQuad, hash01 } from './easing';
 import { PALETTE, TONE, card, chip, rgba, roundRect, setFont, paintBg, scenePlate, glowBlob, FONT_DISPLAY, FONT_UI, CAPTION_ZONE_TOP } from './theme';
 import { bokehField, lightRays, softBloom, sparkles, drawK, drawK3D, drawIngot, kMotifs, floatCoins, impactRing, microShake, camState } from './effects';
 import { SceneCtx, declareOnScreenHeadline } from './scene-context';
 import { reactionAt } from './scene-context';
-import { Stickman, POSES, blendPose, take } from './stickman';
+import { Stickman, POSES, blendPose, take, accentFire, accentPulse } from './stickman';
 import { pivotTakeStart } from './pivots';
 import { HERO } from './perception';
 import { drawStickmanV2 } from './stickman-v2';
@@ -225,6 +225,12 @@ export function bigTextScene(g: SceneCtx): void {
   // supportive underline
   // PHASE-0 round 2: the underline sits at 0.62H between line 2 (0.50H)
   // and the host (0.672H) — the three-element stack leaves no 20% gap.
+  // UPGRADE R2 (this audit, co-truth evidence): when a dotPayoff field is
+  // present the gold underline's band (y 627-636) sliced the field's first
+  // dot row (dots 632.8-646.8) — a gold rule drawn through the data. The
+  // payoff field IS the statement's underline moment; the standalone rule
+  // stands down on those beats.
+  if (!payoff) {
   const up2 = clamp01((t - 1500) / 700);
   if (up2 > 0) {
     ctx.save();
@@ -242,15 +248,31 @@ export function bigTextScene(g: SceneCtx): void {
     // 3.8s clock (500ms wipe at each cycle start) — the event is guaranteed
     // on screen at known times instead of depending on the hash-jittered
     // pulse landing inside a sampled frame.
+    // U8b (audit report — THE WORD-SYNCED RE-SWEEP): the wipe re-ran on a
+    // blind 3.8s clock. It now re-runs 500ms after the VO's most recent
+    // stressed word (accentFire gate, same gate the rig's accent strikes
+    // use), with the deterministic clock kept as the idle floor — the
+    // statement beat's second event lands WITH the narration, not beside it.
+    let lastAccent = -1;
+    const wts = g.wordTimes ?? [];
+    const wtxts = g.wordTexts ?? [];
+    for (let wi = 0; wi < wts.length; wi++) {
+      const gated = wtxts[wi] ? accentFire(wtxts[wi]) : hash01(wi * 7.31 + 0.5) < 0.28;
+      if (gated && wts[wi] <= g.beatT) lastAccent = Math.max(lastAccent, wts[wi]);
+    }
+    const sinceAccent = lastAccent >= 0 ? g.beatT - lastAccent : -1;
     const reP = t % 3800;
-    const reSweep = reP < 500 ? easeOutCubic(reP / 500) : 1;
+    const clockSweep = reP < 500 ? easeOutCubic(reP / 500) : 1;
+    const accentSweep = sinceAccent >= 0 && sinceAccent < 500 ? easeOutCubic(sinceAccent / 500) : 1;
+    const reSweep = Math.min(clockSweep, accentSweep);
     const w = 560 * Math.min(easeOutCubic(up2), reSweep);
     ctx.beginPath();
     ctx.moveTo(W / 2 - 280, H * 0.585);
     ctx.lineTo(W / 2 - 280 + w, H * 0.585);
     ctx.stroke();
     ctx.restore();
-  }
+    }
+  } // !payoff (underline stands down on dot-field beats)
   // PANEL-12 / P2-3 (report §14.3): THE IMPACT FRAME — bigText lands the
   // film's loudest words, so it gets the film's loudest frame: a 2-frame
   // white accent at 8% alpha right after the slam (the block is solid at
@@ -291,7 +313,7 @@ export function bigTextScene(g: SceneCtx): void {
       ctx.globalAlpha = ep * 0.95;
       // the chapter recap rail — the six exits, one measured row
       const railItems = ['1 10b5-1', '2 EXCHANGE FUND', '3 DIRECT INDEXING', '4 COLLARS', '5 CRT / DAF', '6 LEVERED L/S'];
-      setFont(ctx, 22, 600);
+      setFont(ctx, 28, 600); // U6: 22px sub-floor recap chips
       const gap2 = 22;
       const widths = railItems.map((tx) => ctx.measureText(tx).width + 44);
       const railW = widths.reduce((a, b) => a + b, 0) + gap2 * (railItems.length - 1);
@@ -361,8 +383,12 @@ export function bigTextScene(g: SceneCtx): void {
       // UPGRADE F-17 (idle holds): the statement figure PRESENTS — one arm
       // extended at the headline (pointL toward the centered type) instead
       // of the arms-down wry hang that read as a bystander.
+      // U8d: the figure's head-lean rides the accent envelope — on each
+      // stressed VO word the figure leans toward the type (look deepens),
+      // so the statement's narrator visibly reads the line WITH you.
+      const leanIn = -0.9 - 0.18 * accentPulse(g.beatT, g.wordTimes ?? [], g.wordTexts ?? []);
       drawStickmanV2(ctx, W * 0.905, H * 0.70, 1.9, t,
-        { pose: POSES.pointL, look: -0.9, talk: clamp01((t - 700) / 600) * 0.7, faceScale: 1.15,
+        { pose: POSES.pointL, look: leanIn, talk: clamp01((t - 700) / 600) * 0.7, faceScale: 1.15,
           // UPGRADE P10: the statement figure's pointL arm could reach the
           // headline's tail (no clearance was enforced) — the fingertip
           // plated the last word on long lines. Enforce the band.
@@ -495,7 +521,13 @@ export function stampCardScene(g: SceneCtx): void {
     ctx.strokeStyle = markCol;
     ctx.lineWidth = 14;
     ctx.lineCap = 'round';
-    const cxx = cx + tw / 2 + 130;
+    // UPGRADE R3 (this audit, stampCard evidence): the approval mark parked
+    // at cx+tw/2+130 — wide stamp words pushed it into the statement
+    // figure's torso envelope (1631-1844) and the later-drawn figure
+    // plated it. The mark now flips to the stamp's LEFT side whenever the
+    // right slot would enter the figure's zone.
+    const stampRight = cx + tw / 2 + 130;
+    const cxx = stampRight > 1600 ? cx - tw / 2 - 130 : stampRight;
     const cyy = cy + 40;
     if (positive) {
       ctx.beginPath();
@@ -604,8 +636,12 @@ export function stampCardScene(g: SceneCtx): void {
       // UPGRADE F-17 (idle holds): the statement figure PRESENTS — one arm
       // extended at the headline (pointL toward the centered type) instead
       // of the arms-down wry hang that read as a bystander.
+      // U8d: the figure's head-lean rides the accent envelope — on each
+      // stressed VO word the figure leans toward the type (look deepens),
+      // so the statement's narrator visibly reads the line WITH you.
+      const leanIn = -0.9 - 0.18 * accentPulse(g.beatT, g.wordTimes ?? [], g.wordTexts ?? []);
       drawStickmanV2(ctx, W * 0.905, H * 0.70, 1.9, t,
-        { pose: POSES.pointL, look: -0.9, talk: clamp01((t - 700) / 600) * 0.7, faceScale: 1.15,
+        { pose: POSES.pointL, look: leanIn, talk: clamp01((t - 700) / 600) * 0.7, faceScale: 1.15,
           // UPGRADE P10: the statement figure's pointL arm could reach the
           // headline's tail (no clearance was enforced) — the fingertip
           // plated the last word on long lines. Enforce the band.
@@ -641,9 +677,14 @@ export function quoteCardScene(g: SceneCtx): void {
   const ap = clamp01(t / 700);
   // the pull-quote plane's fixed furniture (fixed = the host's contact
   // target stays put no matter how many rows the quote wraps to)
-  const ruleX = 340; // the vertical pull-quote bar
-  const textX = 396; // the quote text's left edge
-  const blockR = 1420; // the text zone's right edge (host keeps 80px clear)
+  // U8a (audit report — THREE IDENTICAL QUOTE CARDS): the collar chapter
+  // shipped the same composition three times. Odd instances (stable hash
+  // of the sceneKey) flip the composition — quote block right-aligned,
+  // figure left — so the repeated device reads as a system, not filler.
+  const qvar = [...String(g.s.sceneKey || 'q')].reduce((a, c) => a + c.charCodeAt(0), 0) % 2 === 1;
+  const ruleX = qvar ? W - 384 : 340; // the vertical pull-quote bar (mirrored on qvar)
+  const textX = qvar ? W - 396 : 396; // the quote text's anchor edge (right-aligned on qvar)
+  const blockR = qvar ? W - 500 : 1420; // the text zone's far edge (host keeps 80px clear)
   const accent = soft ? PALETTE.inkFaint : PALETTE.gold;
   const accentDeep = soft ? PALETTE.inkFaint : PALETTE.goldDeep;
   // THE SHEET — the editorial column: a full-bleed, edge-to-edge paper
@@ -670,11 +711,11 @@ export function quoteCardScene(g: SceneCtx): void {
       ctx.save();
       ctx.globalAlpha = ap * kp;
       ctx.fillStyle = accent;
-      ctx.fillRect(ruleX, 226, 44 * easeOutCubic(kp), 7);
+      ctx.fillRect(qvar ? ruleX - 44 : ruleX, 226, 44 * easeOutCubic(kp), 7);
       setFont(ctx, 34, 700);
       ctx.fillStyle = accentDeep;
-      ctx.textAlign = 'left';
-      ctx.fillText((s.kicker as string).toUpperCase(), ruleX + 64, 241);
+      ctx.textAlign = qvar ? 'right' : 'left';
+      ctx.fillText((s.kicker as string).toUpperCase(), qvar ? ruleX - 64 : ruleX + 64, 241);
       ctx.restore();
     }
   }
@@ -690,9 +731,9 @@ export function quoteCardScene(g: SceneCtx): void {
       // the quote card's silhouette exists from the first sampled frame.
       ctx.globalAlpha = gp * (soft ? 0.34 : 0.42);
       setFont(ctx, 360, 700, FONT_DISPLAY);
-      ctx.textAlign = 'left';
+      ctx.textAlign = qvar ? 'right' : 'left';
       ctx.fillStyle = accent;
-      ctx.fillText('\u201C', ruleX - 96, 560); // P3-3: shifted clear of the staged host's head
+      ctx.fillText('\u201C', qvar ? ruleX + 96 : ruleX - 96, 560); // P3-3: shifted clear of the staged host's head
       ctx.restore();
     }
   }
@@ -729,19 +770,20 @@ export function quoteCardScene(g: SceneCtx): void {
       ctx.save();
       ctx.globalAlpha = ap;
       ctx.fillStyle = accent;
-      ctx.fillRect(ruleX, 288, 8, (ruleEnd - 288) * e);
+      ctx.fillRect(qvar ? ruleX - 8 : ruleX, 288, 8, (ruleEnd - 288) * e);
       ctx.restore();
     }
   }
   setFont(ctx, 58, 700, FONT_DISPLAY);
   ctx.fillStyle = soft ? PALETTE.inkSoft : PALETTE.ink;
+  ctx.textAlign = qvar ? 'right' : 'left';
   let lnY = qY0;
   lines.forEach((ln, i) => {
     const lp = clamp01((t - 350 - i * 420) / 650);
     if (lp <= 0) return;
     ctx.globalAlpha = ap * easeOutCubic(lp);
     wrapped[i].forEach((wl) => {
-      ctx.fillText(wl, textX, lnY);
+      ctx.fillText(wl, textX, lnY); // anchor edge flips with qvar
       lnY += leading;
     });
     lnY += 14;
@@ -815,7 +857,7 @@ export function quoteCardScene(g: SceneCtx): void {
       ctx.restore();
     }
   }
-  registerRect('quoteCard:quote', ruleX, 220, blockR - ruleX, footY - 200);
+  registerRect('quoteCard:quote', qvar ? blockR : ruleX, 220, Math.abs(blockR - ruleX), footY - 200);
   // P3 (Verdict report — KILL THE WASHES): the quote card's right zone —
   // the band between the text block and the host — gains the brand mark as
   // a mid-ground layer (20% alpha, gold). The frame carries designed
@@ -828,7 +870,7 @@ export function quoteCardScene(g: SceneCtx): void {
     if (kp2 > 0) {
       ctx.save();
       ctx.globalAlpha = kp2 * 0.20;
-      drawIngot(ctx, W * 0.795, H * 0.52, H * 0.30 * 0.62, PALETTE.gold);
+      drawIngot(ctx, qvar ? W * 0.205 : W * 0.795, H * 0.52, H * 0.30 * 0.62, PALETTE.gold);
       ctx.restore();
     }
   }
@@ -855,7 +897,7 @@ export function quoteCardScene(g: SceneCtx): void {
     // the palm contact target (footY − 6) stays inside the 168px reach
     // envelope (shoulder → tip ≈ 135px), so the hand-on-the-rule verb
     // reads unchanged.
-    drawStickmanV2(ctx, 1560, H * 0.631, 1.22, t, { pose, alpha: hp, look: -0.7, parallax: true, contact: { x: 1428, y: footY - 6, hand: 'palm' } }, 33);
+    drawStickmanV2(ctx, qvar ? 360 : 1560, H * 0.631, 1.22, t, { pose, alpha: hp, look: qvar ? 0.7 : -0.7, parallax: true, contact: { x: qvar ? 492 : 1428, y: footY - 6, hand: 'palm' } }, 33);
   }
 }
 
@@ -1199,7 +1241,13 @@ export function commentPromptScene(g: SceneCtx): void {
   setFont(ctx, 34, 600);
   ctx.fillStyle = PALETTE.inkSoft;
   const sub = s.sub as string;
-  ctx.fillText(sub, W / 2, H * 0.32 + qLines.length * (qsz + 14) + 16);
+  // UPGRADE R1 (this audit, g47 evidence): the sub was one naked centered
+  // fillText — long prompts ran under the right-edge statement figure
+  // ("fits your balan|ce sheet?" plated by the host's torso). The sub now
+  // wraps to a measured column clear of the figure's envelope and draws
+  // at most two lines.
+  wrapText(ctx, sub, W - 640, 34, 600).slice(0, 2)
+    .forEach((ln, i) => ctx.fillText(ln, W / 2, H * 0.32 + qLines.length * (qsz + 14) + 16 + i * 42));
   ctx.restore();
 
   // floating comment bubbles — v8: white cards with teal/gold borders
@@ -1380,7 +1428,7 @@ export function endScreenScene(g: SceneCtx): void {
       ctx.lineTo(cxL + cwC, cyT + chC * 0.98);
       ctx.stroke();
       // the label
-      setFont(ctx, 22, 700);
+      setFont(ctx, 28, 700); // U6: 22px sub-floor teaser label
       ctx.fillStyle = PALETTE.goldDeep;
       ctx.textAlign = 'left';
       ctx.fillText('THE COLLAR', cxL, cyT + chC + 24);
