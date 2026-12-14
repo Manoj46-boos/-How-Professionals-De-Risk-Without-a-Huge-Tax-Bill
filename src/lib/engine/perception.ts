@@ -71,8 +71,12 @@ export const AMP = {
    *  PHASE 3 (audit §8 — HOLD-LIFE RE-RAISE): 14 -> 20 — the audit's
    *  frame strips measured the re-damped holds as "a breathing statue"
    *  at feed; 20px restores the visible settle (17px hip travel at rig
-   *  2.4) while the hero windows still run 2-3x this register. */
-  weightShift: 20,
+   *  2.4) while the hero windows still run 2-3x this register.
+   *  UPGRADE-P2 (visual audit Part 3): 20 -> 8 — 20 LOCAL units is a
+   *  whole-body glide of ±53 screen px at the hero rig (feet included),
+   *  which reads as slow skating on a planted figure. 8 keeps the settle
+   *  alive (~21px total travel at rig 2.4) while the feet stay honest. */
+  weightShift: 8,
   /** Shoulder counter-rotation, deg.
    *  AUDIT-ROUND-3: 7.0 -> 4.5 — a counter-line, not a shrug.
    *  PHASE 3 (hold-life re-raise): 4.5 -> 6.0 — the counter-line rides
@@ -172,8 +176,13 @@ export const AMP = {
    *  DISCONNECTED GAZE): 14 → 30 — the old cap displaced the head ~10px
    *  at the editorial rig toward content half a frame away, under the
    *  register its own 320 gate needed. 30° carries a real head turn
-   *  (neck break + pseudo-3D squash follow the effective yaw). */
-  headYawDeg: 30,
+   *  (neck break + pseudo-3D squash follow the effective yaw).
+   *  R16 (visual audit Part 3 — THE RUBBER NECK): 30° + the ±9 neckBreak
+   *  and the 12% scaleX squash read as a rubber neck at hero scale. The
+   *  cap retunes to 18° (still a real turn; the U2 pupil-travel look now
+   *  carries the fine aiming) and the squash halves via the yaw channels
+   *  that consume it. */
+  headYawDeg: 18,
   /** Brow-raise travel, px. PHASE-5 (report §11 Phase 5): 14 -> 21 (+50%)
    *  — the brow's vertical travel is a silhouette emotion; at 14px it died
    *  at the 320px feed. 100-JUDGE VISUAL AUDIT (Fix 1 — CHARACTER

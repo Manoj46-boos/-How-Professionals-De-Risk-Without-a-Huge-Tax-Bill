@@ -335,7 +335,7 @@ export function auditTextFillOverlaps(): Array<{ text: string; fill: string; dep
 }
 
 const CAMERA_ENVELOPE = 20; // director camera: ±22px drift × ≤1.052 scale ≈ 20px
-const MIN_DEPTH = 10; // shallower overlaps = camera-worst-case, not shipped
+const MIN_DEPTH = 6; // S4 (visual audit Part 3): the 10px depth + 400px² area whitelist tolerated a visible band of overlaps; tightened to 6px / 200px² so the guard catches what a viewer sees
 /** PANEL-10: content must stay this far inside the 1920×1080 frame after
  *  its camera transform. Hero pushes reach 1.092×: a shadow at x=1895
  *  lands at 960+935×1.092+22 ≈ 2004 — 84px past the edge. */
@@ -435,7 +435,7 @@ export function collectViolations(): CollisionViolation[] {
       const oy = Math.min(r.y + r.h, p.y + p.h) - Math.max(r.y, p.y);
       if (ox > 0 && oy > 0 && Math.min(ox, oy) >= MIN_DEPTH) {
         // only flag content whose overlap area is meaningful
-        if (ox * oy >= 400) {
+        if (ox * oy >= 200) {
           out.push({
             frame: g.frame,
             id: r.id,
@@ -607,7 +607,7 @@ export function collectViolations(): CollisionViolation[] {
       const rb = toScreen(b);
       const ox = Math.min(ra.x + ra.w, rb.x + rb.w) - Math.max(ra.x, rb.x);
       const oy = Math.min(ra.y + ra.h, rb.y + rb.h) - Math.max(ra.y, rb.y);
-      if (ox > 0 && oy > 0 && Math.min(ox, oy) >= MIN_DEPTH && ox * oy >= 400) {
+      if (ox > 0 && oy > 0 && Math.min(ox, oy) >= MIN_DEPTH && ox * oy >= 200) {
         out.push({
           frame: g.frame,
           id: a.id,

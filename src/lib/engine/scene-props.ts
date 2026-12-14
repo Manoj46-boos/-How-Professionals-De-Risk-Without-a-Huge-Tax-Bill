@@ -261,8 +261,12 @@ export const PROP_LEDGER: Record<string, string[]> = {
   // U5 (Visual QA report — CHAPTER-CONTINUITY PROPS): the magnifier is the
   // direct-indexing chapter's held object (the host inspects the 200-tile
   // grid through it); the J.P. Morgan distribution card joins distBars.
+  // F14 (visual audit Part 3 — THE PHANTOM PROP): jpmCard is REMOVED — it
+  // was declared and ledger-validated but no renderer existed anywhere, so
+  // distBars beats shipped bare-handed while the registry lied to every QA
+  // gate downstream. A real J.P. Morgan distribution card needs its own
+  // drawer first; the registry may only list props that draw.
   magnifier: ['explodeGrid', 'dotGrid'],
-  jpmCard: ['distBars'],
 };
 
 export interface PropUsage {

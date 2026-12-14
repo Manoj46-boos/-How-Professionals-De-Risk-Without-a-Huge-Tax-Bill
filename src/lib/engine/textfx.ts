@@ -467,7 +467,10 @@ export function drawChapterCard(
   totalChapters = 10, // v2 (PATCH 8): dots match the real chapter count
   tone: 'up' | 'down' | 'gold' | 'neutral' = 'up' // P1-2: the incoming chapter's room
 ): void {
-  const p = clamp01(t / Math.min(dur, 500));
+  // S1/U5 (visual audit Part 3 — NO DEAD SEAM): the plate art ramps in over
+  // 380ms (was 500) so the card lands while the kWipe is still moving —
+  // the ~300ms of blank tinted frame at every chapter seam is gone.
+  const p = clamp01(t / Math.min(dur, 380));
   const out = clamp01((t - (dur - 380)) / 380);
   const a = Math.min(1, p * 1.4) * (1 - easeInOutSine(out));
   ctx.save();
@@ -516,7 +519,8 @@ export function drawChapterCard(
   // with goldNumeral — one register DEEPER than goldDisplay, the strongest
   // gold in the frame per the audit's prescription — at 0.88 effective
   // alpha, still behind every element (z-order unchanged).
-  ctx.globalAlpha = a * 0.88 * easeOutCubic(clamp01(t / 400));
+  ctx.globalAlpha = a * 0.88 * easeOutCubic(clamp01(t / 320));
+  void 0; // (S1 companion: the ghost numeral rides the faster plate ramp)
   setFont(ctx, 460, 700, FONT_DISPLAY);
   ctx.textAlign = 'center';
   ctx.textBaseline = 'alphabetic';

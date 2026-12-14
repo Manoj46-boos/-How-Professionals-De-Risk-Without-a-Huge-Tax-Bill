@@ -96,6 +96,10 @@ export interface LineChartOpts {
    *  same scale as points[][0]); they render under the plot, TYPE_FLOOR
    *  sized, and are omitted by callers that genuinely have no time axis. */
   xLabels?: { at: number; label: string; anchor?: 'start' | 'end' }[];
+  /** U7 (visual audit Part 3 — THE UNIT-NOTE LAW): a short unit line drawn
+   *  under the y-axis head ('relative wealth, start = 100'). No finance
+   *  line chart ships unit-less. */
+  unitNote?: string;
   /** 100-JUDGE PANEL / PHASE 3 item 3.2 (FEED LEGIBILITY — THE REVEAL
    *  SETTLE): the absolute group-clock ms at which the draw-on COMPLETES.
    *  The endpoint dot's 140ms scale-in is keyed to this instant — without it
@@ -328,11 +332,11 @@ export function lineChart(ctx: CanvasRenderingContext2D, opts: LineChartOpts): v
   const v0 = Math.ceil(yMin / step) * step;
   const label = (v: number): string =>
     yFormat === 'ndx' ? Math.round(v / 100) / 10 + 'k'
-    : yFormat === 'eci' ? Math.round(v).toString()
+    : yFormat === 'eci' ? Math.round(v).toLocaleString('en-US')
     : yFormat === 'pct' ? v.toFixed(1) + '%'
     : yFormat === 'idx100'
       ? (v >= 100 ? '+' : '') + Math.round(v - 100) + '%'
-      : Math.round(v).toString();
+      : (Math.round(v) || 0).toLocaleString('en-US'); // (|| 0) normalizes a -0 tick
   // collect tick values first (float-noise safe)
   const ticks: number[] = [];
   for (let v = v0; v <= yMax + step * 1e-6; v += step) ticks.push(Math.round(v * 1e6) / 1e6);
@@ -371,9 +375,14 @@ export function lineChart(ctx: CanvasRenderingContext2D, opts: LineChartOpts): v
     ctx.setLineDash([]);
     if (showYAxis) {
       // Fix 5.7: the feed-scale axis — same size/weight/tone as the x-labels
+      // U-AUDIT P10 (visual audit Part 3 — THE FAINT-AXIS DEFAULT): the
+      // defaults shipped 28px / weight 400 / inkFaint — the faintest text
+      // on every finance chart, and no caller ever passed the upgrade
+      // feeds. The defaults themselves now carry the readable register
+      // (inkSoft, weight 600); explicit opts still win.
       const axScale = opts.axisScale ?? 1;
-      setFont(ctx, Math.round(TYPE_FLOOR * axScale), opts.axisWeight ?? 400);
-      ctx.fillStyle = opts.axisColor ?? PALETTE.inkFaint;
+      setFont(ctx, Math.round(TYPE_FLOOR * axScale), opts.axisWeight ?? 600);
+      ctx.fillStyle = opts.axisColor ?? PALETTE.inkSoft;
       // F4 stage 2: no value prints twice in a row (see the block above)
       const lv = fmt(v);
       if (lv !== lastLabel) {
@@ -383,6 +392,18 @@ export function lineChart(ctx: CanvasRenderingContext2D, opts: LineChartOpts): v
     }
   }
   void gridLines;
+
+  // U7 (visual audit Part 3): the unit note — drawn INSIDE the plot's
+  // top-left corner (reviewer round: over the y-axis head it collided with
+  // legend rows on appleCase). The y-axis label block resets baseline, so
+  // this stays put on every caller.
+  if (opts.unitNote) {
+    setFont(ctx, Math.round(TYPE_FLOOR * 0.86), 600);
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'alphabetic';
+    ctx.fillStyle = PALETTE.inkSoft;
+    ctx.fillText(opts.unitNote, x + 16, y + 34);
+  }
 
   // context band (e.g. "typical range")
   // PHASE-0 round 4 (chartJourney RMS 27.0 — flat-frame flag): context
@@ -1060,6 +1081,21 @@ export function pieChart(
       ctx.arc(cx, cy, rr, a0 + gap, drawA1 - gap);
       ctx.closePath();
       ctx.fill();
+      // D5/C3 (visual audit Part 3 — SLICE LABELS): the pie labels its own
+      // slices — the percentage prints at the wedge's mid-angle for any
+      // slice >= 8% (smaller slices stay legend-only). In-screen at p>=1
+      // once the sweep has passed the mid-angle.
+      const midA = (a0 + a1) / 2;
+      if (frac >= 0.08 && p >= 1 && sweep >= midA + Math.PI / 2) {
+        ctx.save();
+        ctx.globalAlpha = appeared;
+        ctx.fillStyle = isHi ? '#FDFCF8' : PALETTE.ink;
+        setFont(ctx, 26, 700);
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(Math.round(frac * 100) + '%', cx + Math.cos(midA) * rr * 0.62, cy + Math.sin(midA) * rr * 0.62);
+        ctx.restore();
+      }
       ctx.restore();
     }
     a0 = a1;
@@ -1160,12 +1196,16 @@ export function barRow(
   roundRect(ctx, x, by, w, 30, 15);
   ctx.fill();
   // value bar
-  const g = ctx.createLinearGradient(x, 0, x + bw, 0);
-  g.addColorStop(0, rgba(cFill, 0.92));
-  g.addColorStop(1, cFill);
-  ctx.fillStyle = g;
-  roundRect(ctx, x, by, Math.max(30, bw), 30, 15);
-  ctx.fill();
+  // C4 (visual audit Part 3 — DATA HONESTY): a zero-value bar no longer
+  // draws a 30px pill — the empty track IS the zero.
+  if (bw > 0.5) {
+    const g = ctx.createLinearGradient(x, 0, x + bw, 0);
+    g.addColorStop(0, rgba(cFill, 0.92));
+    g.addColorStop(1, cFill);
+    ctx.fillStyle = g;
+    roundRect(ctx, x, by, Math.max(30, bw), 30, 15);
+    ctx.fill();
+  }
   if (muted) {
     ctx.strokeStyle = rgba(PALETTE.ink, 0.5);
     ctx.lineWidth = 1.5;

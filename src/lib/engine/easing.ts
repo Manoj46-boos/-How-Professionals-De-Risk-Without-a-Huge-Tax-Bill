@@ -1,7 +1,20 @@
 /** Animation math: easing, interpolation, springs, seeded randomness, noise. */
 
 export const clamp = (v: number, min: number, max: number): number =>
-  v < min ? min : v > max ? max : v;
+  Math.max(min, Math.min(max, v));
+
+/**
+ * U3 (visual audit Part 3 — SMOOTH RIG REGISTERS): smoothstep gate over
+ * [a, b]. The rig's feature thresholds (hand morphology, eye radius,
+ * garment details) previously flipped ON/OFF at a single scale value —
+ * any camera move or cross-scene rig change popped features instead of
+ * scaling them. Every threshold call site now blends through this gate.
+ * Pure function — scrub-safe.
+ */
+export const smooth1 = (x: number, a: number, b: number): number => {
+  const t = clamp((x - a) / (b - a || 1e-6), 0, 1);
+  return t * t * (3 - 2 * t);
+};
 
 export const lerp = (a: number, b: number, t: number): number => a + (b - a) * t;
 

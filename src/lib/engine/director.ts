@@ -1292,7 +1292,15 @@ export function drawFrame(
   // vignette's edge ring over the sage wash grey-greened the lower third.
   // Mint chapters run a lighter edge (0.30 -> 0.22); the gold/coral rooms
   // keep the full cinematic focus.
-  lightVignette(ctx, W, H, [0, 1, 4, 5, 6, 7].includes(beat.chapter) ? 0.22 : 0.30);
+  // U8 (visual audit Part 3 — THE TEXTURE PASS): corner alpha lifts to the
+  // 0.14 band on the light rooms (0.34 draw × 0.42 strength) and the
+  // engine's computed-but-never-shipped film grain joins the finish at a
+  // whisper register — the paper finally has a surface. Statement-type
+  // scenes (bigText, quoteCard) stay clean: the type owns the frame.
+  lightVignette(ctx, W, H, [0, 1, 4, 5, 6, 7].includes(beat.chapter) ? 0.22 : 0.42);
+  if (beat.beat.scene.type !== 'bigText' && beat.beat.scene.type !== 'quoteCard') {
+    drawGrain(ctx, W, H, 0.07, t);
+  }
   drawCaptions(ctx, W, H, t, tl.captionLines, {
     mode: opts.captions,
     maxRows: isOneRowScene ? 1 : 2,

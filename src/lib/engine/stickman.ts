@@ -113,7 +113,7 @@ export const POSES: Record<string, Pose> = {
   // bearing (with pelvisTilt + it carries the weight), right leg easy,
   // head committing toward the content side. The figure now rests like
   // a person waits, not like a puppet hangs.
-  idle: { ...base(), lean: 5, pelvisTilt: 11, shoulderTilt: -6, headTilt: -2, lLU: -6, lLL: -1, rLU: 16, rLL: 10, lAU: -16, lAL: -34, rAU: 12, rAL: 40 },
+  idle: { ...base(), lean: 5, pelvisTilt: 11, shoulderTilt: -6, headTilt: -2, lLU: -6, lLL: -1, rLU: 14, rLL: 7, lAU: -16, lAL: -34, rAU: 12, rAL: 40 },
   // B13 (Visual Quality Audit — THE CAMERA DOES ALL THE ACTING): the
   // sentence-spring poses are the body's own voice — their gesture
   // register rises ~28% so the BODY carries the energy the camera
@@ -189,7 +189,7 @@ export const POSES: Record<string, Pose> = {
   openPalms: { ...base(), lean: 4, headTilt: -2, lAU: -48, lAL: -84, rAU: 50, rAL: 88, browRaise: 0.35, smile: 0.4 },
   // stepIn: the approach — one leg driven forward, the torso tipping into
   // the content: the walk's contact grammar frozen at mid-stride.
-  stepIn: { ...base(), lean: 9, headTilt: -3, lLU: 26, lLL: 6, rLU: -18, rLL: -30, lAU: -12, lAL: -18, rAU: 20, rAL: 24, browRaise: 0.2, smile: 0.3 },
+  stepIn: { ...base(), lean: 9, headTilt: -3, lLU: 26, lLL: 1, rLU: -18, rLL: -16, lAU: -12, lAL: -18, rAU: 20, rAL: 24, browRaise: 0.2, smile: 0.3 },
   // ── P1-1 (report): asymmetric hero poses. The v5 pose set is near-mirror
   // symmetric (both arms at matched angles), so every "big" moment read as
   // the same mannequin stance. Three deliberately ASYMMETRIC hero poses —
@@ -266,7 +266,7 @@ export const POSES: Record<string, Pose> = {
   // from the pelvis, knees below); rootY drops the pelvis to the seat
   // height (the card edge lives ~92px above the ground line at host
   // scale — rootY +58 sinks the hip onto it).
-  sitBack: { ...base(), rootY: 58, lean: 8, headTilt: 4, lLU: 74, lLL: 4, rLU: 94, rLL: 14, lAU: -24, lAL: -40, rAU: 30, rAL: 26, smile: 0.3, browRaise: 0.2, pelvisTilt: 2, shoulderTilt: -1.5 }, // PHASE-1 re-key: thighs separate (74/94) so the two legs read as two, not one tangle
+  sitBack: { ...base(), rootY: 58, lean: 8, headTilt: 4, lLU: 74, lLL: 0, rLU: 94, rLL: 5, lAU: -24, lAL: -40, rAU: 30, rAL: 26, smile: 0.3, browRaise: 0.2, pelvisTilt: 2, shoulderTilt: -1.5 }, // PHASE-1 re-key + R21 ground: knees straightened so the feet reach the floor at the seat's rootY instead of dangling
   // sitRise: the push-up off the edge — weight driving through the
   // planted feet, hands pressing the card, the body at 60% between
   // sitBack and standing. The rise reads as EFFORT: arms straight,
@@ -343,7 +343,11 @@ export function blendPose(a: Pose, b: Pose, t: number): Pose {
       (o as unknown as Record<string, unknown>)[k] = t < 0.5 ? (av ?? bv) : (bv ?? av);
       return;
     }
-    (o as unknown as Record<string, unknown>)[k] = lerp(av ?? 0, bv ?? 0, t);
+    // R4 (visual audit Part 3): scale-like eye keys default to 1, not 0 —
+    // crossfading away from a squint pose (wry: eyeL 0.55) previously lerped
+    // the other endpoint toward 0 and the eye collapsed to a sliver mid-blend.
+    const DEF_ONE = k === 'eyeL' || k === 'eyeR';
+    (o as unknown as Record<string, unknown>)[k] = lerp(av ?? (DEF_ONE ? 1 : 0), bv ?? (DEF_ONE ? 1 : 0), t);
   });
   return o;
 }
@@ -407,7 +411,23 @@ export class Stickman {
     // torso on every lean change, in closed form (scrub-safe).
     let leanDelayed: number | null = null;
     let pose: Pose;
-    if (opts.speaking && (gesture === 'present' || gesture === 'idle' || gesture === 'close')) {
+    // U4 / R14 (visual audit Part 3 — THE STATUE FIX): the cycle used to
+    // run ONLY for present/idle/close — a scene-pinned pointR/think/hero
+    // pose held stone-still for whole sentences. The cycle now runs for
+    // EVERY speaking gesture, damped per gesture: pinned poses keep their
+    // staging identity (a point keeps pointing) while the spring cycle and
+    // word accents ride on top at reduced weight. Pure f(t, sentence).
+    const GESTURE_DAMP: Record<string, number> = {
+      present: 1, idle: 1, close: 1, talkA: 1, talkB: 1, talkC: 1,
+      count1: 0.75, count2: 0.75, count3: 0.75,
+      pointR: 0.55, pointL: 0.55, openPalms: 0.7, shrug: 0.7, wave: 0.8,
+      aha: 0.8, leanIn: 0.5, serious: 0.6, wry: 0.5, warm: 0.7,
+      heroPresent: 0.7, heroPoint: 0.6, heroExplain: 0.7, leanOnK: 0.5,
+      stepIn: 0.6, shock: 0.5, facepalm: 0.35, think: 0.4, crossed: 0.3,
+      climb: 0.4, sitBack: 0.45, sitRise: 0.5, thumbsUp: 0.6,
+    };
+    const gDamp = GESTURE_DAMP[gesture] ?? 0.5;
+    if (opts.speaking && gDamp > 0.2) {
       // P1-6 (report §12.6): THE METRONOME IS DEAD. The talk cycle used to
       // flap through the same 3 poses on a 2.9s wall clock — the panel's
       // "a man miming enthusiasm to a metronome", 3/10. The grammar is now
@@ -666,11 +686,11 @@ export class Stickman {
           // PHASE 3: the hero strike rides ON TOP of the two-tier accent —
           // the tier-1 envelope drives the 2.4x increment, the whisper tier
           // stays at the ambient register (motion contrast, not louder noise).
-          rAL: pose.rAL + accent * 44 + full * 44 * (HERO.strikeMul - 1) + arc * 20,
-          lAU: pose.lAU - accent * 26 - full * 26 * (HERO.strikeMul - 1) - arc * 14,
-          lean: pose.lean + (accent * 2 + arc * 1.2),
-          headTilt: pose.headTilt - accent * 1.6,
-          shoulderTilt: (pose.shoulderTilt ?? 0) + accent * 6 + full * 4,
+          rAL: pose.rAL + accent * 44 * gDamp + full * 44 * (HERO.strikeMul - 1) * gDamp + arc * 20,
+          lAU: pose.lAU - accent * 26 * gDamp - full * 26 * (HERO.strikeMul - 1) * gDamp - arc * 14,
+          lean: pose.lean + (accent * 2 + arc * 1.2) * gDamp,
+          headTilt: pose.headTilt - accent * 1.6 * gDamp,
+          shoulderTilt: (pose.shoulderTilt ?? 0) + accent * 6 * gDamp + full * 4 * gDamp,
           // PANEL ACCEPTANCE (audit FIX 5 — THE HEAD LEAD): the head answers
           // the voice INSIDE the sentence — a small yaw into the presenting
           // side on every accent, on top of the content-bias yaw. The body
@@ -684,14 +704,21 @@ export class Stickman {
         // legacy fallback (no sentence data — e.g. the shorts cutter):
         // the PANEL-12 spring cycle among the three open poses
         const cyc = ['talkA', 'talkB', 'talkC'];
-        const raw = t / 2900 + seed;
+        const raw = t / 1750 + seed; // R23: the 2900ms cycle left a 2.3s statue hold; the legacy path now cycles at the speaking rate
         const idx = ((Math.floor(raw) % 3) + 3) % 3;
         const phT = raw - Math.floor(raw);
         const prev = POSES[cyc[(idx + 2) % 3]];
         const cur = POSES[cyc[idx]];
         const TRANS = 620; // ms per pose transition
-        const k = clamp01((phT * 2900) / TRANS);
+        const k = clamp01((phT * 1750) / TRANS);
         pose = blendPose(prev, cur, clamp01(springTo(0, 1, k * TRANS, 150, 19)));
+      }
+      // U4: pinned gestures keep their staging identity — the damped cycle
+      // blends back toward the pinned pose so a point still points, a
+      // think still thinks, while speech energy rides on top.
+      if (gDamp < 0.95) {
+        const pinned = POSES[gesture];
+        if (pinned) pose = blendPose(pinned, pose, gDamp);
       }
     } else if (opts.speaking && gesture === 'pointR') {
       pose = POSES.pointR;
@@ -785,7 +812,7 @@ export class Stickman {
    *  coupled them ipsilaterally, an anatomy bug the still-frame audits
    *  never caught).
    *  Pure function of phase — scrub-determinism preserved exactly. */
-  static walkPose(phase: number, speed = 1, contrast = 1): Pose {
+  static walkPose(phase: number, speed = 1, contrast = 1, stanceK = 1): Pose {
     // D1 MARKET-STANDARD FIX (review report D1 [P1] — SQUASH DISSOLVES AT
     // FEED RIGS): the scale-conditioned walkAmp squash still sampled 2-5px
     // of displacement at the 0.75-1.1 rigs — under the 320px gate's
@@ -870,11 +897,19 @@ export class Stickman {
     const sL = sample(ph);        // the LEFT leg's cycle
     const sR = sample(ph + 0.5);  // the RIGHT leg, half a cycle behind
     const S = speed;
-    // D1: the contrast pass — vertical key terms only (see the header note).
+    // UPGRADE-P3 (visual audit Part 3 — THE SEED SLIDE): stridePx carries a
+    // seed/speed personality (±8% × ±15%), but the leg-angle key table was
+    // fixed — at high seeds the ground advance out-ran the drawn stance
+    // sweep and the planted foot SLID ~28 screen px per step. stanceK is
+    // the ratio (stridePx per rig) / the keyed sweep (128.6 local): scaling
+    // the LEG-ANGLE keys by it keeps the plant exact at every seed — a
+    // faster walk simply takes a proportionally longer stride. Vertical
+    // terms (lift/root/lean/chin) keep the D1 contrast contract untouched.
+    const kK = Math.max(0.8, Math.min(1.45, stanceK));
     const liftC = sL.lift * S * contrast, liftR = sR.lift * S * contrast;
     const rootC = sL.root * S * contrast;
     const leanC = 4 + (sL.lean - 4) * contrast; // the lean swing around its 4° mean
-    const lLU = sL.lu, lLL = sL.ll, rLU = sR.lu, rLL = sR.ll;
+    const lLU = sL.lu * kK, lLL = sL.ll * kK, rLU = sR.lu * kK, rLL = sR.ll * kK;
     const liftL = liftC;
     // GROUND-ANCHORED pelvis (unchanged math): rootY = the stance leg's
     // vertical reach; the swing lift keeps the airborne leg out of
@@ -1384,7 +1419,10 @@ export function walkIn(
     // prior round's doubled verticals still sampled under the panel's
     // weight bar), rising to +53% at the 0.75 feed floor.
     const walkContrast = 1.15 + Math.max(0, 1.35 - rigScale) * 0.62;
-    pose = Stickman.walkPose(phase, speed * (1 + cruiseWob), walkContrast);
+    // UPGRADE-P3: stanceK couples the drawn stance sweep to stridePx so the
+    // seed personality changes the STRIDE LENGTH, never a foot slide.
+    const stanceK = stridePx / (128.6 * Math.max(0.1, rigScale));
+    pose = Stickman.walkPose(phase, speed * (1 + cruiseWob), walkContrast, stanceK);
     // PREMIUM UPGRADE M1: WALK ACCELERATION LEAN. The torso leans forward
     // during the first 22% of the walk (acceleration), returns to neutral
     // in the cruise, and leans back -4° in the last 22% (deceleration). A
@@ -1703,7 +1741,9 @@ export function take(pose: Pose, t: number, t0: number): Pose {
     lean: (pose.lean ?? 0) + 2.4 * bounce,
     rootY: (pose.rootY ?? 0) + 1.5 * bounce,
     // the blink: closed through the overshoot, opening across the settle
-    blinkT: dt < 200 ? 1 : undefined, // U11 (audit): 0 was a no-op — takes never blinked; 1 = lids close through the overshoot
+    // R2 (visual audit Part 3): the blink ramps close→open through the
+    // 200ms window (raised cosine) instead of snapping shut and popping open.
+    blinkT: dt < 200 ? Math.sin(Math.PI * Math.min(1, dt / 200)) : undefined,
   };
 }
 

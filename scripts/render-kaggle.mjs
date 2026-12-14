@@ -166,4 +166,15 @@ if (process.argv.includes('--gate')) {
     process.exit(1);
   }
   console.log('gate passed.');
+  // U10 (visual audit Part 3 — THE 320PX GATE AS A BUILD BLOCKER): the feed
+  // gate joins the render-time chain — the cut's representative frames must
+  // pass the 320px twin checks (named character, readable number, one
+  // bright + one dark mass) or the build fails before upload.
+  console.log('gate: 320px feed twin...');
+  const fGate = spawnSync('node', [path.join(REPO, 'tools', 'feed-gate.mjs')], { stdio: 'inherit', cwd: REPO, env: process.env });
+  if (fGate.status !== 0) {
+    console.error('FEED GATE FAILED — the 320px twin checks above. Fix before shipping.');
+    process.exit(1);
+  }
+  console.log('feed gate passed.');
 }

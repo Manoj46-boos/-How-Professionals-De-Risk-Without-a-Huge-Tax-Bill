@@ -103,7 +103,12 @@ export const PALETTE: Palette = {
   // ivory. The old pair graded every room toward yellowed paper; the new
   // pair keeps the warm identity with the yellow saturation pulled back
   // (thumbnail/feed contrast, b2w minimal-palette convention).
-  bgTop: '#EFE9DC',
+  // S2 (visual audit Part 3 — THE SEPIA LEAN, second pass): the ground
+  // gradient (#D8CFB8) and soft plate (#D9C69C) still carried the yellow
+  // cast the R5 note describes — stacked with the gold key light the whole
+  // film graded sepia. Both cool one step: the ground reads warm paper,
+  // the emerald/oxblood data inks keep their own hues.
+  bgTop: '#F0EBE0',
   // D1 MARKET-STANDARD FIX (review report D1 [P0] — THE FILM FAILS ITS OWN
   // PUBLISHED CONTRAST GATE): the measured baseline on the evidence frames
   // is frame SD 30.1-45.0 outside the dark register (the engine's own bar:
@@ -114,8 +119,8 @@ export const PALETTE: Palette = {
   // and the soft plates deepen ~8-10 lum, and the plate multiply rises
   // 0.32 -> 0.40. bgTop HOLDS — the light frames' mean anchor — so the
   // spread grows from both directions without falling out of the band.
-  bgBottom: '#D8CFB8', // R5: was #D3BE8B — the ground stops going brown
-  bgSoft: '#D9C69C',
+  bgBottom: '#DAD3C1', // R5: was #D3BE8B — the ground stops going brown; S2: yellow cast pulled back again
+  bgSoft: '#DCCCAC', // S2: less yellow, same depth
   ink: '#141B16',
   inkSoft: '#2F3831',
   inkFaint: '#4E5850',

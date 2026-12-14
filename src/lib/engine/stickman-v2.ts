@@ -25,7 +25,7 @@
  */
 
 import { PALETTE, rgba, roundRect, hexLerp } from './theme';
-import { clamp, clamp01, hash01, easeOutCubic } from './easing';
+import { clamp, clamp01, hash01, easeOutCubic, smooth1 } from './easing';
 import { registerRect, auditArmLength } from './collision';
 import * as keepout from './keepout';
 import { camState, drawIngot } from './effects';
@@ -341,7 +341,9 @@ function drawMouthV2(
       case 'F': // round-O register (UW) — small tight circle
         {
           const rw = w * (viseme === 'E' ? 0.6 : 0.45);
-          const rh = Math.min(h * (viseme === 'E' ? 1.06 : 0.5) * jawX, H_CAP);
+          // R15 (visual audit Part 3): the O register's height cap rises
+          // 1.35x-1.5x over the speech cap — a real O, not a wide slit.
+          const rh = Math.min(h * (viseme === 'E' ? 1.06 : 0.5) * jawX, H_CAP * (jawX > 1.05 ? 1.5 : 1.35));
           ctx.fillStyle = col;
           ctx.beginPath();
           ctx.ellipse(mx, 15, rw, rh, 0, 0, Math.PI * 2);
@@ -984,7 +986,11 @@ export function handGlyph(
     // holds that band, and the finger breaks engage only where they can
     // actually read (hero rigs 1.4+). The mass cap (<= 1.25x wrist) is
     // unchanged; the floor drop below keeps the cap binding at hero rigs.
-    if (rigScale >= 1.4) {
+    // U3 (visual audit Part 3 — SMOOTH REGISTERS): the finger-break detail
+    // fades in over the 1.35-1.45 band instead of popping at 1.4.
+    const fingerK = smooth1(rigScale, 1.35, 1.45);
+    if (fingerK > 0) {
+      ctx.globalAlpha *= fingerK;
       for (const fy of [-0.32, -0.115, 0.09, 0.295]) {
         rrSub(ctx, s * 0.05, fy * s, s * 0.46, Math.max(s * 0.13, 5), s * 0.055);
       }
@@ -1427,10 +1433,20 @@ function scarfTail(
   const [fp, tp] = followChain(t, seed, anchor, { x: -14 / rl, y: 5 / rl }, 12, 10, -0.0002, 0.0020, 0.86);
   const fxp = fp.x, fyp = fp.y;       // the fold — chain node 1
   const ex = tp.x, ey = tp.y;         // the tip — chain node 2
+  // R12 (visual audit Part 3 — REAL TWO-TONE): the under-colour ribbon used
+  // identical coordinates to the top ribbon, surviving only as a 0.4-unit
+  // rim. The under ribbon now offsets 0.8 units along each segment's
+  // normal, so the scarf's second tone reads as a visible edge, not a
+  // rendering artifact.
+  const segN = (ax: number, ay: number, bx: number, by: number) => {
+    const dx = bx - ax, dy = by - ay; const l = Math.hypot(dx, dy) || 1;
+    return { x: -dy / l, y: dx / l };
+  };
+  const n1 = segN(x0, y0, fxp, fyp), n2 = segN(fxp, fyp, ex, ey);
   // ONE continuous tapered ribbon — root segment then fold segment,
   // round caps at the fold so the crease reads as cloth bending.
-  taper(ctx, x0, y0, fxp, fyp, 5.6, 4.2, colUnder);
-  taper(ctx, fxp, fyp, ex, ey, 4.2, tipUnits + 0.4, colUnder);
+  taper(ctx, x0 + n1.x * 0.8, y0 + n1.y * 0.8, fxp + n1.x * 0.8, fyp + n1.y * 0.8, 5.6, 4.2, colUnder);
+  taper(ctx, fxp + n2.x * 0.8, fyp + n2.y * 0.8, ex + n2.x * 0.8, ey + n2.y * 0.8, 4.2, tipUnits + 0.4, colUnder);
   taper(ctx, x0, y0, fxp, fyp, 5.2, 3.8, colTop);
   taper(ctx, fxp, fyp, ex, ey, 3.8, tipUnits, colTop);
   // the fold crease — the one seam a real scarf HAS (the two-tone hint
@@ -1463,11 +1479,18 @@ export function groundShadowV2(
   ctx: CanvasRenderingContext2D,
   cx: number, groundY: number, scale: number,
   skewX = 0,
-  rot = 0
+  rot = 0,
+  flip = false
 ): void {
   ctx.save();
   ctx.translate(cx, groundY);
   ctx.scale(scale, scale);
+  // R6 (visual audit Part 3 — ONE LIGHT IN MIRROR SPACE): the figure's
+  // local space flips with `flip` (line ~2113), so the lower-left shadow
+  // offsets used to flip with it — a mirrored figure cast its shadow to
+  // the lower-RIGHT and the film's one-light rule broke across shots.
+  // The offsets now compensate: the shadow ALWAYS falls lower-left on screen.
+  const dir = flip ? -1 : 1;
   // AUDIT-2 / §10.2: `rot` rotates the whole shadow rig to a scene's
   // ground slope (the ownerWorker owner stands ON a rising line — his
   // shadow now lies on the same plane as his footing instead of a third
@@ -1496,21 +1519,21 @@ export function groundShadowV2(
   // evidence), not as a shadow. The shadow strength now rides the rig:
   // full weight at hero scale, a whisper at side rigs.
   const shK = clamp(scale / 1.9, 0.62, 1);
-  const cast = ctx.createRadialGradient(-26 + skewX, 9, 2, -26 + skewX, 9, 92);
+  const cast = ctx.createRadialGradient(-26 * dir + skewX, 9, 2, -26 * dir + skewX, 9, 92);
   cast.addColorStop(0, rgba(PALETTE.shadow, 0.15 * shK));
   cast.addColorStop(0.6, rgba(PALETTE.shadow, 0.06 * shK));
   cast.addColorStop(1, rgba(PALETTE.shadow, 0));
   ctx.fillStyle = cast;
   ctx.beginPath();
-  ctx.ellipse(-22 + skewX, 9, 86, 15, -0.1, 0, Math.PI * 2);
+  ctx.ellipse(-22 * dir + skewX, 9, 86, 15, -0.1, 0, Math.PI * 2);
   ctx.fill();
-  const g = ctx.createRadialGradient(-4 + skewX, 4, 2, -4 + skewX, 4, 62);
+  const g = ctx.createRadialGradient(-4 * dir + skewX, 4, 2, -4 * dir + skewX, 4, 62);
   g.addColorStop(0, rgba(PALETTE.shadow, 0.45 * shK));
   g.addColorStop(0.55, rgba(PALETTE.shadow, 0.14 * shK));
   g.addColorStop(1, rgba(PALETTE.shadow, 0));
   ctx.fillStyle = g;
   ctx.beginPath();
-  ctx.ellipse(-4 + skewX, 4, 60, 12, 0, 0, Math.PI * 2);
+  ctx.ellipse(-4 * dir + skewX, 4, 60, 12, 0, 0, Math.PI * 2);
   ctx.fill();
   // the crisp contact line — a thin, darker ellipse arc at the sole plane
   // (the K's contact-AO grammar: the shadow DARKENS where the object
@@ -1518,7 +1541,7 @@ export function groundShadowV2(
   ctx.strokeStyle = rgba(PALETTE.shadow, 0.30 * shK);
   ctx.lineWidth = 1.8;
   ctx.beginPath();
-  ctx.ellipse(-4 + skewX, 4.6, 27, 2.6, 0, 0, Math.PI * 2);
+  ctx.ellipse(-4 * dir + skewX, 4.6, 27, 2.6, 0, 0, Math.PI * 2);
   ctx.stroke();
   ctx.restore();
 }
@@ -2247,7 +2270,7 @@ export function drawStickmanV2(
       ctx.fill();
       ctx.restore();
     } else {
-      groundShadowV2(ctx, 0, 0, 1, r.shadowSkew ?? 0, r.shadowRot ?? 0);
+      groundShadowV2(ctx, 0, 0, 1, r.shadowSkew ?? 0, r.shadowRot ?? 0, r.flip);
     }
   }
 
@@ -2335,7 +2358,12 @@ export function drawStickmanV2(
   let farFoot: { ex: number; ey: number } | null = null;
   // PHASE 2 cast props: the FAR hand's solved position, hoisted out of the
   // far pass so the briefcase/lunchbox (drawn after the near arm) can ride it.
+  // R13 (visual audit Part 3): `farHandFresh` marks the pass in which the
+  // far hand was actually solved — a far-hand-held prop draws ONLY in that
+  // pass, never in the opposite pass where the hand did not draw (the
+  // one-frame prop dissociation across far/rest splits).
   let farHandRef: { ex: number; ey: number } | null = null;
+  let farHandFresh = false;
   // PREMIUM UPGRADE C2: TORSO AS SHAPED CAPSULE. The single taper (a spine
   // line that widens) is replaced with a filled path: chest bulge, waist
   // narrowing, hip block, shoulder caps. The figure gains silhouette mass
@@ -2373,6 +2401,7 @@ export function drawStickmanV2(
     const farAL = pose.lAL - counterSmear * 12;  // small outward counter
     const farHand = limb2(ctx, neckX - 4 + Math.sin(shT) * -4, neckY + 3 + Math.sin(shT) * 9 - (pose.shoulderDrop ?? 0) * 0.6, farAU, farAL, U_ARM, L_ARM, INK.armFar[0], INK.armFar[1], INK.armFar[2], farInk, 0, 0.92); // iter-3: elbow mass
     farHandRef = farHand;
+    farHandFresh = true;
     bbTouch(farHand.ex, farHand.ey, 18); // PHASE 3 bbox: far hand glyph
     // 100-JUDGE PANEL REPORT (fix A3 — THE ROLLED SLEEVE, far arm): the
     // torso gold runs out mid-upper-arm in a slightly wider #A8851B band —
@@ -2531,9 +2560,15 @@ export function drawStickmanV2(
     // (the editorial side-host band where the identity was collapsing to
     // 'yellow vest'); with the knot enlarged below, the gold flick escapes
     // the shoulder line at every rig the film stages.
-    if (scale >= 1.2) {
+    // U3 (visual audit Part 3): the scarf tail fades in over 1.15-1.3
+    // instead of popping on at 1.2.
+    const scarfK = smooth1(scale, 1.15, 1.3);
+    if (scarfK > 0) {
+      ctx.save();
+      ctx.globalAlpha *= scarfK;
       scarfTail(ctx, neckX - 3, neckY + 12, wave0 * 0.5, r.scarfTone ?? PALETTE.gold, '#A8851B',
         t, seed, r.walkPhase !== undefined ? 3.2 : 1, 1 + talkEnv0 * 1.4, Math.max(3.5, 4.5 / scale));
+      ctx.restore();
     }
     // (knot-only below 1.2, per the audit)
   }
@@ -2679,7 +2714,11 @@ export function drawStickmanV2(
       // enforced in code: the tailoring details (lapels, button) draw at
       // rig >= 2 only, where they render at >= 5px; below, the vest panel
       // + crew neckline is the whole chest language.
-      if (scale >= 2) {
+      // U3 (visual audit Part 3): the tailoring details fade in over the
+      // 1.9-2.1 band instead of popping on at 2.
+      if (smooth1(scale, 1.9, 2.1) > 0) {
+        ctx.save();
+        ctx.globalAlpha *= smooth1(scale, 1.9, 2.1);
         ctx.strokeStyle = ink;
         ctx.lineWidth = 2.2;
         ctx.lineCap = 'round';
@@ -2693,6 +2732,7 @@ export function drawStickmanV2(
         ctx.beginPath();
         ctx.arc(rX(0.56, 0), rY(0.56, 0), 2.6, 0, Math.PI * 2);
         ctx.fill();
+        ctx.restore();
       }
     }
     // U8: the prof's crew neckline — the same modest round opening (the tee
@@ -3230,9 +3270,31 @@ export function drawStickmanV2(
     const dHand = Math.hypot(handLX - faceHX, handLY - faceHY);
     const dElbow = Math.hypot(elbLX - faceHX, elbLY - faceHY);
     if (dHand < faceR || dElbow < faceR) {
-      const K = 0.85;
-      pose.rAU = pose.rAU + (34 - pose.rAU) * K;
-      pose.rAL = pose.rAL + (16 - pose.rAL) * K;
+      // UPGRADE-P1 (audit Part 3): the old correction snapped the arm 85%
+      // toward a fixed presenting register — one-frame arm teleports at the
+      // boundary, and pose intents that live at the face (facepalm, the
+      // climb reach) were geometrically impossible. The fix keeps the
+      // gesture's DIRECTION: push the intruding joint radially out to the
+      // disc edge and re-solve the arm with the same 2-bone IK the contact
+      // verbs and the reading-rect keep-out use, choosing the IK solution
+      // whose elbow stays on its original side. The hand now lands ON the
+      // skull edge (a real facepalm/climb silhouette) instead of snapping
+      // to a bent chest-height arm. Pure f(pose) — scrub-safe.
+      const hxS = dHand < dElbow ? handLX : elbLX;
+      const hyS = dHand < dElbow ? handLY : elbLY;
+      const dxF = hxS - faceHX, dyF = hyS - faceHY;
+      const dl = Math.hypot(dxF, dyF) || 1;
+      const pad = (dHand < dElbow ? 10 : 6);
+      const txF = faceHX + (dxF / dl) * (faceR + pad);
+      const tyF = faceHY + (dyF / dl) * (faceR + pad);
+      const ikA = armIk(handX0, handY0, txF, tyF, U_ARM, L_ARM, 1);
+      const ikB = armIk(handX0, handY0, txF, tyF, U_ARM, L_ARM, -1);
+      const near = (s: { aU: number; aL: number }) =>
+        Math.hypot(handX0 + Math.sin(s.aU * D2R) * U_ARM - elbLX,
+                   handY0 + Math.cos(s.aU * D2R) * U_ARM - elbLY);
+      const sol = near(ikA) <= near(ikB) ? ikA : ikB;
+      pose.rAU = sol.aU;
+      pose.rAL = sol.aL;
     }
   }
   const hand = (() => {
@@ -3272,7 +3334,7 @@ export function drawStickmanV2(
       // reaches ~1.5 hand-units past it (~60 screen px at the hero rig). The
       // margin must cover the glyph tip or the finger still plates the edge
       // glyphs (measured: wrist 36px clear, fingertip ON the 'T').
-      const handHit = keepout.handBlocked(hxL, hyL, cx, groundY, scale, 130);
+      const handHit = keepout.handBlocked(hxL, hyL, cx, groundY, scale, 96);
       if (typeof process !== 'undefined' && process.env.DBG_PT) console.log('[dbg-h] hand scene', (cx+hxL*scale).toFixed(0), (groundY+hyL*scale).toFixed(0), 'hit', handHit ? handHit.label : 'no', 'walk', r.walkPhase !== undefined, 'contact', r.contact ? 'yes' : 'no', 'pointAt', r.pointAt ? (r.pointAt.enforce ? 'enforce' : 'strength') : 'no');
       if (typeof process !== 'undefined' && process.env.DBG_PT) console.log('[dbg-h] hand local', hxL.toFixed(0), hyL.toFixed(0), 'hit', handHit ? handHit.label : 'no', 'cx', cx.toFixed(0), 'gy', groundY.toFixed(0), 'sc', scale.toFixed(2), 'rects', JSON.stringify(keepout.keepOutRects()), );
       if (handHit) {
@@ -3438,9 +3500,16 @@ export function drawStickmanV2(
     ctx.fill();
     ctx.restore();
     // the grip bar across the card edge — the fingers wrap the short side
+    // R17 (visual audit Part 3): the grip bar now draws INSIDE the card's
+    // rotated space — the fingers wrap a card that visibly leans, instead
+    // of a vertical bar on a tilted card.
+    ctx.save();
+    ctx.translate(hand.ex + 10, hand.ey - 26);
+    ctx.rotate(-0.12 + Math.sin(t / 900 + seed) * 0.02);
     ctx.fillStyle = ink;
-    roundRect(ctx, hand.ex + 2, hand.ey - 34, 12, 30, 5);
+    roundRect(ctx, -8, -8, 12, 30, 5);
     ctx.fill();
+    ctx.restore();
   }
   if (r.prop === 'padlock') {
     // U14 (Frame Quality Review C-11 — THE PROP MUST READ INSTANTLY): the
@@ -3507,13 +3576,20 @@ export function drawStickmanV2(
   }
   if (r.prop === 'thumb') {
     // a short stub above the fist — reads as a raised thumb at any scale
+    // R18 (visual audit Part 3): the stub tilts with the forearm angle —
+    // a lowered fist's thumb no longer floats screen-up detached from the
+    // wrist line.
     ctx.strokeStyle = ink;
     ctx.lineWidth = 9;
     ctx.lineCap = 'round';
+    ctx.save();
+    ctx.translate(hand.ex, hand.ey - 4);
+    ctx.rotate((pose.rAL * D2R) * 0.8);
     ctx.beginPath();
-    ctx.moveTo(hand.ex, hand.ey - 4);
-    ctx.lineTo(hand.ex + 3, hand.ey - 24);
+    ctx.moveTo(0, 0);
+    ctx.lineTo(3, -24);
     ctx.stroke();
+    ctx.restore();
   }
   if (r.prop === 'coffee') {
     notePropDraw('coffee');
@@ -3558,7 +3634,7 @@ export function drawStickmanV2(
   // from the FAR hand (the near arm belongs to climb / facepalm), riding
   // farHand's solved position with the walk's own swing — a held prop, never
   // a floating decal (the audit's "nothing free-floats" rule).
-  if ((r.briefcase || r.lunchbox || r.ingotCase) && farHandRef) {
+  if ((r.briefcase || r.lunchbox || r.ingotCase) && farHandRef && farHandFresh) {
     const swing = Math.sin(t / 340 + seed * 2.2) * 0.09;
     ctx.save();
     // the prop hangs FROM the hand (handle at the grip) — the case body
@@ -3736,7 +3812,9 @@ export function drawStickmanV2(
   // neck bending toward the content, the caricature turn a rigid pivot
   // can never give. Pure function of the EFFECTIVE yaw (B4: pose yaw +
   // look-driven yaw, the turn the head actually makes).
-  const neckBreak = Math.min(1, Math.abs(yawEff) / AMP.headYawDeg) * 9 * Math.sign(yawEff || 1);
+  // R16 (visual audit Part 3): neckBreak 9 → 5 and the yaw squash 12% → 6%
+  // — the full-yaw head no longer over-rotates into the rubber-neck read.
+  const neckBreak = Math.min(1, Math.abs(yawEff) / AMP.headYawDeg) * 5 * Math.sign(yawEff || 1);
   ctx.translate(headCX + neckBreak, headCY + nod);
   // PREMIUM UPGRADE 3D-3: PSEUDO-3D HEAD TURN. The head narrows as it turns
   // (scaleX squash proportional to yaw) — a cheap 2.5D read that the head is
@@ -3799,7 +3877,7 @@ export function drawStickmanV2(
   // while the screen-space feature floors keep the FACE the same size the
   // viewer already recognizes (the parity rule every audit re-affirms).
   const HEAD_SHRINK = 0.52;
-  ctx.scale(faceS * HEAD_SHRINK * (1 - 0.12 * yawMag) * (1 + jawOpen * 0.04), faceS * HEAD_SHRINK * (1 - jawOpen * 0.04));
+  ctx.scale(faceS * HEAD_SHRINK * (1 - 0.06 * yawMag) * (1 + jawOpen * 0.04), faceS * HEAD_SHRINK * (1 - jawOpen * 0.04));
   // Panel round 2: the head outline yaws ±14° about the neck; the FACE
   // rotates an additional fraction of the same term about the head's own
   // centre (+6° at full yaw) — the features lead the turn the way a real
@@ -3829,7 +3907,11 @@ export function drawStickmanV2(
   // "motorcycle helmet" read. The contour is now a SCREEN-SPACE constant:
   // 4.5px at every rig, the drawn-line weight a premium character carries
   // (divide the target by the accumulated scale inside the transform).
-  ctx.lineWidth = headStroke === 0 ? 0 : 4.5 / (scale * faceS * HEAD_SHRINK);
+  // R8 (visual audit Part 3 — LINE-WEIGHT HIERARCHY): 4.5px made the head
+  // — the identity-carrying line — the LIGHTEST major stroke on the figure
+  // (torso outline runs ~9.3px). 7.2px keeps it a drawn line (no helmet
+  // read) while restoring the hierarchy: torso > head > detail.
+  ctx.lineWidth = headStroke === 0 ? 0 : 7.2 / (scale * faceS * HEAD_SHRINK);
   // the egg — taller than wide, slightly offset up for chin room
   // B14 (Visual Quality Audit — INK CONSISTENCY): the head contour was a
   // clean constant-width vector while every limb boiled and varied width —
@@ -3856,7 +3938,7 @@ export function drawStickmanV2(
   ctx.quadraticCurveTo(hb.dx, 48 + hb.dy, 10 + hb.dx, 39 + hb.dy);
   ctx.fill();
   if (headStroke > 0) {
-    ctx.lineWidth = 4.5 / (scale * faceS * HEAD_SHRINK) * headTex;
+    ctx.lineWidth = 7.2 / (scale * faceS * HEAD_SHRINK) * headTex;
     ctx.beginPath();
     ctx.ellipse(hb.dx, -1 + hb.dy, 38, 44, 0, 0, Math.PI * 2);
     ctx.stroke();
@@ -3937,7 +4019,7 @@ export function drawStickmanV2(
     // UPGRADE U-C1: the worker's cap marker is the dome FILL (trivially
     // >=10px at feed); the ivory separation seam floors at 4.5 screen px so
     // the cap reads as a cap, never as a darker skull region.
-    ctx.lineWidth = Math.max(3, 4.5 / (scale * faceS * HEAD_SHRINK));
+    ctx.lineWidth = Math.max(3, 7.2 / (scale * faceS * HEAD_SHRINK));
     ctx.beginPath();
     ctx.ellipse(0, -27, 35, 24, 0, Math.PI * 0.10, Math.PI * 0.90);
     ctx.stroke();
@@ -4012,9 +4094,13 @@ export function drawStickmanV2(
   // the eye leading the head is what makes an illustrated character feel
   // operated. Clamped to the existing look range; deterministic in t.
   // B4: the look itself is computed up front (it now drives the head
-  // yaw); this site only sizes the PUPIL travel — 7 → 12 local units, a
-  // travel the feed's 3px eye can actually register.
-  const eyeDX = look * 12;
+  // yaw); this site only sizes the PUPIL travel.
+  // U2 (visual audit Part 3 — PUPIL-TRAVEL LOOK): the old look*12 slid the
+  // ENTIRE eye (sclera + pupil + brows + mouth) while nose and cheeks
+  // stayed put — at full look the face detached from the skull. The travel
+  // now rides at 4 units (pupils move within fixed eyes) and the head
+  // carries the gaze via the yaw channel it already has.
+  const eyeDX = look * 4;
   // AUDIT-2 / 0.2 (report §10.1, C3) — the RAISED-COSINE BLINK. The old
   // blink was `((t + seed*700) % 4200) < 120 ? 0.12 : 1` — a single-frame
   // pop the panel read instantly ("a step"). Now: close over ~2 frames
@@ -4030,7 +4116,10 @@ export function drawStickmanV2(
   // blink closure rides ON TOP of the idle clock (closed through the
   // overshoot, opening across the settle — see stickman.ts take()).
   closed = Math.max(closed, pose.blinkT ?? 0);
-  const blink = 1 - closed * 0.88;
+  // R19 (visual audit Part 3): the blink floor drops 0.88 → 0.97 — the lid
+  // closes far enough to read as a blink instead of a squint (a 3% sliver
+  // keeps the two lids from printing over each other).
+  const blink = 1 - closed * 0.97;
   // AUDIT-2 / 1.2 (report §10.2, C2) — the EXPRESSION RIG, three
   // components, all pure functions of the existing pose weights:
   //   surprise  (browRaise > 0.55) → sclera eyes, DILATED pupils, arched
@@ -4117,7 +4206,7 @@ export function drawStickmanV2(
   // floors stay unchanged so the feed never starves. The lens retires as the
   // DOMINANT feature — it is now a SECONDARY ACCENT: radius proportional to
   // the eye (sclera x1.28), thinner wire — the brows carry the emotion.
-  const eyeR = Math.max(5.2, featureFloor(9.1), scale >= 2 ? 8.4 : 0);
+  const eyeR = Math.max(5.2, featureFloor(9.1), 8.4 * smooth1(scale, 1.9, 2.1));
   // 100-JUDGE PANEL REPORT (defect D12 — THE SKULL READ): below rig scale
   // 1.0 the becker head's PURE-WHITE features (sclera, brows, mouth) on
   // the solid ink read as a grinning skull at feed scale (the coffee
@@ -4155,7 +4244,7 @@ export function drawStickmanV2(
   // sclera/lens/pupil stack collapsed — "glasses merge into a dark band".
   // The screen-space floors lift one step so each eye term clears the
   // twin's pixel grid: sclera 6.2 -> 7.8 local-floor, lens floor 10.
-  const scleraR = Math.max(5.5, featureFloor(7.8), scale >= 2 ? 6.2 : 0);
+  const scleraR = Math.max(5.5, featureFloor(7.8), 6.2 * smooth1(scale, 1.9, 2.1));
   // FP0 (Verdict P0 — GLASSES AS SECONDARY ACCENT): the lens radius is now
   // PROPORTIONAL TO THE EYE (sclera × 1.28) instead of a fixed 13.5 units —
   // the wire stops dominating the face and frames it.
@@ -4326,7 +4415,7 @@ export function drawStickmanV2(
     const rimTop = -6 - lensR - 3.4;
     ctx.strokeStyle = becker ? faceInk : ink;
     ctx.lineWidth = Math.min(
-      Math.max(smallHead ? 5.5 : 6.5, featureFloor(7), scale >= 2 ? 9.5 : 0),
+      Math.max(smallHead ? 5.5 : 6.5, featureFloor(7), 9.5 * smooth1(scale, 1.9, 2.1)),
       4.6 / headXform
     );
     ctx.lineCap = 'round';

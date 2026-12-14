@@ -121,10 +121,19 @@ export function drawStageWorld(
   // (8-9.6px vs the 7px title rule). Capped at 6 — architecture, not ink.
   ctx.lineWidth = Math.min(6, Math.max(3.5, W * 0.0032));
   for (let i = 0; i < st.floorLines; i++) {
-    const spread = 0.28 + hash01(i * 7.3 + 11) * 0.9;    // deterministic x at the frame foot
+    // S8 (visual audit Part 3 — BACKGROUND VARIATION): the same 4-line fan
+    // on nearly every scene read as wallpaper by beat 40. The fan's
+    // vanishing-point bias and spread now seed off the scene key (stable
+    // per scene — scrub-safe), so consecutive scenes get visibly different
+    // floor geometry without any per-frame randomness.
+    const sceneSeed = hash01(Number(String(frameContext().sceneType ?? '')
+      .split('')
+      .reduce((acc2, ch) => acc2 + ch.charCodeAt(0) * 31, 7)));
+    const spread = 0.28 + hash01(i * 7.3 + Math.floor(sceneSeed * 97) + 11) * 0.9;
+    const vpxS = vpx + (sceneSeed - 0.5) * W * 0.16;
     const footX = W * (0.06 + spread * 0.88);
     ctx.beginPath();
-    ctx.moveTo(vpx + (footX - vpx) * 0.18, vpy + H * 0.008);
+    ctx.moveTo(vpxS + (footX - vpxS) * 0.18, vpy + H * 0.008);
     ctx.lineTo(footX, H);
     ctx.stroke();
   }
