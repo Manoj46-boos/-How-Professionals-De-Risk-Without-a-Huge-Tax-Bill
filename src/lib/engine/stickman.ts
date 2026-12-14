@@ -184,9 +184,14 @@ export const POSES: Record<string, Pose> = {
   // ── U3 (visual audit — SCRIPTED PERFORMANCE POSES): the two gesture keys
   // the performance sequencer needed that the set lacked. Angles follow the
   // table's convention (absolute, from the down axis, + toward screen-right).
-  // openPalms: the offer — both arms open at chest height, forearms turned
-  // up: a calmer shrug, "look at this" without the fling.
-  openPalms: { ...base(), lean: 4, headTilt: -2, lAU: -48, lAL: -84, rAU: 50, rAL: 88, browRaise: 0.35, smile: 0.4 },
+  // openPalms: the offer — U8a (Part 3 upgrade — ASYMMETRIC REST): the
+  // old key raised BOTH arms to horizontal (lAU -48 / rAU 50) — the
+  // symmetric fling that read as the salesman shrug on calm narration
+  // lines (co-question@2.5s, fw-question@2.8s). The near arm offers at
+  // chest height, the far arm rests low, the weight commits one side:
+  // one continuous body language instead of a pose reset. Benchmark: a
+  // presenter's offer gesture never mirrors itself (Part 3 U8).
+  openPalms: { ...base(), lean: 4, headTilt: -2, lAU: -16, lAL: -24, rAU: 46, rAL: 78, browRaise: 0.35, smile: 0.4, pelvisTilt: 4, shoulderTilt: -3, shoulderDrop: 3 },
   // stepIn: the approach — one leg driven forward, the torso tipping into
   // the content: the walk's contact grammar frozen at mid-stride.
   stepIn: { ...base(), lean: 9, headTilt: -3, lLU: 26, lLL: 1, rLU: -18, rLL: -16, lAU: -12, lAL: -18, rAU: 20, rAL: 24, browRaise: 0.2, smile: 0.3 },
@@ -740,10 +745,14 @@ export class Stickman {
       // a half-gesture rests low), all as pure functions of (t, ids), so
       // scrub-determinism survives exactly.
       const idleSrc = `${opts.sentenceId ?? opts.gesture ?? 'idle'}`;
-      const wK = Math.floor(t / 9000);
+      // U8b (Part 3 upgrade — NO STATUE WINDOWS): the idle variant window
+      // halves (9s -> 4.5s) so a waiting host visibly re-stages every few
+      // sentences — the market cadence asks for a visible change every
+      // 3-5s (Part 3 U8). The seam blend scales with the window.
+      const wK = Math.floor(t / 4500);
       const vA = IDLE_VARIANTS[Math.floor(hashStr(`${idleSrc}:${wK}`) * IDLE_VARIANTS.length) % IDLE_VARIANTS.length];
       const vB = IDLE_VARIANTS[Math.floor(hashStr(`${idleSrc}:${wK + 1}`) * IDLE_VARIANTS.length) % IDLE_VARIANTS.length];
-      const mixK = easeInOutSine(clamp01((t - wK * 9000 - 8300) / 700));
+      const mixK = easeInOutSine(clamp01((t - wK * 4500 - 4150) / 700));
       pose = mixK <= 0 ? vA : mixK >= 1 ? vB : blendPose(vA, vB, mixK);
     } else {
       pose = POSES[gesture] ?? POSES.idle;

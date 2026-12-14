@@ -601,7 +601,7 @@ export function lineChart(ctx: CanvasRenderingContext2D, opts: LineChartOpts): v
       if (bp > 0) {
         ctx.save();
         ctx.globalAlpha = bp;
-        setFont(ctx, 24, 700);
+        setFont(ctx, 26, 700); // U6: raised to the READING_FLOOR (26)
         const bw = ctx.measureText(opts.deltaBadge.value).width + 44;
         ctx.fillStyle = opts.deltaBadge.tone === 'down' ? PALETTE.down : PALETTE.up;
         roundRect(ctx, x + w - bw - 4, y + 4 + (opts.badgeDy ?? 0), bw, 44, 22);

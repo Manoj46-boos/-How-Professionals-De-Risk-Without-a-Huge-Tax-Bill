@@ -249,7 +249,13 @@ function drawMouthV2(
    *  out-mass the lenses — the "third circle" read at hero/thumbnail
    *  rigs dies: the glasses own identity, the brows own emotion, the
    *  mouth owns speech and stays the smallest of the three. */
-  maxW = 0
+  maxW = 0,
+  /** U1 (Part 3 upgrade — FACE REBUILD): the mouth's own baseline in
+   *  head-local units. The old hard-coded 15 parked the mouth mid-face —
+   *  the lower half of the egg shipped blank ivory on every close-up.
+   *  The call site now passes the chin-distance anchor
+   *  (eyeY + 0.55 * egg height), the classical caricature slot. */
+  anchorY = 15
 ): void {
   // 100-JUDGE REPORT (fix R1 — THE PERMANENT-ALARM GASP): the reaction
   // multiplier ran to 2.0 — at the shock close-up's faceScale the mouth
@@ -312,8 +318,8 @@ function drawMouthV2(
       case 'A': // closed (MBP) — flat line, slightly compressed
         ctx.lineWidth = 5;
         ctx.beginPath();
-        ctx.moveTo(mx - w * 0.7, 15);
-        ctx.lineTo(mx + w * 0.7, 15);
+        ctx.moveTo(mx - w * 0.7, anchorY);
+        ctx.lineTo(mx + w * 0.7, anchorY);
         ctx.stroke();
         return;
       case 'C': // wide-open register (EH)
@@ -326,13 +332,13 @@ function drawMouthV2(
           const rh = Math.min(h * (viseme === 'H' ? 1.375 : 0.875) * jawX, H_CAP * (jawX > 1.05 ? 1.4 : 1));
           ctx.fillStyle = col;
           ctx.beginPath();
-          ctx.ellipse(mx, 15, rw, rh, 0, 0, Math.PI * 2);
+          ctx.ellipse(mx, anchorY, rw, rh, 0, 0, Math.PI * 2);
           ctx.fill();
-          mouthCavity(mx, 15, rw, rh);
+          mouthCavity(mx, anchorY, rw, rh);
           if (jawX > 1.05) {
             ctx.fillStyle = '#FDFCF8';
             ctx.beginPath();
-            ctx.ellipse(mx, 15 - rh * 0.32, rw * 0.55, rh * 0.22, 0, 0, Math.PI * 2);
+            ctx.ellipse(mx, anchorY - rh * 0.32, rw * 0.55, rh * 0.22, 0, 0, Math.PI * 2);
             ctx.fill();
           }
           return;
@@ -346,14 +352,14 @@ function drawMouthV2(
           const rh = Math.min(h * (viseme === 'E' ? 1.06 : 0.5) * jawX, H_CAP * (jawX > 1.05 ? 1.5 : 1.35));
           ctx.fillStyle = col;
           ctx.beginPath();
-          ctx.ellipse(mx, 15, rw, rh, 0, 0, Math.PI * 2);
+          ctx.ellipse(mx, anchorY, rw, rh, 0, 0, Math.PI * 2);
           ctx.fill();
           if (viseme === 'E') {
-            mouthCavity(mx, 15, rw, rh);
+            mouthCavity(mx, anchorY, rw, rh);
             if (jawX > 1.05) {
               ctx.fillStyle = '#FDFCF8';
               ctx.beginPath();
-              ctx.ellipse(mx, 15 - rh * 0.35, rw * 0.55, rh * 0.2, 0, 0, Math.PI * 2);
+              ctx.ellipse(mx, anchorY - rh * 0.35, rw * 0.55, rh * 0.2, 0, 0, Math.PI * 2);
               ctx.fill();
             }
           }
@@ -370,11 +376,11 @@ function drawMouthV2(
         {
           ctx.fillStyle = col;
           ctx.beginPath();
-          ctx.ellipse(mx, 15, w * 0.75, h * 0.4 * jawX, 0, 0, Math.PI * 2);
+          ctx.ellipse(mx, anchorY, w * 0.75, h * 0.4 * jawX, 0, 0, Math.PI * 2);
           ctx.fill();
           if (viseme === 'G' && bigFace) {
             ctx.fillStyle = '#FDFCF8';
-            ctx.fillRect(mx - w * 0.55, 13.8, w * 1.1, 2.5);
+            ctx.fillRect(mx - w * 0.55, anchorY - 1.2, w * 1.1, 2.5);
           }
           return;
         }
@@ -395,13 +401,13 @@ function drawMouthV2(
     const hO = Math.min(w * 1.3 * jawX, H_CAP);
     ctx.fillStyle = col;
     ctx.beginPath();
-    ctx.ellipse(mx, 15, w, hO, 0, 0, Math.PI * 2);
+    ctx.ellipse(mx, anchorY, w, hO, 0, 0, Math.PI * 2);
     ctx.fill();
-    mouthCavity(mx, 15, w, hO);
+    mouthCavity(mx, anchorY, w, hO);
     if (jawX > 1.05) {
       ctx.fillStyle = '#FDFCF8';
       ctx.beginPath();
-      ctx.ellipse(mx, 15 - hO * 0.55 * jawX, w * 0.5, hO * 0.24 * jawX, 0, 0, Math.PI * 2);
+      ctx.ellipse(mx, anchorY - hO * 0.55 * jawX, w * 0.5, hO * 0.24 * jawX, 0, 0, Math.PI * 2);
       ctx.fill();
     }
   } else if (talk > 0.55) {
@@ -411,13 +417,13 @@ function drawMouthV2(
     const h = Math.min((5 + (talk - 0.55) * 20) * jawX, H_CAP);
     ctx.fillStyle = col;
     ctx.beginPath();
-    ctx.ellipse(mx, 15, w, h, 0, 0, Math.PI * 2);
+    ctx.ellipse(mx, anchorY, w, h, 0, 0, Math.PI * 2);
     ctx.fill();
-    mouthCavity(mx, 15, w, h);
+    mouthCavity(mx, anchorY, w, h);
     if (jawX > 1.05) {
       ctx.fillStyle = '#FDFCF8';
       ctx.beginPath();
-      ctx.ellipse(mx, 15 - h * 0.45, w * 0.55, h * 0.28, 0, 0, Math.PI * 2);
+      ctx.ellipse(mx, anchorY - h * 0.45, w * 0.55, h * 0.28, 0, 0, Math.PI * 2);
       ctx.fill();
     }
   } else if (talk > 0.18) {
@@ -426,13 +432,13 @@ function drawMouthV2(
     const h = Math.min((3 + talk * 8) * jawX, H_CAP * 0.8);
     ctx.fillStyle = col;
     ctx.beginPath();
-    ctx.ellipse(mx, 15, w, h, 0, 0, Math.PI * 2);
+    ctx.ellipse(mx, anchorY, w, h, 0, 0, Math.PI * 2);
     ctx.fill();
-    mouthCavity(mx, 15, w, h);
+    mouthCavity(mx, anchorY, w, h);
     if (jawX > 1.05) {
       ctx.fillStyle = '#FDFCF8';
       ctx.beginPath();
-      ctx.ellipse(mx, 15 - h * 0.45, w * 0.55, h * 0.26, 0, 0, Math.PI * 2);
+      ctx.ellipse(mx, anchorY - h * 0.45, w * 0.55, h * 0.26, 0, 0, Math.PI * 2);
       ctx.fill();
     }
   } else if (smile > 0.05) {
@@ -443,9 +449,9 @@ function drawMouthV2(
     // conversation scale, not as a hairline.
     ctx.fillStyle = col;
     ctx.beginPath();
-    ctx.moveTo(-12 + mx, 13);
-    ctx.quadraticCurveTo(mx, 14 + smile * 11, 12 + mx, 13);
-    ctx.quadraticCurveTo(mx, 16.5 + smile * 3, -12 + mx, 13);
+    ctx.moveTo(-12 + mx, anchorY - 2);
+    ctx.quadraticCurveTo(mx, anchorY - 1 + smile * 11, 12 + mx, anchorY - 2);
+    ctx.quadraticCurveTo(mx, anchorY + 1.5 + smile * 3, -12 + mx, anchorY - 2);
     ctx.closePath();
     ctx.fill();
   } else {
@@ -454,7 +460,7 @@ function drawMouthV2(
     // under big brows read as stunned silence; a real mouth reads as calm.
     ctx.fillStyle = col;
     ctx.beginPath();
-    ctx.ellipse(mx, 14.2, 12, 3.2, 0, 0, Math.PI * 2);
+    ctx.ellipse(mx, anchorY - 0.8, 12, 3.2, 0, 0, Math.PI * 2);
     ctx.fill();
   }
 }
@@ -951,7 +957,14 @@ export function handGlyph(
     // 1.6x wrist — proportionate again now that the wrist itself carries
     // real mass (effective palm ~2x wrist, the anatomical band), with the
     // open glyph's separated fingers owning the silhouette at rig >= 1.4.
-    const capS = (1.6 * wristW) / massK;
+    // U2 (Part 3 upgrade — HAND MASS LAW): the 1.6x cap still let the open
+    // mitten run ~1.9x the forearm tip at hero rigs (the club read on
+    // host-premium / e4-out). The cap now tiers by rig: 1.15x the wrist at
+    // rigs >= 1.8 (the hero band where the club read lived), 1.4x below.
+    // Benchmark: Becker-style close-up hands stay inside ~1.25x the limb
+    // width so the silhouette keeps a visible wrist step (Part 3 U2).
+    const capMul = rigScale >= 1.8 ? 1.15 : 1.4;
+    const capS = (capMul * wristW) / massK;
     s = Math.min(s, Math.max(14 / Math.max(0.5, rigScale), capS));
   }
   if (mode === 'fist' || mode === 'count1' || mode === 'count2' || mode === 'count3') {
@@ -1889,6 +1902,21 @@ export function drawStickmanV2(
     cx += camState.dx * pAmt;
     groundY += camState.dy * pAmt;
   }
+  // ── U3 (Part 3 upgrade — EDGE CLAMP, fixes the half-off-frame host) ─────
+  // A scene that stages the figure at x=90 while the camera whips left
+  // printed the presenter HALF OFF-FRAME on the film's biggest number
+  // ($3.7M taxStack-total). STATIC figures fully clamp inside their own
+  // arms-out envelope (137 rig units + shadow pad); WALKING figures skip
+  // the clamp (entrances deliberately arrive from off-frame). The clamp is
+  // a re-stage, never a teleport. Canvas width is read from the canvas so
+  // the vertical shorts path clamps to its own edge.
+  if (r.walkPhase === undefined) {
+    const Wc = (ctx.canvas && ctx.canvas.width) ? ctx.canvas.width : 1920;
+    const envHalf = 137 * scale + 8;
+    const minX = envHalf, maxX = Wc - envHalf;
+    if (cx < minX) cx = minX;
+    else if (cx > maxX) cx = maxX;
+  }
   // ── P2 (100-judge audit §13 — KILL THE RUBBER ARM) ──────────────────────
   // When a scene asks the near hand for a target beyond the figure's natural
   // arm span, the old solve straightened the arm toward it (the rubber read
@@ -2165,11 +2193,14 @@ export function drawStickmanV2(
   //      machinery answer it, so it reads as a TURN, not a tilt).
   // Both are pure f(t, seed), scrub-safe, and phase-offset per figure so
   // the cast never moves in unison.
-  const settlePhase = ((t / 5700 + seed * 0.61) % 1);
+  // U8b (Part 3 upgrade — VISIBLE WEIGHT SHIFT): the settle clock halves
+  // (5.7s -> 4.1s) so the ±9px weight shift lands inside the market's
+  // 3-5s change cadence instead of twice a minute (Part 3 U8).
+  const settlePhase = ((t / 4100 + seed * 0.61) % 1);
   const settleEnv = settlePhase < 0.123
     ? Math.sin((settlePhase / 0.123) * Math.PI) // a 700ms out-and-back bump
     : 0;
-  const settleDir = hash01(seed * 13.7 + Math.floor((t / 5700 + seed * 0.61))) > 0.5 ? 1 : -1;
+  const settleDir = hash01(seed * 13.7 + Math.floor((t / 4100 + seed * 0.61))) > 0.5 ? 1 : -1;
   const glancePhase = ((t / 8900 + seed * 0.37) % 1);
   const glanceK = glancePhase < 0.148
     ? (glancePhase < 0.02 ? glancePhase / 0.02
@@ -3296,6 +3327,31 @@ export function drawStickmanV2(
       pose.rAU = sol.aU;
       pose.rAL = sol.aL;
     }
+    // U3c (Part 3 upgrade — THE FACE IS NEVER OCCLUDED): the radial push
+    // above parks the hand ON the skull edge when the solved arm cannot
+    // clear the disc — the "fist at the temple" silhouette the review
+    // convicted on srcCite. When the pushed arm STILL slices the face
+    // (the forearm midpoint inside the disc's inner half, or the hand
+    // strictly inside), the arm drops to the presenting register instead:
+    // the hand lands in front of the chest, the gesture yields, the face
+    // stays readable. Deliberate reaches that stay BESIDE the crown
+    // (climb, facepalm at the brow) keep their silhouette — only the
+    // beam-across-the-face class yields. Pure f(pose), scrub-safe.
+    {
+      const faceHX2 = neckX + Math.sin((pose.lean + pose.headTilt) * D2R) * 29;
+      const faceHY2 = neckY - Math.cos((pose.lean + pose.headTilt) * D2R) * 29;
+      const faceR2 = 24 * (r.faceScale ?? 1) + 20;
+      const ex2 = handX0 + Math.sin(pose.rAU * D2R) * U_ARM;
+      const ey2 = handY0 + Math.cos(pose.rAU * D2R) * U_ARM;
+      const hx2 = ex2 + Math.sin(pose.rAL * D2R) * L_ARM;
+      const hy2 = ey2 + Math.cos(pose.rAL * D2R) * L_ARM;
+      const dHand2 = Math.hypot(hx2 - faceHX2, hy2 - faceHY2);
+      const dMid2 = Math.hypot((ex2 + hx2) / 2 - faceHX2, (ey2 + hy2) / 2 - faceHY2);
+      if (dHand2 < faceR2 || dMid2 < faceR2 * 0.55) {
+        pose.rAU = 52;
+        pose.rAL = 74;
+      }
+    }
   }
   const hand = (() => {
     // U2/F-07 (audit): gesture keep-out — before the near arm draws, FK the
@@ -3475,13 +3531,22 @@ export function drawStickmanV2(
     // measured g12 case missed the horizontal gate by 12px and still plated
     // the serif line. The band test alone is the law.
     const cardLow = r.propMaxX !== undefined && hand.ey - 26 < 560;
+    // U3b (Part 3 upgrade — THE CARD NEVER HIDES THE FACE): the card rides
+    // the raised hand at face height — on the tax-minefield beats it plated
+    // the presenter's own mouth for the whole scene. When the card anchor
+    // rises above the chest line, it re-anchors to the chest band: the hold
+    // stays attached (the grip bar rides the same anchor), the face stays
+    // readable. Benchmark: a presenter never occludes their own face with
+    // a prop (Part 3 U3).
+    const chestY = groundY - 150 * scale;
+    const cardAnchorY = hand.ey - 26 < chestY + 40 ? chestY : hand.ey - 26;
     notePropDraw('holdCard');
     ctx.save();
     // U-S4: when the type-column law fires, the card re-anchors to the
     // BODY's hip (param-space) — a +offset from a raised hand left it
     // floating mid-air (measured). Hip = groundY - 150·scale, beside the
     // thigh: attached, below the headline band, inside the body column.
-    ctx.translate(hand.ex + 10, hand.ey - 26); // U-S4: reverted to the hand anchor (attempt log in the audit report)
+    ctx.translate(hand.ex + 10, cardAnchorY); // U-S4: reverted to the hand anchor (attempt log in the audit report); U3b: chest clamp
     ctx.rotate(-0.12 + Math.sin(t / 900 + seed) * 0.02);
     ctx.fillStyle = PALETTE.card;
     roundRect(ctx, -4, -30, 52, 64, 7);
@@ -3504,7 +3569,7 @@ export function drawStickmanV2(
     // rotated space — the fingers wrap a card that visibly leans, instead
     // of a vertical bar on a tilted card.
     ctx.save();
-    ctx.translate(hand.ex + 10, hand.ey - 26);
+    ctx.translate(hand.ex + 10, cardAnchorY);
     ctx.rotate(-0.12 + Math.sin(t / 900 + seed) * 0.02);
     ctx.fillStyle = ink;
     roundRect(ctx, -8, -8, 12, 30, 5);
@@ -3639,7 +3704,14 @@ export function drawStickmanV2(
     ctx.save();
     // the prop hangs FROM the hand (handle at the grip) — the case body
     // starts at the hand line so the carry reads held, never dragged.
-    ctx.translate(farHandRef.ex, farHandRef.ey + 2);
+    // U8c (Part 3 upgrade — THE CASE NEVER RIDES A RAISED ARM): on the
+    // reprise walks the far arm swings up and the case rode at head
+    // height like a waiter's tray. The anchor clamps to the hip line
+    // (groundY - 118*scale): a carried case lives at hip height, whatever
+    // the arm does. Benchmark: the briefcase-carry grammar of premium
+    // character animation (Part 3 U8).
+    const caseY = Math.max(farHandRef.ey + 2, groundY - 118 * scale);
+    ctx.translate(farHandRef.ex, caseY);
     ctx.rotate(swing);
     ctx.lineWidth = 4;
     ctx.strokeStyle = ink;
@@ -3761,6 +3833,17 @@ export function drawStickmanV2(
   // windows — the 1.25 default inflated the face past caricature into
   // googly (explicit close-up overrides still win).
   const faceS = r.faceScale ?? 1.0; // A6: the default figure stops inflating the head; explicit close-up overrides unchanged
+  // U1 (Part 3 upgrade — FACE REBUILD, fixes S-01): proportionate anchors
+  // derived from the skull constants instead of scattered magic numbers.
+  // The eye line sits at egg-center minus 10% of the egg height; the mouth
+  // sits a chin-distance 0.55 * egg height BELOW the eye line; the nose and
+  // cheeks fill the span between. Benchmark: the classical caricature grid
+  // (eyes ~45%, nose ~62%, mouth ~72% of head height) — the blank-lower-
+  // half egg the review convicted is geometrically impossible with these
+  // anchors (Part 3 U1).
+  const EGG_RX = 38, EGG_RY = 44;
+  const EYE_Y = -6;                                  // egg center (−1) minus ~10% of EGG_RY
+  const MOUTH_Y = EYE_Y + EGG_RY * 0.55;             // 18.2 — the chin-distance anchor
   // P1-1 (100-judge audit, Table 3 — HEAD REDESIGN): the shipped head
   // (cream fill + 14px ink outline) read as "a dark ring around a tan
   // disc — big-head/ninja-hood stick figure": the outline is heavy
@@ -4054,13 +4137,15 @@ export function drawStickmanV2(
     ctx.lineWidth = 2.6;
     ctx.lineCap = 'round';
     ctx.beginPath();
-    ctx.moveTo(4.5, -1.5);
-    ctx.quadraticCurveTo(9.5, 5, 5.5, 9.5);
+    // U1: the nose now spans the eye-to-mouth band (was a stub hugging the
+    // eye line) so the face carries all three anchors down its height
+    ctx.moveTo(4.5, EYE_Y + 4.5);
+    ctx.quadraticCurveTo(9.5, EYE_Y + 11, 5.5, EYE_Y + 15.5);
     ctx.stroke();
     // the nostril shadow — one small ellipse under the stroke's tip
     ctx.fillStyle = rgba(ink, 0.28);
     ctx.beginPath();
-    ctx.ellipse(3.5, 10.5, 3.2, 2.1, -0.35, 0, Math.PI * 2);
+    ctx.ellipse(3.5, EYE_Y + 16.5, 3.2, 2.1, -0.35, 0, Math.PI * 2);
     ctx.fill();
   }
   // AUDIT-ROUND-2 (fix 21 — CHARACTER RIM LIGHT): the head's upper-right
@@ -4206,7 +4291,7 @@ export function drawStickmanV2(
   // floors stay unchanged so the feed never starves. The lens retires as the
   // DOMINANT feature — it is now a SECONDARY ACCENT: radius proportional to
   // the eye (sclera x1.28), thinner wire — the brows carry the emotion.
-  const eyeR = Math.max(5.2, featureFloor(9.1), 8.4 * smooth1(scale, 1.9, 2.1));
+  const eyeR = Math.max(5.2, featureFloor(9.1), 9.8 * smooth1(scale, 1.9, 2.1)); // U1: hero eye mass 8.4 → 9.8 rides the same fill target
   // 100-JUDGE PANEL REPORT (defect D12 — THE SKULL READ): below rig scale
   // 1.0 the becker head's PURE-WHITE features (sclera, brows, mouth) on
   // the solid ink read as a grinning skull at feed scale (the coffee
@@ -4244,7 +4329,7 @@ export function drawStickmanV2(
   // sclera/lens/pupil stack collapsed — "glasses merge into a dark band".
   // The screen-space floors lift one step so each eye term clears the
   // twin's pixel grid: sclera 6.2 -> 7.8 local-floor, lens floor 10.
-  const scleraR = Math.max(5.5, featureFloor(7.8), 6.2 * smooth1(scale, 1.9, 2.1));
+  const scleraR = Math.max(5.5, featureFloor(9.0), 7.4 * smooth1(scale, 1.9, 2.1)); // U1: the hero eye mass rises one step (6.2 → 7.4) so the features fill ~40% of the face width — the PHASE-1 fill target — instead of dissolving into the blank-egg read
   // FP0 (Verdict P0 — GLASSES AS SECONDARY ACCENT): the lens radius is now
   // PROPORTIONAL TO THE EYE (sclera × 1.28) instead of a fixed 13.5 units —
   // the wire stops dominating the face and frames it.
@@ -4402,7 +4487,7 @@ export function drawStickmanV2(
     // rest band clears the rim top by 2.5 units (was 2.0) — visible ivory
     // between brow and wire at every rig, and the expression travel keeps
     // the full-surprise arch inside the forehead's own band.
-    const lift = ivory ? 6.5 : 0; // ivory (the host) rises so the brow band clears the rims; cast heads keep their original line
+    const lift = ivory ? 8 : 0; // U1: the ivory rest line rises with the larger eye mass so the brow band still clears the rim top (lensR grows with scleraR)
     const y0 = -13.5 - lift - bRaise - dir * Math.tan(bAng) * 7;
     const y1 = -11.5 - lift - bRaise + dir * Math.tan(bAng) * 7;
     ctx.strokeStyle = becker ? faceInk : ink;
@@ -4541,7 +4626,7 @@ export function drawStickmanV2(
     const mouthTalk = (r.talk ?? 0) > 0.18
       ? (r.talk ?? 0)
       : (surprise > 0.55 ? Math.max(0.55, surprise) : (r.talk ?? 0)); // A1: the between-words floor drops 0.86 → 0.55 — the mouth rests in the small-open register, never the round-O
-    drawMouthV2(ctx, eyeDX, pose.smile, mouthTalk, jaw2x, becker ? faceInk : PALETTE.ink, scale > 1.5, vm, feedFace ? 12 / scale : 0, lensR * 1.9); // A6: the mouth caps at the glasses span — one feature per register. D9: the side-host band takes the 12px mouth floor
+    drawMouthV2(ctx, eyeDX, pose.smile, mouthTalk, jaw2x, becker ? faceInk : PALETTE.ink, scale > 1.5, vm, feedFace ? 12 / scale : 0, lensR * 1.9, MOUTH_Y); // A6: the mouth caps at the glasses span — one feature per register. D9: the side-host band takes the 12px mouth floor. U1: the mouth draws at the chin-distance anchor
   }
   // cheek warmth — very subtle (P1-1 'becker': skipped — no interior clutter)
   // 100-JUDGE PANEL REPORT (fix A4): cheek warmth 0.16 → 0.09 — the plush
@@ -4550,8 +4635,8 @@ export function drawStickmanV2(
     // UPGRADE U-01/F-12: cheek warmth is a hero-rig feature — at side rigs
     // the two dots read as clutter between the glasses and the mouth.
     ctx.fillStyle = rgba(PALETTE.down, 0.09);
-    ctx.beginPath(); ctx.ellipse(-21, 7, 5, 3.5, 0, 0, Math.PI * 2); ctx.fill();
-    ctx.beginPath(); ctx.ellipse(21, 7, 5, 3.5, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(-21, EYE_Y + 16, 5, 3.5, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(21, EYE_Y + 16, 5, 3.5, 0, 0, Math.PI * 2); ctx.fill();
   }
   ctx.restore();
   ctx.restore();

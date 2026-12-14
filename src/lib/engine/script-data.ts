@@ -263,7 +263,7 @@ export const SCRIPT: ChapterSpec[] = [
           'Every number I quote is sourced — research papers, SEC filings, court records, provider disclosures — linked below. If a claim is a backtest or a vendor\u2019s own marketing, I will tell you. That is the deal.',
         pauseAfter: 600,
         scene: P('srcCite', 'co-deal', {
-          events: [[600,'scene:rows stagger'],[2500,'scene:highlight row A'],[5000,'scene:highlight row B'],[7500,'scene:highlight row C'],[10000,'scene:rig glance'],[12500,'scene:highlight row D',2500]],
+          events: [[600,'scene:rows stagger'],[2500,'scene:highlight row A'],[5000,'scene:highlight row B'],[7500,'scene:highlight row C'],[10000,'scene:rig glance'],[12500,'scene:highlight row A reprise']],
           source: 'Research papers · SEC filings · Court records · Provider disclosures',
           detail: 'every claim carries its source on screen',
         }),

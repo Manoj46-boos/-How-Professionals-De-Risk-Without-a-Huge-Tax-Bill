@@ -1349,7 +1349,15 @@ export function dotGridScene(g: SceneCtx): void {
   // field's right edge, and the declared palm lands ON the corner from
   // below — the touch survives, the counted dots stay visible.
   hostSmall(g, 1400, 'present', 8, H * 0.71, 1.5, 0, 'aha', 1.4, 1, true, 0.4,
-    undefined, undefined, { x: 1315, y: 660, hand: 'palm', easeAt: 700 }, 'left', undefined,
+    undefined, undefined,
+    // F21 (Part 2 — THE CONTACT THAT MISSED): the declared palm target sat
+    // (1315, 660) — ~91px ABOVE the field's bottom-right corner (the field
+    // spans 190..1310 x 254..751) — the hand pointed at air beside the
+    // counted dots. The palm lands ON the field's right EDGE at mid-height
+    // (1306, 600): inside true arm reach (142px of 169 span) and visibly
+    // touching the data's frame. Benchmark: a declared contact target is
+    // derived from the drawn rect it names (Part 2 F21 / Part 3 U5).
+    { x: 1306, y: 600, hand: 'palm', easeAt: 700 }, 'left', undefined,
     // P2 (Verdict report — BALANCE THE NUMBERS): the counting beat's coin
     // stack rides the near palm, ledger-resolved.
     resolveProp('dotGrid', 'coinStack', true) ? 'coinStack' : undefined);
@@ -1668,7 +1676,15 @@ export function barsCompareScene(g: SceneCtx): void {
   // presenter fully inside the left frame edge at every camera state —
   // and the fist contact follows the cap.
   hostSmall(g, hostXInFrame(105, 1.15), 'present', 13, H * 0.66, 1.15, 0, 'aha', 1.4, 1, true, 0.4,
-    undefined, undefined, { x: 233, y: 514, hand: 'fist' as const }, 'right',
+    undefined, undefined,
+    // F22 (Part 2 — THE HARD-CODED FIST): the grip target was two magic
+    // numbers (233, 514) that happened to land on row 2's cap — a row-count
+    // or pitch change would silently grip the wrong row or air. The target
+    // now DERIVES from the row layout constants (row pitch 130, rowH 120,
+    // track x 190 + cap inset 44): the fist rides the cited row's cap by
+    // construction. Benchmark: contact targets derive from the drawn
+    // layout, never from beside-it magic numbers (Part 2 F22 / Part 3 U5).
+    { x: 190 + 44, y: H * 0.24 + 1 * 130 + 120 * 0.62, hand: 'fist' as const }, 'right',
     undefined, undefined, 'rest');
 }
 
@@ -3580,6 +3596,17 @@ export function statCardsScene(g: SceneCtx): void {
         setFont(ctx, lblSize, 600);
         ctx.fillText(ln, cx2 + 34 + bw + 22, baseY + li * 30);
       });
+    } else {
+      // U6 (Part 3 upgrade — NO SILENT DROPS): the ≤140px lane used to skip
+      // the label entirely — the glance text vanished from the frame. It
+      // fit-shrinks to the READING_FLOOR and draws: two 26px rows carry the
+      // label inside the 84px pill. Benchmark: the repo's own no-silent-
+      // drop law, applied at the last skip site (Part 3 U6).
+      const glN = wrapText(ctx, short, Math.max(maxLW, 120), 26, 600).slice(0, 2);
+      glN.forEach((ln, li) => {
+        setFont(ctx, 26, 600);
+        ctx.fillText(ln, cx2 + 34 + bw + 22, cy2 + 40 + li * 30);
+      });
     }
     ctx.restore();
   });
@@ -3924,7 +3951,7 @@ export function ownerWorkerScene(g: SceneCtx): void {
         ctx.stroke();
         ctx.setLineDash([]);
         // the WAGES line — the running-out dashes + the down-tick
-        setFont(ctx, 24, 600);
+        setFont(ctx, 26, 600); // U6: raised to the READING_FLOOR (26)
         ctx.fillStyle = PALETTE.inkFaint;
         ctx.textAlign = 'left';
         ctx.fillText('wages', 38, 62);

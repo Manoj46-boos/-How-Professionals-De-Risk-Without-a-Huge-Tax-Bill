@@ -469,7 +469,13 @@ function cameraV2(
   // with a tremor between events. 0.45 keeps the number as the event while
   // the frame visibly BREATHES through the data hold (the market bar is a
   // framing change every few seconds, not only at cuts).
-  const driftK = isStat ? 0.45 : isStatement ? 0.1 : 1;
+  // S-11 (Part 3 upgrade — THE CAMERA BREATHES): the data-room drift rises
+  // 0.45 -> 0.7 (52/32px sine at full register — ~36px of wander the feed
+  // twin can see) and the statement rooms keep their near-locked tripod
+  // (0.1). Together with the U8b idle-clock halving, every 3-5s window now
+  // carries a visible body or camera change. Benchmark: the explainer
+  // grammar changes framing every 3-5s (Part 3 U8).
+  const driftK = isStat ? 0.7 : isStatement ? 0.1 : 1;
   let camX = Math.sin(gt / 7300) * 52 * driftK;
   let camY = Math.cos(gt / 9100) * 32 * driftK;
   // U-AUDIT X-02 (THE 8-SECOND REFRAME): groups longer than 8s (the noCap
@@ -1312,7 +1318,14 @@ export function drawFrame(
     // PHASE-0 (§7-D2): the 16:9 path opts into the caption-vs-headline
     // dedup — while a scene's serif headline is on screen, the karaoke
     // pill stands down for windows that repeat its words.
-    dedup: true,
+    // U7 (Part 3 upgrade — THE CAPTION LAW, fixes S-06): dedup narrows to
+    // the STATEMENT classes (bigText / stampCard / host) where the serif
+    // headline IS the message. Data rooms never dedup against their own
+    // title — the title is furniture there, the narration is the message,
+    // and a muted viewer loses the track exactly when the pill blinks out
+    // for reasons they cannot see. Benchmark: captions never disappear on
+    // a data beat (Part 3 U7).
+    dedup: ['bigText', 'stampCard', 'host'].includes(beat.beat.scene.type),
     // S19: statement beats — where the serif headline IS the message —
     // suppress near-duplicate captions at a lower overlap so the same idea
     // never renders twice in one frame.
@@ -1332,7 +1345,14 @@ export function drawFrame(
   // full brand lockup (huge end plate) — the corner watermark printed the
   // same name twice on the film's conversion frame. The watermark stands
   // down wherever an end-plate lockup is on screen.
-  if (opts.watermark && beat.beat.scene.type !== 'endScreen') drawWatermark(ctx, W, opts.channelName, 0.85, H);
+  // S-10 (Part 2 — SIGN ONCE PER FRAME): the bottom-right watermark sat on
+  // the same band as the scene's own source chip on every sourced data
+  // frame — the brand printed 3+ times per frame (watermark + source chip
+  // + ledger headers). The watermark stands down on beats that carry their
+  // own `src` chip: the source line IS the signature there. Benchmark: a
+  // premium frame signs once (Part 2 S-10).
+  const frameHasSrc = Boolean((beat.beat.scene as { src?: string }).src);
+  if (opts.watermark && beat.beat.scene.type !== 'endScreen' && !frameHasSrc) drawWatermark(ctx, W, opts.channelName, 0.85, H);
 
   // progress bar + chapter ticks
   if (opts.progressBar) {

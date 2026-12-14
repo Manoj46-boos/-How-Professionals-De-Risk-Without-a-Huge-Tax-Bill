@@ -107,6 +107,20 @@ async function main() {
     }
   }
   ff.stdin.end();
+  // U10 (Part 3 upgrade — SHIP NOTHING BROKEN): a scene drawer that throws
+  // renders an empty champagne room with VO over it — silently, because the
+  // error was only counted, never fatal. The chunk now FAILS (exit 3) when
+  // any scene threw during its frames, listing the scenes; render-kaggle's
+  // chunk loop treats any non-zero child status as fatal, so a broken film
+  // can never reach the concat, the upload or Hugging Face. Benchmark: a
+  // no-manual-edit pipeline needs hard gates, not logs (Part 3 U10).
+  const { sceneRenderErrors } = require(path.join(BUILD, 'director.js'));
+  if (sceneRenderErrors.length) {
+    console.error(`SCENE ERRORS in chunk ${FROM}-${TO} (${sceneRenderErrors.length}):`);
+    for (const e of sceneRenderErrors) console.error(`  - ${e.scene}: ${e.message}`);
+    ff.kill('SIGKILL');
+    process.exit(3);
+  }
 }
 main().catch((err) => { console.error('chunk pipe error:', err.message); process.exit(1); });
 ff.on('close', (code) => {

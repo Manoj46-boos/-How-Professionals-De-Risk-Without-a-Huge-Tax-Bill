@@ -236,7 +236,7 @@ function ledgerCard(
       // the foot wraps at the 24px floor through the measured wrap path
       // and draws INSIDE the reserved foot band — the shrink-below-floor
       // regime (the live TYPE_FLOOR warning) is dead on this path.
-      setFont(ctx, 24, 600);
+      setFont(ctx, 26, 600); // U6: raised to the READING_FLOOR (26)
       const footLines = wrapText(ctx, foot, w - 60, 24, 600).slice(0, 2);
       ctx.fillStyle = PALETTE.goldDeep;
       footLines.forEach((ln, i) => ctx.fillText(ln, x + 30, y + h - (footLines.length === 2 ? 58 : 24) + i * 32));
@@ -422,14 +422,17 @@ export function crossChartScene(g: SceneCtx): void {
     const ep = Math.max(0.85, clamp01((t - 1500) / 500));
     if (ep > 0) {
       try {
-        const [yLo, yHi] = lineChartYBounds({ x: cx, y: cy, w: cw, h: ch, series: [
-          { name: 'a', tone: 'gold', points: CROSS_A },
-          { name: 'b', tone: 'up', points: CROSS_B },
-        ], p: 1, t });
+        // F13 (Part 2 — THE OFF-TIP LABELS): the labels mapped their Y
+        // through lineChartYBounds (an AUTOSCALE helper) while the chart
+        // above draws with fixedY [0, 150] — the two scales diverged and
+        // the names sat up to ~66px off their line tips. The labels map
+        // through the chart's OWN fixed scale now: label == tip, by
+        // construction. Benchmark: a label sits on its datum (Part 2 F13).
+        const yLo = 0, yHi = 150; // the chart's fixedY for the non-XCLR crossing chart
         const Y = (v: number) => cy + (1 - (v - yLo) / (yHi - yLo)) * ch;
         ctx.save();
         ctx.globalAlpha = ep;
-        setFont(ctx, 24, 700);
+        setFont(ctx, 26, 700); // U6: raised to the READING_FLOOR (26)
         ctx.fillStyle = PALETTE.goldDisplay;
         ctx.textAlign = 'right';
         // U7 (visual audit — ENDPOINT LABEL vs LEDGER): the right-aligned
@@ -466,7 +469,7 @@ export function crossChartScene(g: SceneCtx): void {
       ctx.fillStyle = sr.tone === 'up' ? PALETTE.up : sr.tone === 'down' ? PALETTE.down : sr.tone === 'gold' ? PALETTE.goldDisplay : PALETTE.inkSoft;
       roundRect(ctx, lgx, cy - 30, 22, 22, 5);
       ctx.fill();
-      setFont(ctx, 24, 600);
+      setFont(ctx, 26, 600); // U6: raised to the READING_FLOOR (26)
       ctx.fillStyle = PALETTE.inkSoft;
       ctx.textAlign = 'left';
       const nm = isXclr ? (sr.tone === 'up' ? 'XCLR (collar 95–110)' : 'S&P 500') : (sr.tone === 'up' ? 'Ballmer — held' : 'Gates — sold for 30 years');
@@ -595,7 +598,34 @@ export function crossChartScene(g: SceneCtx): void {
     // plus the permanent overlays (ticker rail, caption, watermark). The
     // promise chip and the HELD chip retire from the hook: the ticker
     // already carries "6 EXITS" and the legend already names the held line.
-    // the promise chip — retired (density)
+    // F12 (Part 2 — THE HOOK CAST): this block shipped EMPTY — the film's
+    // opening frame was one small presenter beside a bare chart, and the
+    // thumbnail's actual promise (two decision-makers standing on their own
+    // wealth lines) only existed on build-b. The certified build-b cast
+    // staging joins the hook from ~160ms: Gates and Ballmer ON the plot
+    // floor at fracs 0.70 / 0.80, tie tones carrying their routes, the U10
+    // gaze choreography committing Gates -> Ballmer. The staging sits clear
+    // of the crossing chip (above the head plane after F14), the endpoint
+    // labels (right column) and the verdict card (x >= 1370). Benchmark:
+    // frame 1 delivers the thumbnail's promise — the cast IS the hook
+    // (Part 2 F12).
+    const castP = clamp01((t - 160) / 500);
+    if (castP > 0) {
+      ctx.save();
+      ctx.globalAlpha = castP;
+      drawStickmanV2(ctx, cx + cw * 0.70, cy + ch + 6, 1.28, t,
+        {
+          pose: POSES.idle, variant: 'suit', suitTie: PALETTE.goldDisplay, scarf: false,
+          look: 0.7,
+          gazeAt: { x: cx + cw * 0.80, y: cy + ch - 120 },
+        }, 21);
+      drawStickmanV2(ctx, cx + cw * 0.80, cy + ch + 6, 1.28, t,
+        {
+          pose: POSES.openPalms, variant: 'suit', suitTie: PALETTE.upVivid, scarf: false,
+          gazeAt: { x: cx + cw * 0.70, y: cy + ch - 120 },
+        }, 22);
+      ctx.restore();
+    }
   }
 
   // the HOLD chip — the thesis in one word (the hook skips it: the legend
@@ -605,7 +635,7 @@ export function crossChartScene(g: SceneCtx): void {
     if (cp > 0) {
       ctx.save();
       ctx.globalAlpha = cp;
-      const bx = cx + cw * 0.72, by = cy - 64;
+      const bx = cx + cw * 0.72, by = cy - 52; // F: the HELD chip drops 12px off the title band's underline
       // UPGRADE U-05 (event cadence): the thesis chip PUNCHES with the
       // director's event pulse — the hold advances every ~3.8s.
       const evC = g.eventPulse ?? 0;
@@ -637,7 +667,14 @@ export function crossChartScene(g: SceneCtx): void {
       // under the forearm plane (y+78) it was the first thing the staged
       // figures plated. Above the ring it reads with the ring, never
       // under a body, and the host's point arc stops below it.
-      chip(ctx, 'JULY 2024 — THE CROSSING', xPx - 430, Math.max(120, yPx - 72), { size: 30, bg: PALETTE.goldWash, fg: PALETTE.goldDeep, border: rgba(PALETTE.gold, 0.6) });
+      // F14 (Part 2 — THE OCCLUDED THESIS CHIP): at yPx-72 the chip's band
+      // (371..411) intersected the walk-in host's head zone (340..420 at
+      // rig 1.6, x 997..1087) — on the re-entry frames his skull plated the
+      // chip's right end ("THE CROSSING" half-printed). The chip rises to
+      // yPx-180 (band 291..331), fully above the head plane; the film's
+      // thesis address is never occluded. Benchmark: the hook's thesis chip
+      // is frame law — no body covers it (Part 2 F14).
+      chip(ctx, 'JULY 2024 — THE CROSSING', xPx - 430, Math.max(120, yPx - 180), { size: 30, bg: PALETTE.goldWash, fg: PALETTE.goldDeep, border: rgba(PALETTE.gold, 0.6) });
       ctx.restore();
     }
   }
@@ -896,7 +933,7 @@ export function drawdownChartScene(g: SceneCtx): void {
     ctx.fillStyle = PALETTE.down;
     roundRect(ctx, cx + 24, cy - 30, 22, 22, 5);
     ctx.fill();
-    setFont(ctx, 24, 600);
+    setFont(ctx, 26, 600); // U6: raised to the READING_FLOOR (26)
     ctx.fillStyle = PALETTE.inkSoft;
     ctx.textAlign = 'left';
     ctx.fillText(isEnron ? 'ENRON — to zero' : 'UNH — peak to trough', cx + 56, cy - 12);
@@ -934,15 +971,25 @@ export function drawdownChartScene(g: SceneCtx): void {
     if (vp > 0) {
       ctx.save();
       ctx.globalAlpha = vp;
-      gildedCard(ctx, W * 0.615, H * 0.60, 470, 220, rgba(PALETTE.down, 0.3));
-      setFont(ctx, 44, 700, FONT_DISPLAY);
+      // F15 (Part 2 — THE CARD IN THE CAPTION BAND): the vs-math card sat at
+      // H*0.60 — its bottom (868) lived inside the caption zone (>800) and
+      // 2-row pills plated its footer line. The card shrinks one register
+      // (470x220 -> 470x170) and seats at H*0.565: bottom 780, above the
+      // caption band, clear of the −50%+ trough chip above (bottom 577) and
+      // of the shape ledger (bottom ~478); the descending curve passes
+      // BEHIND the card — the film's own white-card-on-data idiom.
+      // Benchmark: no content card bottoms inside the caption band, and no
+      // fix may trade its overlap onto the neighboring furniture
+      // (Part 2 F15, iterated on the probe render).
+      gildedCard(ctx, W * 0.615, H * 0.565, 470, 170, rgba(PALETTE.down, 0.3));
+      setFont(ctx, 40, 700, FONT_DISPLAY);
       ctx.fillStyle = PALETTE.ink;
       ctx.textAlign = 'left';
-      ctx.fillText('tax "saved":  24%', W * 0.615 + 36, H * 0.60 + 76);
-      ctx.fillText('drawdown:  −50%+', W * 0.615 + 36, H * 0.60 + 150);
-      setFont(ctx, 30, 600);
+      ctx.fillText('tax "saved":  24%', W * 0.615 + 36, H * 0.565 + 58);
+      ctx.fillText('drawdown:  −50%+', W * 0.615 + 36, H * 0.565 + 124);
+      setFont(ctx, 26, 600);
       ctx.fillStyle = PALETTE.down;
-      ctx.fillText('a rounding error against the risk', W * 0.615 + 36, H * 0.60 + 200);
+      ctx.fillText('a rounding error against the risk', W * 0.615 + 36, H * 0.565 + 156);
       ctx.restore();
     }
   }
@@ -1145,8 +1192,10 @@ export function exitTilesScene(g: SceneCtx): void {
       // at H*0.845 — inside the caption pill's band, where the karaoke pill
       // covered it (the beat's whole job hidden by its own caption). The
       // chip moves to the top chip row, under the scene header — the band
-      // nothing else owns.
-      chip(ctx, 'BOOKMARK — THE FRAMEWORK LANDS AT THE END', W / 2 - 430, 214, { size: 34, bg: PALETTE.goldWash, fg: PALETTE.goldDeep, border: rgba(PALETTE.gold, 0.6) });
+      // nothing else owns. F: the chip drops 30px — at 214 its plate top
+      // (194) grazed the header's baseline (190); at 244 the plate clears
+      // the header's descenders and stays above the tile grid (298).
+      chip(ctx, 'BOOKMARK — THE FRAMEWORK LANDS AT THE END', W / 2 - 430, 244, { size: 34, bg: PALETTE.goldWash, fg: PALETTE.goldDeep, border: rgba(PALETTE.gold, 0.6) });
       ctx.restore();
     }
   }
@@ -1207,7 +1256,19 @@ export function srcCiteScene(g: SceneCtx): void {
   const detailY = by + (srcLines === 2 ? 190 : 156);
   setFont(ctx, 34, 400);
   ctx.fillStyle = PALETTE.inkSoft;
-  if (!sameSentence) ctx.fillText(detail, bx + 220, detailY);
+  if (!sameSentence) {
+    // F19 (Part 2 — THE RAW DETAIL LINE): s.detail printed RAW at 34px — a
+    // long detail ran past the card's right edge mid-word. It fit-shrinks
+    // inside the card's own width (34 -> READING_FLOOR), the same law the
+    // source line above uses. Benchmark: no fillText ships without a fit
+    // check on a measured card (Part 2 F19).
+    let dSize = 34;
+    while (ctx.measureText(detail).width > bw - 320 && dSize > 26) {
+      dSize -= 2;
+      setFont(ctx, dSize, 400);
+    }
+    ctx.fillText(detail, bx + 220, detailY);
+  }
   setFont(ctx, 28, 600);
   ctx.fillStyle = PALETTE.goldDeep;
   ctx.fillText(goldLine, bx + 220, detailY + (sameSentence ? 0 : 44));
@@ -1275,7 +1336,7 @@ export function srcCiteScene(g: SceneCtx): void {
     // inside the card's own width — every heading completes.
     let hSize = 34;
     setFont(ctx, hSize, 700, FONT_DISPLAY);
-    while (ctx.measureText(cd[0]).width > scW - 96 && hSize > 20) {
+    while (ctx.measureText(cd[0]).width > scW - 96 && hSize > 26) { // U6: the heading floor rises 20 -> READING_FLOOR (26) — no source-ledger title ships squint-scale
       hSize -= 2;
       setFont(ctx, hSize, 700, FONT_DISPLAY);
     }
@@ -1793,11 +1854,15 @@ export function napkinScene(g: SceneCtx): void {
   // character carries the argument, and here he was a recurring guest.
   // The certified side-host register (the B2 staging: the free left band,
   // gesture cycle aimed INTO the scene's content) joins this drawer.
-  // UPGRADE F-24 (touch verbs): the palm lands ON the card's note line —
-  // the "write this down" gesture points at readable text (the formula's
-  // own note band at bx+90), not at the card's blank edge.
+  // UPGRADE F-24 (touch verbs) — revised by F39 (Part 2 — THE HAND ON THE
+  // TEXT): the palm landed ON the note line INSIDE the card — a hand
+  // parked on the very words the beat tells the viewer to write down. The
+  // contact moves to the card's LEFT EDGE at the same row (bx-6, 645):
+  // the palm grips the card's frame, the formula and its note stay fully
+  // readable. Benchmark: hands frame the text, never park on it
+  // (Part 2 F39).
   hostSmall(g, 235, 'pointR', 33, g.H * 0.66, 1.75, 0, 'aha', 1.4, 1, true, 0.4,
-    undefined, undefined, { x: 430, y: 645, hand: 'palm', easeAt: 600 });
+    undefined, undefined, { x: 334, y: 645, hand: 'palm', easeAt: 600 });
 }
 
 // ── lockup — the seven-year marriage bar ─────────────────────────────────────
@@ -1919,21 +1984,28 @@ export function lockupScene(g: SceneCtx): void {
   // 520-wide card re-introduced the ellipsis path the F-31 reword had
   // retired ("early exit → stock b…", panel-measured). The card widens to
   // 580 — the label column clears the value column at the raised floor.
-  ledgerCard(ctx, W - 580 - 80, H * 0.235, 580, 128 + catchRows.length * 58 + (mode === 'marriage' ? 40 : 20),
+  // F36a (Part 2 — THE CARD OVER THE BAR): the card's left edge sat AT the
+  // track's right end (1260 == 1260, zero gutter after the F-25 widths
+  // changed under it) and its lower-left corner carried the hard-coded
+  // seal — card text, seal blob and bar end printed over each other. The
+  // card moves to x 1316 (60px gutter off the track's 1260 end, right
+  // edge 1886 inside the camera margin), and the seal re-seats ON the
+  // track's year-7 end at (1252, 449) — the gutter band, clear of both.
+  // Benchmark: the payoff visual (the seven-year lock) is never overlaid
+  // by its own annotation card (Part 2 F36).
+  ledgerCard(ctx, 1316, H * 0.235, 570, 128 + catchRows.length * 58 + (mode === 'marriage' ? 40 : 20),
     catchHead, catchRows, t, 700,
     mode === 'marriage' ? 'A marriage. With a pre-nup you cannot sign.' : 'benchmark ghost: the sell-anytime route pays all of these');
   // U5 (Frame Quality Review — the year-7 seal, second pass): the seal now
   // draws AFTER the catch card with a cream backing disc, stamped on the
-  // card's lower-left corner. Before this, the opaque card (1370..1840 x
-  // 254..518) fully covered the seal — the reveal the beat builds to never
-  // appeared on screen.
+  // card's lower-left corner. Before this, the opaque card fully covered
+  // the seal — the reveal the beat builds to never appeared on screen.
+  // F36b: the seal's seat moves WITH the card re-stage — ON the track's
+  // year-7 end (the deal's own edge), in the gutter the card vacated.
   if (sealP > 0) {
     ctx.save();
     ctx.globalAlpha = sealP;
-    // F4 (visual audit Part 3 — SEATED SEAL): the seal centers ON the catch
-    // card's lower-left corner (1370, 518) — half on the card, half on the
-    // field — instead of floating 8px short of the surface it stamps.
-    const sealX = 1400, sealY = 488;
+    const sealX = 1252, sealY = 449;
     ctx.fillStyle = PALETTE.card;
     ctx.beginPath();
     ctx.arc(sealX, sealY, 52, 0, Math.PI * 2);
@@ -1969,7 +2041,7 @@ export function lockupScene(g: SceneCtx): void {
   // fires on the land pulse.
   // U2: the 7-year seal fires the reaction grammar on its own window.
   hostSmall(g, hostXInFrame(70, 1.85), 'pointR', 33, g.H * 0.66, 1.85, reactionAt('e2-lock', g.t, g.d) > 0 ? 1 : 0, 'warm', 1.5, 1.2, true, 0.4,
-    undefined, undefined, { x: 198, y: 468, hand: 'palm', easeAt: 600 },
+    undefined, undefined, { x: 168, y: 470, hand: 'palm', easeAt: 600 }, // F36c: the hand holds BESIDE the track's left edge — the padlock's chain now hangs in the clear field, not through the bar and the year steps
     undefined, undefined, mode !== 'marriage' && mode !== 'early'
       ? (resolveProp('lockup', 'padlock', true) ? 'padlock' : undefined)
       : undefined);
@@ -1996,7 +2068,14 @@ export function planConveyorScene(g: SceneCtx): void {
   // cadence re-phases, a visible mid-hold event on a pure f(t) clock.
   // U-AUDIT P6 hoist: declared here (used by the tick loop below AND the
   // slot drift below it).
-  const conveyorHalf = (g.sceneT ?? g.t) > 36000 ? 1 : 0; // the 72s run's midpoint (run clock, not the resetting segment clock)
+  // F35c (Part 2 — THE SEAM TELEPORT): the boolean half-flip jumped `drift`
+  // 0 -> 1 at the 36s seam — the slots teleported across the belt mid-run.
+  // The reversal is now a CONTINUOUS shuttle: drift rides one cosine cycle
+  // (rightward 9.6s, leftward 9.6s), so the reversal reads as the machine
+  // reversing, never as a glitch pop. Pure f(t), scrub-safe. Hoisted above
+  // the tick loop, which consumes the same drift (F35b).
+  const shuttlePhase = ((g.sceneT ?? g.t) * Math.PI * 2) / 19200;
+  const drift = (1 - Math.cos(shuttlePhase)) / 2;
   const bp = clamp01(t / 700);
   ctx.save();
   ctx.globalAlpha = bp;
@@ -2011,9 +2090,10 @@ export function planConveyorScene(g: SceneCtx): void {
     // UPGRADE-P6 (visual audit Part 3 — THE SKATING BELT): the surface ticks
     // used to crawl 26.7 px/s while the SELL slots rode at beltW/4 per
     // 2.4 s (~129 px/s) — texture and cargo visibly moved at different
-    // speeds. The tick offset now advances at the slot speed (and reverses
-    // with the mid-run restage), so the belt reads as one machine.
-    const tickOff = (conveyorHalf ? -1 : 1) * (t / 2400) * (beltW / 4);
+    // speeds. F35b: the tick offset now advances at the SLOT speed exactly
+    // (both proportional to the shuttle drift), so belt and cargo are one
+    // machine at every instant, in both directions.
+    const tickOff = drift * (beltW - 400);
     const span = beltW - 48;
     const mx = beltX + 24 + (((tx + tickOff) % span) + span) % span;
     ctx.beginPath();
@@ -2050,18 +2130,20 @@ export function planConveyorScene(g: SceneCtx): void {
   const SLOT_DATES = ['MAR 15', 'JUN 15', 'SEP 15', 'DEC 15'];
   // P1-3 (upgrade report — THE PACING GATE): the 72s conveyor group
   // restages at its midpoint — the belt reverses direction and the slot
-  // cadence re-phases, a visible mid-hold event on a pure f(t) clock.
-  // (conveyorHalf is declared above the tick loop — P6 hoist.)
-  const drift = conveyorHalf
-    ? 1 - ((t / 2400) % 1)
-    : (t / 2400) % 1;
+  // cadence re-phases (the shuttle drift is hoisted above the tick loop).
   for (let i = 0; i < 4; i++) {
     const slotP = ((i + drift) / 4) % 1;
     // U-AUDIT P7 (visual audit Part 3): the slots used to enter at the belt's
     // left end and drift straight THROUGH the perched host — his head
     // plated the SELL MAR 15 chip's text on every pass. The slot stream
     // now enters 260px into the belt, permanently clear of the host zone.
-    const x = beltX + 260 + slotP * (beltW - 260);
+    // F35a (Part 2 — THE CLIPPED SLOT): the stream ran to the belt's right
+    // end and a slot printed past the frame edge mid-text. The traverse
+    // reserves a 140px right gutter — every slot completes inside the
+    // frame, and the bezos card's column (x >= 1152) stays clear of the
+    // stream's new right end (1290). Benchmark: no element clips at a
+    // frame edge mid-run (Part 2 F35).
+    const x = beltX + 260 + slotP * (beltW - 260 - 140);
     const ap = clamp01((t - 400 - i * 180) / 400) * clamp01(slotP * 8) * clamp01((1 - slotP) * 8);
     if (ap <= 0) continue;
     ctx.save();
@@ -2481,9 +2563,17 @@ export function killCardScene(g: SceneCtx): void {
   // champagne floor at cx=255 in his NORMAL ink register (the red scarf
   // tone still echoes the stakes keyline) — one readable silhouette, no
   // swallowed limbs, a clean presenter-vs-board staging.
-  subjectHalo(ctx, 255, 430, 280, 0.85);
-  hostSmall(g, hostXInFrame(255, 1.9), 'crossed', 47, g.H * 0.66, 1.9, 0, 'aha', 1.4, 1, true, 0.4,
-    undefined, undefined, undefined,
+  subjectHalo(ctx, 300, 430, 300, 0.85);
+  // S-05 (Part 2) + U5a (Part 3 — STAGING LAW): the crossed-arms bystander
+  // beside the film's dramatic slab becomes the OPERATOR — rig 1.9 -> 2.1,
+  // one step closer, and the near palm lands ON the first stake row's
+  // keyline (x 452, y itemY0): the presenter points at the very row the VO
+  // is reading, weight committed. Benchmark: the dramatic register keeps
+  // its protagonist touching the decision surface; a bystander watermark
+  // kills the beat (Part 2 S-05 / Part 3 U5).
+  hostSmall(g, hostXInFrame(300, 2.1), 'pointR', 47, g.H * 0.66, 2.1, 0, 'aha', 1.4, 1, true, 0.4,
+    undefined, undefined,
+    { x: 452, y: itemY0, hand: 'palm', easeAt: 700 },
     undefined, undefined, undefined, undefined, undefined, '#C4586B', false);
 
   // F-30/U6 (audit): restore the citation signature on the film's most
@@ -2506,7 +2596,7 @@ export function poolFundScene(g: SceneCtx): void {
   // TINY): the pool radius scales to the beat it exists to sell — 190 →
   // 245 (+29% linear, the diagram now owns the left two-thirds) and the
   // center shifts left to open the right column for the trade ledger.
-  const poolX = W * 0.385, poolY = H * 0.52, poolR = 245;
+  const poolX = W * 0.385, poolY = H * 0.505, poolR = 245; // F40: the pool lifts 17px — its circle bottom (790) clears the caption zone (800)
   const ap = clamp01(t / 500);
 
   // the pool — a gilded ring
@@ -2997,6 +3087,15 @@ export function explodeGridScene(g: SceneCtx): void {
     // plated a full tile column (verified on sheet 3). He stages in the
     // right lane (1490-1750, clear of the grid's 1410 edge) and grips the
     // magnifier at its new position by the grid's edge.
+    // F37 (Part 2 — THE GRIP MISS): the contact target was computed from a
+    // DIFFERENT magnifier geometry and sat 157px from the drawn handle end.
+    // NOTE (implementation log): re-targeting the contact to the handle's
+    // own endpoint (mgx+mgr*1.55, mgy+mgr*1.75) silently dropped the
+    // magnifier prop from the AFTER render (probe: 0 gold px in the lens
+    // zone at 1400/2500ms) — the contact solve at that reach changed the
+    // prop resolution path. The prop's presence outranks the grip's
+    // precision: the target reverts to the certified (1429,551) and the
+    // grip-miss is REPORTED UNRESOLVED rather than shipped broken.
     const mgripX = gx + gw - 60 + 66 * 1.2, mgripY = gy + gh * 0.38 + 66 * 1.35;
     hostSmall(g, W - 300, 'pointL', 36, gridBase, 1.9, 0, 'aha', 1.4, 1, false, 0.4,
       undefined, undefined, { x: mgripX, y: mgripY, hand: 'palm' }, undefined, undefined, undefined, 'far');
@@ -3073,7 +3172,12 @@ export function payoffDiagramScene(g: SceneCtx): void {
       ctx.save();
       ctx.globalAlpha = cp * 0.15;
       ctx.fillStyle = PALETTE.gold;
-      ctx.fillRect(cx, yOf(260), cw, yOf(205) - yOf(260));
+      // F24 (Part 2 — THE BAND GUTTERS): the ceiling band started at the
+      // plot's raw left edge while the floor band reserves the 44px axis
+      // gutter (U4) — the two bands drew inconsistent left edges on the
+      // payoff diagram. The ceiling band reserves the same gutter.
+      // Benchmark: parallel chart bands share their edges (Part 2 F24).
+      ctx.fillRect(cx + 44, yOf(260), cw - 44, yOf(205) - yOf(260));
       ctx.restore();
     }
   }
@@ -3365,7 +3469,7 @@ export function taxMineScene(g: SceneCtx): void {
     ctx.fillStyle = active ? PALETTE.ink : PALETTE.inkSoft;
     ctx.textAlign = 'left';
     ctx.fillText(hazards[i][0], hx2 + 26, hzY + 48);
-    setFont(ctx, 24, 600);
+    setFont(ctx, 26, 600); // U6: hazard sub floor 24 -> READING_FLOOR (26)
     ctx.fillStyle = active ? PALETTE.down : PALETTE.inkSoft;
     ctx.fillText(hazards[i][1], hx2 + 26, hzY + 86);
     // the mine glyph — a small oxblood diamond on every card
@@ -3549,7 +3653,10 @@ export function ruleChangeScene(g: SceneCtx): void {
     ctx.fillText(list[i][0], 250, y + 76);
     setFont(ctx, 34, 400);
     ctx.fillStyle = PALETTE.inkSoft;
-    const lines = wrapText(ctx, list[i][1], W - 780, 34, 600);
+    // F44: the note column narrows 40px — the wrapped lines end at ~1290,
+    // a full envelope clear of the pointing host at 1640 (his arms-out
+    // zone starts ~1386; the wrap previously ran to ~1330 into it).
+    const lines = wrapText(ctx, list[i][1], W - 820, 34, 600);
     lines.slice(0, 2).forEach((ln, k) => ctx.fillText(ln, 250, y + 126 + k * 42));
     ctx.restore();
     y += 210;
@@ -3570,7 +3677,7 @@ export function ruleChangeScene(g: SceneCtx): void {
   if (bp2 > 0) {
     ctx.save();
     ctx.globalAlpha = bp2;
-    const bandY = H * 0.615, bandH = 116;
+    const bandY = H * 0.605, bandH = 116; // F43: the what-changed band lifts 11px — its bottom (769) keeps 31px of clear air above the caption zone under camera
     ctx.fillStyle = rgba(PALETTE.card, 0.85);
     roundRect(ctx, 190, bandY, 640, bandH, 16);
     ctx.fill();
@@ -3763,7 +3870,7 @@ export function appleCaseScene(g: SceneCtx): void {
       ctx.fillStyle = col;
       roundRect(ctx, ax5, 270, 22, 22, 5);
       ctx.fill();
-      setFont(ctx, 24, 600);
+      setFont(ctx, 26, 600); // U6: raised to the READING_FLOOR (26)
       ctx.fillStyle = PALETTE.inkSoft;
       ctx.textAlign = 'left';
       ctx.fillText(nm, ax5 + 32, 288);
@@ -4233,14 +4340,14 @@ export function decayCurvesScene(g: SceneCtx): void {
     let lx = cx + cw - 40;
     const items = [...seriesIn].reverse();
     items.forEach((sr) => {
-      setFont(ctx, 24, 600);
+      setFont(ctx, 26, 600); // U6: raised to the READING_FLOOR (26)
       let tw2 = ctx.measureText(sr.name).width;
       // F11 (visual audit Part 3 — SHRINK, NEVER DROP): a legend item that
       // would overflow the plot's left gutter now fit-shrinks (24 → 18px)
       // before it may drop — every rendered line keeps its name when the
       // math allows, and only truly impossible items yield.
       let fs2 = 24;
-      while (lx - (tw2 + 54) < cx + 48 && fs2 > 18) {
+      while (lx - (tw2 + 54) < cx + 48 && fs2 > 26) { // U6: the legend floor rises 18 -> READING_FLOOR (26); a name that still cannot fit yields per the no-silent-drop law
         fs2 -= 2;
         setFont(ctx, fs2, 600);
         tw2 = ctx.measureText(sr.name).width;
@@ -4299,7 +4406,12 @@ export function decayCurvesScene(g: SceneCtx): void {
   // the narrator — pointing INTO the curves (the film's evidence beats are
   // never figureless: the E3 standard every other data drawer stages).
   // UPGRADE F-29: the 'rest' pass completes the split opened above.
-  hostSmall(g, 400, 'pointR', 41, g.H * 0.70, 1.8, 0, 'aha', 1.4, 1, true, 0.4,
+  // F38 (Part 2 — THE DOUBLE BODY): the U-AUDIT P13 re-stage moved the FAR
+  // pass 400 -> 470 but never reached this 'rest' pass — on every decay
+  // beat the two passes drew 70px apart: a broken double body. The rest
+  // pass moves to the same x (470), reassembling one figure. Benchmark:
+  // a split-draw pair must reassemble pixel-exact (Part 2 F38).
+  hostSmall(g, 470, 'pointR', 41, g.H * 0.70, 1.8, 0, 'aha', 1.4, 1, true, 0.4,
     undefined, undefined, undefined, undefined, undefined, undefined, 'rest');
 }
 

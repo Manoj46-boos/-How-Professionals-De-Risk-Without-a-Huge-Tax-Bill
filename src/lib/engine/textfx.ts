@@ -1,4 +1,8 @@
 import { chapterAccent, drawK, drawIngot } from './effects';
+// U7 (Part 3 — THE SUPPRESSION CLOCK): render-sequential timestamp when the
+// current caption echo began (-1 = no echo). The dedup stand-down is
+// time-capped at 2.5s so a muted viewer never loses the caption track.
+let dedupEchoSince = -1;
 /**
  * On-screen text system: karaoke captions synced to word timings,
  * chapter transition cards, corner watermark, thin gold progress bar.
@@ -262,7 +266,18 @@ export function drawCaptions(
   // the caption returns the moment the narration moves past it. Pure
   // function of (tMs, declared text) — scrub-safe, no timing change.
   // Gated behind style.dedup: only the 16:9 path opts in (see CaptionStyle).
-  if (style.dedup && captionDuplicatesHeadline(rows.flat().map((wd) => wd.w), style.dedupThreshold)) return;
+  // U7 (Part 3 upgrade — THE SUPPRESSION CLOCK): an echo that persisted for
+  // a whole beat read as captions "blink out for no reason" (S-06). The
+  // stand-down is time-capped at 2.5s — past it the pill returns, so a
+  // muted viewer is never left without the track. (Render-sequential
+  // clock; a preview scrub re-renders, so the worst case is one stale
+  // frame in the studio only.)
+  if (style.dedup && captionDuplicatesHeadline(rows.flat().map((wd) => wd.w), style.dedupThreshold)) {
+    if (dedupEchoSince < 0) dedupEchoSince = tMs;
+    if (tMs - dedupEchoSince < 2500) return;
+  } else {
+    dedupEchoSince = -1;
+  }
 
   const rowH = fontSize + 22;
   const totalH = rows.length * rowH + 24;
@@ -556,30 +571,25 @@ export function drawChapterCard(
   ctx.moveTo(W / 2 - cw / 2, H * 0.452);
   ctx.lineTo(W / 2 + cw / 2, H * 0.452);
   ctx.stroke();
-  // chapter number — goldInk (v4, audit P0-4): 30px small text needs the
-  // AA-safe gold, not the display gold
-  setFont(ctx, 30, 600);
-  ctx.fillStyle = PALETTE.goldInk;
-  ctx.textAlign = 'center';
-  const kicker = `CHAPTER ${String(index).padStart(2, '0')}`;
-  const kw = ctx.measureText(kicker).width;
-  ctx.fillText(kicker, W / 2, H * 0.485);
-  // D-10 (100-judge dossier): the chapter's ACCENT OBJECT — the brand K
-  // mark flanks the kicker, so the transition carries the film's owned
-  // object instead of type alone (the panel's "add the chapter accent" fix;
-  // paired with the ghost numeral deepened 0.30 → 0.42).
-  const kY = H * 0.485;
-  for (const side of [-1, 1]) {
-    const kx = W / 2 + side * (kw / 2 + 40);
-    ctx.save();
-    // S14 FIX (Visual QA report — TWO BRAND MARKS): the flanks carried the
-    // old film's K; the film's owned object is the INGOT (U4 — one mark
-    // everywhere: watermark, bursts, seals, chapter cards).
-    drawIngot(ctx, kx, kY - 2, 15, PALETTE.gold);
-    ctx.restore();
-  }
+  // chapter number — U9 (Part 3 upgrade — ONE NUMBERING SYSTEM): the card
+  // printed the chapter number THREE ways — the ghost numeral (03), this
+  // kicker chip (CHAPTER 03) and the exit's own number inside the title
+  // ("Exit 1 — …"). Three registers on one sub-second card read as two
+  // conflicting counts (the review's chaptercard evidence: ghost 03 beside
+  // a title that counts from a different system). ONE system now: the
+  // ghost numeral carries the film position; the title carries its own
+  // name (an exit's "Exit N" is content, not chrome). The kicker chip and
+  // its ingot flanks retire. Benchmark: one card, one number, one name
+  // (Part 3 U9).
+  void 0;
   // title — v4 (audit §4.3): serif like every scene headline; one family
   // policy for scene titles kills the “brand switches voice” note
+  // U9 follow-through: the retired kicker block owned this block's
+  // textAlign/baseline state — the title now sets them itself (centered,
+  // alphabetic), or the ghost numeral's save/restore leaks 'left' and the
+  // title clips at the right frame edge (caught on the AFTER card render).
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'alphabetic';
   setFont(ctx, 62, 700, FONT_DISPLAY);
   ctx.fillStyle = PALETTE.ink;
   // D-4 (100-judge dossier): fitShrink re-sets the font as it shrinks —

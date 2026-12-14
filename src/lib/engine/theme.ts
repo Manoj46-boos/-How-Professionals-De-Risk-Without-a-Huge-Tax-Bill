@@ -198,6 +198,12 @@ export const PALETTE: Palette = {
  *  text cannot fit at this floor the content must wrap or shorten —
  *  never shrink. */
 export const TYPE_FLOOR = 40;
+// U6 (Part 3 upgrade — READABILITY FLOOR): the smallest type a cold viewer
+// reads after YouTube's transcode on a phone. Five drawers shipped 18-26px
+// reading text under the repo's own floors; they now route through this
+// constant and a build-time gate fails the build on smaller setFont calls
+// outside the caption engine (tools/readability-gate.mjs).
+export const READING_FLOOR = 26;
 
 /** AUDIT-ROUND-2 (fix 1): the LABEL floor — legends, axis tags, kickers,
  *  source tags and chip text. One step under the READ floor: labels are
@@ -776,105 +782,26 @@ export function scenePlate(
   // and the CREAM-GOLD room (gold — the winner-data frames). Coral is no
   // longer a ROOM: it survives only as the data ACCENT (bars, gauges,
   // badges, numerals), where it reads as intent instead of stain.
-  const softBase =
-    tone === 'up' ? PALETTE.upSoft
-    : tone === 'down' ? '#DCE9E3'
-    : tone === 'gold' ? PALETTE.goldWash
-    : '#DCE9E3';
-  // PHASE-2 (report §11 Phase 2): the chapter wash routes through the VIVID
-  // accent tones — each room tone leans on its accent's hue at a fixed 17%
-  // so the room reads as teal / coral / gold, never grey-sage.
-  let soft = mixHex(
-    softBase,
-    tone === 'down' ? PALETTE.down
-    : tone === 'gold' ? PALETTE.gold
-    : PALETTE.up,
-    0.17
-  );
-  // B15 (MINT MONOTONY): the plate IS the mint field — the per-chapter hue
-  // drift must ride HERE or the up/neutral rooms all plate as one flat
-  // sage. The same journey paintBg's wash rides: warm mint (ch1) -> true
-  // mint (ch2) -> celadon (ch5) -> seafoam-gray (ch6) -> sage-gold (ch8).
-  // Subtle by design (the plate is the whole frame): 8-14% second-tone mix.
-  {
-    // B15 (the tint map is EMPIRICAL — traced per frame: the mint plates
-    // ride chapters 1 charts, 4 data, 5 debt, 6 odds, 7 the close, 0 the
-    // open; each drifts its own hue off the flat sage):
-    // (register pass: at the plate's 0.30 multiply the first mixes probed
-    // 1-3 RGB points — invisible. The drifts now ride 22-34% so the rooms
-    // separate side-by-side the way the gold/coral rooms do.)
-    const tint: Record<number, [string, number]> = {
-      // R5 (review Part 3): every mint drift capped at 0.20 — the 0.22-0.34
-      // mixes were what read as MUD at feed scale once the base lifted.
-      0: [PALETTE.gold, 0.20],
-      1: [PALETTE.up, 0],
-      2: [PALETTE.sage, 0.20],  // F-17 (audit): exit 1 had no tint — the room rode the flat base
-      3: [PALETTE.gold, 0.14],  // F-17: exit 2 (the pool) — quiet warm cast
-      4: [PALETTE.down, 0.16],
-      5: [PALETTE.down, 0.20],
-      6: [PALETTE.gold, 0.20],
-      7: [PALETTE.gold, 0.20],
-      8: [PALETTE.inkSoft, 0.12], // F-17: the framework chapter — graphite cast
-    };
-    const t2 = tone === 'up' || tone === 'neutral' ? tint[washChapter] : undefined;
-    if (t2 && t2[1] > 0) soft = mixHex(soft, t2[0], t2[1]);
-  }
+  // ── U4 (Part 3 upgrade — ONE WORLD, fixes S-04) ─────────────────────────
+  // The multiply plate + vivid wash shipped THREE art directions in one
+  // film: the champagne "Gilded Ledger" paper, full-bleed mint rooms and
+  // full-bleed dusty-pink rooms (the washes rode up to 0.34 alpha). The
+  // paper never changes now: the champagne canvas stays, and the chapter
+  // tone rides as a WHISPER tint (5-10% vertical gradient) — enough to
+  // register the chapter, never enough to re-tint the world. The chapter
+  // color keeps living where it reads as intent: the furniture bands, the
+  // family rails below, and the data accents. killCard's dark emerald
+  // register is untouched (panelDark is its own function). Benchmark: the
+  // premium finance-explainer bar holds ONE canvas color across the
+  // runtime — palette drift per chapter reads as a template (Part 3 U4).
   ctx.save();
-  // 100-JUDGE PANEL REPORT (fix C1 — THE MULTIPLY REGISTER): three rounds
-  // of "deepen bgTop" failed because alpha-over of pale colors converges
-  // to the plate, not to the target (alpha-over of a #E-toned soft at 0.82
-  // over the ivory lands within ~4 luminance points of the base — the
-  // arithmetic reason the register never moved). The plate composites
-  // MULTIPLY at half strength: multiply actually darkens, and the room
-  // finally reads as a tonal field instead of a slightly greener white.
-  // PHASE-2 (report §11 Phase 2): the multiply plate strength is CUT from
-  // ~0.48 (0.95 × 0.5) to 0.30 (0.95 × 0.32) — the rooms lighten one step;
-  // the vivid mixing above carries the color instead of the grey weight.
-  ctx.globalCompositeOperation = 'multiply';
-  // D1: the multiply register returns one step — 0.32 -> 0.40 (effective
-  // ~0.33 at the 0.82 plate) — the tonal field reads again under the
-  // transcode instead of a slightly greener white.
-  ctx.fillStyle = rgba(soft, strength * 0.44);
+  const T4 = TONE(tone);
+  const tintGrad = ctx.createLinearGradient(0, 0, 0, H);
+  tintGrad.addColorStop(0, rgba(T4.soft, 0.05));
+  tintGrad.addColorStop(1, rgba(T4.soft, 0.10));
+  ctx.fillStyle = tintGrad;
   ctx.fillRect(0, 0, W, H);
-  ctx.globalCompositeOperation = 'source-over';
-  // PHASE-2 (report §11 Phase 2): THE VIVID CHAPTER WASH — a direct wash of
-  // the chapter's vivid accent over the plated room. Measured arithmetic
-  // (pixel_audit on the 9-frame set): the plate cut alone DROPS frame
-  // saturation (the multiply removes more chroma than a soft-tone mix
-  // returns), and the audit's (max−min) metric is hue-ordered — coral and
-  // gold align with the warm cream canvas and amplify, while teal fights
-  // it (teal's lowest channel is red, the canvas's highest). Calibrated
-  // per tone against the acceptance bar (sat ≥ 0.12, lum 180-215):
-  // teal rides upVivid softened 25% toward upSoft (a darker wash breaches
-  // the luminance floor on the card-less statement frames); coral stays
-  // near-whisper (the R6 dirty-salmon ceiling on peach-gradient scenes
-  // still binds); gold rooms already clear the bar on their own plate
-  // (0.130-0.142) and take only a unifying whisper.
-  const vividUp = mixHex(PALETTE.upVivid, PALETTE.upSoft, 0.25);
-  // B15 (MINT MONOTONY): the vivid wash IS the mint room's color — the
-  // per-chapter hue drift rides HERE, on a direct source-over layer (the
-  // multiply plate caps any tint to ~3 RGB points): warm mint (the open),
-  // true mint (the charts reference), celadon (data), seafoam-gray (debt),
-  // sage-gold (odds + the close). Measured 8-18 points on the room field —
-  // the mint rooms now separate side-by-side the way the gold/coral ones
-  // always did. Same luminance band (the mixes stay inside upSoft's
-  // register), same wash alpha.
-  const mintTint: Record<number, [string, number]> = {
-    0: [PALETTE.gold, 0.30],
-    1: [PALETTE.up, 0],
-    4: [PALETTE.down, 0.22],
-    5: [PALETTE.down, 0.32],
-    6: [PALETTE.gold, 0.28],
-    7: [PALETTE.gold, 0.30],
-  };
-  const mt = tone === 'up' || tone === 'neutral' ? mintTint[washChapter] : undefined;
-  const vividBase = mt && mt[1] > 0 ? mixHex(vividUp, mt[0], mt[1]) : vividUp;
-  const vividWash =
-    tone === 'down' ? rgba(PALETTE.down, 0.05 * (strength / 0.95))
-    : tone === 'gold' ? rgba(PALETTE.gold, 0.10 * (strength / 0.95))
-    : rgba(vividBase, 0.34 * (strength / 0.95));
-  ctx.fillStyle = vividWash;
-  ctx.fillRect(0, 0, W, H);
+  ctx.restore();
   // BLUEPRINT Phase 4 (report §11): the FLOOR BAND — a soft gradient ramp
   // under the presenter's ground line (host ground ≈ 0.66·H; the band
   // ramps from there to the frame bottom). The frame gains a GROUND LINE:
@@ -1089,14 +1016,20 @@ export function drawRoomRail(
         // U-AUDIT F-11 (ONE TOP-BAND OWNER): the tape demotes to quiet
         // chrome (structure, not content — the 3-12% ink-on-field law);
         // the scene title owns the band, the tape reads beneath it.
-        ctx.fillStyle = rgba(col, 0.16);
+        // S-09 (Part 2 — THE WASHED-OUT WALLPAPER): the chips rode EVERY
+        // market-family frame at 0.16 fill / 0.42 ink — grey-on-grey the
+        // eye learns to ignore (the review's wallpaper conviction). The
+        // register lifts to readable chrome: 0.20 plate, 0.62 ink text —
+        // the tape reads as a deliberate ticker, not residue. Benchmark:
+        // persistent furniture is either legible or gone (Part 2 S-09).
+        ctx.fillStyle = rgba(col, 0.20);
         roundRect(ctx, tx, fy - 20, cw, 48, 10);
         ctx.fill();
         ctx.strokeStyle = rgba(PALETTE.ink, 0.20);
         ctx.lineWidth = 2.5;
         roundRect(ctx, tx, fy - 20, cw, 48, 10);
         ctx.stroke();
-        ctx.fillStyle = rgba(PALETTE.ink, 0.42);
+        ctx.fillStyle = rgba(PALETTE.ink, 0.62);
         ctx.textAlign = 'center';
         ctx.fillText(label, tx + cw / 2, fy + 14);
         tx += cw + gap;

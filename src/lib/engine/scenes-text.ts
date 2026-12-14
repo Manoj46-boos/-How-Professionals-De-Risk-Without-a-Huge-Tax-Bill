@@ -194,6 +194,16 @@ export function bigTextScene(g: SceneCtx): void {
         }
       } else {
         setFont(ctx, size, 600, FONT_DISPLAY);
+        // F17a (Part 2 — co-truth line 2): line 2 had NO fit check — a long
+        // punchline printed past the 1200px statement column toward the
+        // figure zone. It fit-shrinks to the same column (floor 34) exactly
+        // like line 1. Benchmark: every display line fits its column — no
+        // unchecked fillText on a statement frame (Part 2 F17).
+        let s3 = size;
+        while (ctx.measureText(ln).width > 1200 && s3 > 34) {
+          s3 -= 2;
+          setFont(ctx, s3, 600, FONT_DISPLAY);
+        }
       }
       // AUDIT-ROUND-3 (Fix 4 — STATEMENT MATERIALITY): the bigText frames
       // scored VFX 3/10 on the external audit ("literally nothing
@@ -324,17 +334,26 @@ export function bigTextScene(g: SceneCtx): void {
       let widths = railItems.map((tx) => ctx.measureText(tx).width + 44);
       let railW = widths.reduce((a, b) => a + b, 0) + gap2 * (railItems.length - 1);
       // U-5b: at 30px the rail ran past the reacting host's column (W*0.79)
-      // and chip 6 plated under his body. The rail caps at 68% of the frame
-      // and the chip padding shrinks to fit — chip 6 stays clear of the host.
+      // and chip 6 plated under his body. The rail caps at 68% of the frame.
+      // F17b (Part 2 — THE COMPRESSED-CHIP OVERLAP): the compression shrank
+      // the SPACING only while chip() drew its plate from the unscaled
+      // 30px measure — plates overprinted their neighbors when the cap
+      // bound. The chip SIZE now scales with the same factor (floor 26)
+      // and the widths re-measure at that size, so plate width == spacing
+      // at every compression. Benchmark: a chip row's plates never overlap
+      // (Part 2 F17).
+      let railSize = 30;
       const railCap = W * 0.68;
       if (railW > railCap) {
         const k = (railCap - gap2 * (railItems.length - 1)) / (railW - gap2 * (railItems.length - 1));
-        widths = widths.map((w2) => w2 * k);
-        railW = railCap;
+        railSize = Math.max(26, Math.round(30 * k));
+        setFont(ctx, railSize, 600);
+        widths = railItems.map((tx) => ctx.measureText(tx).width + 44 * k);
+        railW = widths.reduce((a, b) => a + b, 0) + gap2 * (railItems.length - 1);
       }
       let rx = (W - railW) / 2 - W * 0.04;
       railItems.forEach((tx, i) => {
-        chip(ctx, tx, rx, H * 0.595, { size: 30, bg: PALETTE.white, fg: PALETTE.inkSoft, border: rgba(PALETTE.gold, 0.4) });
+        chip(ctx, tx, rx, H * 0.595, { size: railSize, bg: PALETTE.white, fg: PALETTE.inkSoft, border: rgba(PALETTE.gold, 0.4) });
         rx += widths[i] + gap2;
       });
       // the subscribe chip + the next-video plate
@@ -366,10 +385,10 @@ export function bigTextScene(g: SceneCtx): void {
       roundRect(ctx, nvX, rowY, nvW, rowH2, 16);
       ctx.stroke();
       const nvTitle = (g.nextVideoTitle as string) || 'THE NEXT DEEP DIVE — SAME DESK, SAME RECEIPTS';
-      setFont(ctx, 25, 700);
+      setFont(ctx, 26, 700); // U6: raised to the READING_FLOOR (26)
       ctx.fillStyle = PALETTE.goldDeep;
       ctx.fillText('NEXT —', nvX + 26, rowY + rowH2 / 2 + 9);
-      setFont(ctx, 25, 600);
+      setFont(ctx, 26, 600); // U6: raised to the READING_FLOOR (26)
       ctx.fillStyle = PALETTE.ink;
       const nxW2 = nvW - 124;
       let nvT = nvTitle.toUpperCase();
@@ -1282,7 +1301,13 @@ export function commentPromptScene(g: SceneCtx): void {
   // retired. A commentPrompt beat renders the question + sub only; bubbles
   // exist solely when a beat deliberately stages real replies (none do).
   const comments = (s.comments as string[]) || [];
-  const pose = Stickman.poseAt(t, { gesture: 'pointR', speaking: false });
+  // U5/F-32: the host points AT the content. The question bubbles and the
+  // sub-line sit LEFT of the figure; the old pointR gesture presented the
+  // empty air off the right edge (the review's "gesture contradicts the
+  // content side"). pointL aims the dedicated point glyph at the bubbles;
+  // the gaze commits left with it. Benchmark: the pointing hand terminates
+  // toward its target's band, never away from the content (Part 3 U5).
+  const pose = Stickman.poseAt(t, { gesture: 'pointL', speaking: false });
   // v3 (panel P0-3): v2 renderer · P1-1: +30% (0.96 → 1.25) · PANEL-12/P2-1
   // parallax · QA-SWEEP/PLAYBOOK D3: anchor 0.83 → 0.80, ground 0.635.
   // S-05 (Frame Quality Review — Z-ORDER): the host drew LAST and his body
@@ -1514,7 +1539,7 @@ export function endScreenScene(g: SceneCtx): void {
       const bp3 = clamp01((t - 900) / 400);
       if (bp3 > 0) {
         ctx.globalAlpha *= bp3;
-        setFont(ctx, 24, 700);
+        setFont(ctx, 26, 700); // U6: badge floor 24 -> READING_FLOOR (26)
         const bt2 = String((g.s as any).teaserBadge ?? '6 exits · every claim sourced');
         const bw2 = ctx.measureText(bt2).width;
         ctx.fillStyle = PALETTE.up;
@@ -1536,11 +1561,13 @@ export function endScreenScene(g: SceneCtx): void {
   setFont(ctx, 34, 600);
   ctx.fillStyle = PALETTE.ink;
   // S-12/C-21 (Frame Quality Review): the teaser title wrapped unbounded —
-  // a 3rd line spilled below its card. It fit-shrinks (29 → 23 floor) until
-  // the COMPLETE title wraps into two lines inside the card.
+  // a 3rd line spilled below its card. It fit-shrinks (29 → 26 floor) until
+  // the COMPLETE title wraps into two lines inside the card. U6: the floor
+  // rises 23 -> 26 (READING_FLOOR) — the conversion frame ships no
+  // squint-scale type.
   setFont(ctx, 29, 600);
   let tsz2 = 29;
-  while (wrapText(ctx, nextVideoTitle, 600, tsz2, 600).length > 2 && tsz2 > 23) {
+  while (wrapText(ctx, nextVideoTitle, 600, tsz2, 600).length > 2 && tsz2 > 26) {
     tsz2 -= 2;
     setFont(ctx, tsz2, 600);
   }
@@ -1654,6 +1681,13 @@ export function endScreenScene(g: SceneCtx): void {
       ctx.fillStyle = PALETTE.up;
       roundRect(ctx, chx, chy, chipW * ctaPulse, chipH * ctaPulse, 37);
       ctx.fill();
+      // U9: the pulse scales the LABEL with the plate — the old code pulsed
+      // the chip rectangle while the text stayed fixed, so the label drifted
+      // inside its own plate on the conversion frame.
+      ctx.save();
+      ctx.translate(ax, ay);
+      ctx.scale(ctaPulse, ctaPulse);
+      ctx.translate(-ax, -ay);
       setFont(ctx, 42, 700, FONT_UI);
       ctx.textAlign = 'center';
       ctx.textBaseline = 'alphabetic';
@@ -1670,6 +1704,7 @@ export function endScreenScene(g: SceneCtx): void {
       ctx.lineTo(ax + 186, ay + 2 + bounce * 0.4);
       ctx.lineTo(ax + 132, ay + 26 + bounce * 0.4);
       ctx.stroke();
+      ctx.restore();
       ctx.restore();
     }
   }
@@ -1763,7 +1798,7 @@ export function endScreenScene(g: SceneCtx): void {
       // S-12/C-21 (Frame Quality Review): the promise drew 30px BELOW its
       // gold box — an orphan line under the click target. It now rides as
       // the box's kicker ABOVE it (still in the caption-free top band).
-      setFont(ctx, 24, 600);
+      setFont(ctx, 26, 600); // U6: raised to the READING_FLOOR (26)
       ctx.fillStyle = rgba(PALETTE.ink, 0.62);
       ctx.fillText('every source, linked below', bx + 4, by - 16);
       ctx.restore();

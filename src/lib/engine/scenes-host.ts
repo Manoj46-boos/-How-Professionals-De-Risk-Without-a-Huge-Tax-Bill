@@ -268,7 +268,7 @@ export function hostSceneV2(g: SceneCtx): void {
       ctx.moveTo(80, slugY - 22);
       ctx.lineTo(80, slugY + 22);
       ctx.stroke();
-      setFont(ctx, 22, 700);
+      setFont(ctx, 26, 700); // U6: raised to the READING_FLOOR (26)
       ctx.fillStyle = PALETTE.inkSoft;
       ctx.textAlign = 'left';
       ctx.fillText('CHAPTER ' + roman, 100, slugY + 8);
@@ -764,13 +764,19 @@ export function hostSceneV2(g: SceneCtx): void {
   const cutAtWord = (v: string, cap: number): string =>
     v.length <= cap ? v
       : v.slice(0, cap).replace(/[\s,;:\u2014\u2013]*[^\s]*$/, '').replace(/[\s,;:\u2014\u2013]+$/, '') + '\u2026';
+  // U9 (Part 3 upgrade — NO MID-THOUGHT SUBS): the 110-char cap shipped
+  // subs like "...has told you "I" — a sentence cut with its rest
+  // unrendered. The cap rises to 240 chars so the column's own wrap law
+  // (two full 40px lines at colW) governs; cutAtWord survives only as the
+  // last-resort closer at a word boundary. Benchmark: a serif column never
+  // shows a sentence whose completion is withheld (Part 3 U9).
   const sub = (g.s.sub as string) ??
-    (voSentences[1] ? cutAtWord(voSentences[1], 110)
+    (voSentences[1] ? cutAtWord(voSentences[1], 240)
     // single-sentence beats: the rest is mid-sentence BY CONSTRUCTION — it
     // renders only when it reads as a start (capital/numeral head, ≥12
     // chars); otherwise the headline stands alone (the derive-or-omit law).
     : (pull.rest && pull.rest.length >= 12 && /^[A-Z0-9$"\u2018\u201c]/.test(pull.rest.trim())
-       ? cutAtWord(pull.rest, 110)
+       ? cutAtWord(pull.rest, 240)
     : ''));
 
   // kicker chip — derived or omitted (S3)
@@ -946,7 +952,8 @@ export function hostSceneV2(g: SceneCtx): void {
     // WRAPS to the text column (the same wrapText the cards use); the
     // yield-to-K-fig-panel budget applies to the wrapped lines.
     const colW = W - 96 - hx2;
-    const subLines = sub.split('\n').flatMap((ln) => wrapText(ctx, ln, colW, 40, 400));
+    let subFs = 40;
+    let subLines = sub.split('\n').flatMap((ln) => wrapText(ctx, ln, colW, subFs, 400));
     // F6 budget: pitch 44 (1.1 line-height at the 40px floor) and a rounded
     // budget — a wrapped sub COMPLETES above the K-fig panel (fy0 604):
     // two lines from a 2-line headline end at ~571, clear by 33px. The old
@@ -955,7 +962,22 @@ export function hostSceneV2(g: SceneCtx): void {
     const colW2 = W - 96 - hx2;
     void colW2;
     const maxSub = Math.max(1, Math.round((596 - (hairY + 72)) / 44));
-    subLines.slice(0, Math.max(1, maxSub)).forEach((ln, i) => ctx.fillText(ln, hx2, hairY + 72 + i * 44));
+    // F33 (Part 2 — THE SUB THAT COMPLETES): a sub that needed a third line
+    // shipped its first line only, cut mid-quote ("...has told you "I"). The
+    // sub now FIT-SHRINKS (40 -> READING_FLOOR) until the whole sub fits the
+    // line budget; only a sub that still cannot fit closes at a word
+    // boundary with an ellipsis. Benchmark: a serif column never shows a
+    // sentence whose completion is withheld (Part 2 F33 / Part 3 U9).
+    while (subLines.length > maxSub && subFs > 26) {
+      subFs -= 2;
+      subLines = sub.split('\n').flatMap((ln) => wrapText(ctx, ln, colW, subFs, 400));
+    }
+    const subPitch = Math.round(subFs * 1.1);
+    const shown = subLines.slice(0, maxSub);
+    if (subLines.length > maxSub) {
+      shown[maxSub - 1] = shown[maxSub - 1].replace(/[\s,;:.\u2014\u2013]*\S*$/, '') + '\u2026';
+    }
+    shown.forEach((ln, i) => ctx.fillText(ln, hx2, hairY + 72 + i * subPitch));
     ctx.restore();
   }
 
@@ -2470,7 +2492,7 @@ function miniPanel(
         ctx.beginPath();
         ctx.arc(lowPoint[0], lowPoint[1], 13, 0, Math.PI * 2);
         ctx.stroke();
-        setFont(ctx, 24, 600);
+        setFont(ctx, 26, 600); // U6: raised to the READING_FLOOR (26)
         ctx.fillStyle = PALETTE.down;
         ctx.textAlign = 'center';
         ctx.fillText(chart.lowLabel!, lowPoint[0], lowPoint[1] + 38);
@@ -2482,7 +2504,7 @@ function miniPanel(
     const sp2 = clamp01((t - delay - 700) / 400);
     if (sp2 > 0) {
       ctx.globalAlpha = ap * sp2 * 0.8;
-      setFont(ctx, 24, 600);
+      setFont(ctx, 26, 600); // U6: raised to the READING_FLOOR (26)
       ctx.fillStyle = PALETTE.inkSoft;
       ctx.textAlign = 'left';
       ctx.fillText(chart.src, x + 38, y + h - 34);
