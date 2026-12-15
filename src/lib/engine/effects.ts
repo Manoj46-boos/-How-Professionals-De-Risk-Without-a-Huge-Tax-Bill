@@ -684,14 +684,18 @@ export function chapterAccent(
         ctx.stroke();
         for (let i = 0; i < 3; i++) ctx.strokeRect(x - 56 + i * 48, y + 6, 34, 26);
         break;
-      case 3: { // the pool — the ring of one hundred owners
-        for (let i = 0; i < 12; i++) {
-          const a = (i / 12) * Math.PI * 2;
-          ctx.beginPath();
-          ctx.arc(x + Math.cos(a) * 54, y + Math.sin(a) * 54, 10, 0, Math.PI * 2);
-          ctx.fillStyle = i === 0 ? PALETTE.gold : PALETTE.ink;
-          ctx.fill();
-        }
+      case 3: { // VFX-REVIEW F-10 FIX: the hollow 12-dot ring read as a
+        // loading spinner on the rendered chapter card (708.1s / 708.9s) —
+        // a circle of dots with no label, floating at the card's top right.
+        // The chapter glyph is now the film's ONE owned mark: the struck
+        // ingot with a gold halo, consistent with the watermark and seals.
+        glowBlob(ctx, x, y, 190, PALETTE.goldWash, 0.5);
+        drawIngot(ctx, x, y, 46);
+        ctx.strokeStyle = rgba(PALETTE.goldDeep, 0.9);
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.arc(x, y, 66, 0, Math.PI * 2);
+        ctx.stroke();
         break;
       }
       case 4: // the payoff bands — the floor line + the capped V

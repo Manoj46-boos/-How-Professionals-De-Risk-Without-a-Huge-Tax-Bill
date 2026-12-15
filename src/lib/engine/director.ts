@@ -1389,7 +1389,13 @@ export function drawFrame(
   const fadeOut = clamp01((t - (tl.durationMs - 1100)) / 1100);
   const white = Math.max(fadeIn, fadeOut);
   if (white > 0.001) {
-    ctx.fillStyle = rgba('#FFFFFF', white);
+    // VFX-R2 F-10 (THE WHITE-OUT LAST FRAME): both veils target the film's
+    // own paper tone (#F0EBE0) instead of pure white — the final frame is
+    // the brand's ivory, not a burnt-out white field (verified pure-white
+    // last frame in the before-render). Design choice: duration kept at
+    // 1100ms — the user constraint locks the film's full length; only the
+    // TARGET tone changes, never the timing.
+    ctx.fillStyle = rgba('#F0EBE0', white);
     ctx.fillRect(0, 0, W, H);
   }
   ctx.restore();

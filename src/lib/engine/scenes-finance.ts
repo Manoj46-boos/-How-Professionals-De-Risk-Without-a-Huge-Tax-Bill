@@ -17,7 +17,8 @@ import { SceneCtx, reactionAt } from './scene-context';
 import { lineChart, lineChartYBounds, wrapText, SeriesSpec, heroNumber } from './charts';
 import { drawStickmanV2, talkAt } from './stickman-v2';
 import { POSES, blendPose } from './stickman';
-import { registerRect, registerText, declareHostContact } from './collision';
+import { registerRect, registerText, registerFixed, declareHostContact } from './collision';
+import { registerKeepOut } from './keepout';
 import { sourceTag, sceneTitle } from './charts';
 // B2 MARKET-STANDARD FIX (review report B2 [P1]): the finance data rooms
 // stage the certified side-host presenter (the same figure every other
@@ -641,6 +642,62 @@ export function crossChartScene(g: SceneCtx): void {
     }
   }
 
+  // VFX-R2 U-5 (REPORT PART 4 UPGRADE 5 — THE CAST REACTS): Gates and
+  // Ballmer stay on stage through the marked crossing and the $100B delta
+  // reveal — they LEAN IN toward the crossing datum as it is marked, and
+  // RECOIL toward the verdict card as the delta lands. In HEAD the pair
+  // existed only in build-b/hook, so the argument's two subjects vanished
+  // exactly when the film named the result. Benchmarks: pexo.ai stickman
+  // doctrine — "posture carries the emotion"; clipflux — "the figure
+  // interacts with the idea being drawn". Staging keeps the certified
+  // lanes: both figures left of the host lane (x 1192) and the verdict
+  // column (x >= 1370), fracs 0.28/0.62 of the plot width.
+  if (!isXclr && (mode === 'cross-marked' || mode === 'delta')) {
+    const recoil = mode === 'delta';
+    const castP = clamp01((t - 160) / 500);
+    if (castP > 0) {
+      ctx.save();
+      ctx.globalAlpha = castP;
+      const crossPt = { x: cx + cw * 0.72, y: cy + ch - 150 };
+      const verdictPt = { x: W - 550, y: H * 0.42 };
+      // recoil: torso leans BACK, brows up, arms pulled in — the body
+      // answers the number (no bespoke pose table entry needed).
+      const g1 = recoil
+        ? { ...POSES.idle, lean: -7, browRaise: 0.7, headTilt: 4, lAU: -24, lAL: -42, rAU: 6, rAL: 14 }
+        : POSES.leanIn;
+      const g2 = recoil
+        ? { ...POSES.idle, lean: -6, browRaise: 0.6, headTilt: 3, lAU: -18, lAL: -30, rAU: 10, rAL: 18 }
+        : POSES.leanIn;
+      drawStickmanV2(ctx, cx + cw * 0.28, cy + ch + 6, 1.28, t,
+        { pose: g1, variant: 'suit', suitTie: PALETTE.goldDisplay, scarf: false, gazeAt: recoil ? verdictPt : crossPt }, 21);
+      drawStickmanV2(ctx, cx + cw * 0.62, cy + ch + 6, 1.28, t,
+        { pose: g2, variant: 'suit', suitTie: PALETTE.upVivid, scarf: false, gazeAt: recoil ? verdictPt : crossPt }, 22);
+      ctx.restore();
+    }
+  }
+
+  // VFX-R2 F-17 (THE STAKE FROM FRAME 1 — HOOK): the hook's $100B verdict
+  // card lands at ~0.8s; until then the hook carries the $150B/$110B pair
+  // at a fading 22% ghost register in their collision positions — frame 1
+  // of the film states the stake it will argue (the 55%-first-minute-loss
+  // benchmark) instead of 0.8s of bare chart. The ghost eases out as the
+  // verdict slams, so no pop.
+  if (!isXclr && mode === 'hook') {
+    const ghostA = 0.22 * (1 - clamp01((t - 600) / 200));
+    if (ghostA > 0.01) {
+      ctx.save();
+      ctx.globalAlpha = ghostA;
+      setFont(ctx, 96, 700, FONT_DISPLAY);
+      ctx.textAlign = 'right';
+      ctx.fillStyle = PALETTE.upVivid;
+      ctx.fillText('$150B', W / 2 - 210, H * 0.52);
+      ctx.textAlign = 'left';
+      ctx.fillStyle = PALETTE.goldDeep;
+      ctx.fillText('$110B', W / 2 + 210, H * 0.52);
+      ctx.restore();
+    }
+  }
+
   // the HOLD chip — the thesis in one word (the hook skips it: the legend
   // already names the held line; S-13 density fix)
   if (mode === 'hold-chip' || mode === 'build-b' || mode === 'cross-marked' || mode === 'delta') {
@@ -797,6 +854,23 @@ export function crossChartScene(g: SceneCtx): void {
     // collision owns 2.6s at full strength, then yields to the chart.
     const hold = clamp01((t - 5200) / 700); // yields to the chart
     // U-AUDIT S-03: the GATE controls arrival — before the 68%-drawn seam
+    // VFX-R2 F-17 (THE STAKE FROM FRAME 1): before the collision animation
+    // takes over, both numerals hold a 22%-alpha ghost register at their
+    // final positions — the film's opening second states the stake it will
+    // argue (the 55%-first-minute-loss benchmark) instead of 2.6s of bare
+    // axes. The ghosts retire the instant cp1 starts the real build.
+    if (cp1 <= 0) {
+      ctx.save();
+      ctx.globalAlpha = 0.22;
+      setFont(ctx, 96, 700, FONT_DISPLAY);
+      ctx.textAlign = 'right';
+      ctx.fillStyle = PALETTE.upVivid;
+      ctx.fillText('$150B', W / 2 - 210, H * 0.52);
+      ctx.textAlign = 'left';
+      ctx.fillStyle = PALETTE.goldDeep;
+      ctx.fillText('$110B', W / 2 + 210, H * 0.52);
+      ctx.restore();
+    }
     // the numerals do not draw at all (the old ap1 floor leaked an 85%
     // alpha through the unsolved clock: numbers over an empty plot again).
     const co = (cp1 > 0 ? ap1 : 0) * (1 - easeInOutSine(clamp01(hold)));
@@ -1075,6 +1149,15 @@ export function exitTilesScene(g: SceneCtx): void {
     ctx.fillStyle = PALETTE.ink;
     ctx.textAlign = 'left';
     ctx.fillText('THE SIX EXITS', 180, 190);
+    // VFX-R2 U-2 (REPORT PART 4 UPGRADE 2 — THE HEADER-BAND GUARD): the
+    // header declares itself to both registries — collision.registerFixed
+    // (the QA guard flags any figure envelope that plates it) and the
+    // keepout registry (the rig re-solves hands away from it). This is the
+    // enforcement half of the F-02 fix; the staging half is the spot host's
+    // certified 1.2 rig below. Benchmark: the repo's own collision-guard
+    // doctrine — a defect class that ships once must be unshippable after.
+    registerFixed('exitTiles:header', 160, 148, 420, 64);
+    registerKeepOut(160, 148, 420, 64, 'exitTiles:header');
     ctx.restore();
     // UPGRADE U-05 (event cadence): a brand burst at the header on each
     // event pulse — the promise grid advances on long holds.
@@ -1118,7 +1201,13 @@ export function exitTilesScene(g: SceneCtx): void {
     const y = y0 + row * (th + gapY);
     const ap = clamp01((t - 150 - i * 130) / 550);
     if (ap <= 0) continue;
-    const dim = spot > 0 && spot !== i + 1 ? 0.3 : 1;
+    // VFX-R2 F-11 (THE VANISHING GRID): dim 0.3 -> 0.45 on cream paper —
+    // at 0.3 the five dimmed tiles read as GONE and the beat collapses to
+    // 1-2 floating tiles (verified 74.6s). 0.45 keeps the spotlight read
+    // while the grid stays a grid. Benchmark: pexo.ai stick-figure
+    // doctrine — "simple figures on a plain background" still demands the
+    // LAYOUT stay legible; the spotlight must never empty the frame.
+    const dim = spot > 0 && spot !== i + 1 ? 0.45 : 1;
     const lit = (spot === i + 1 || mode === 'all' || mode === 'save-prompt');
     ctx.save();
     ctx.globalAlpha = ap * dim;
@@ -1133,6 +1222,14 @@ export function exitTilesScene(g: SceneCtx): void {
       ctx.translate(-(x + tw / 2), -(y + lift + th / 2));
     }
     gildedCard(ctx, x, y + lift, tw, th, lit ? rgba(PALETTE.gold, 0.4) : undefined);
+    // VFX-R2 F-11 (second half): dimmed tiles keep a gold hairline — the
+    // spotlight dims the CONTENT, never the grid's silhouette.
+    if (!lit) {
+      ctx.strokeStyle = rgba(PALETTE.gold, 0.4);
+      ctx.lineWidth = 1.5;
+      roundRect(ctx, x + 1, y + lift + 1, tw - 2, th - 2, 18);
+      ctx.stroke();
+    }
     if (lit && spot === i + 1) {
       ctx.strokeStyle = rgba(PALETTE.goldDeep, 0.85);
       ctx.lineWidth = 4;
@@ -1191,7 +1288,7 @@ export function exitTilesScene(g: SceneCtx): void {
   // not an arms-down mannequin (the E5 walk grammar, certified on the
   // chapter-door sites).
   hostSmall(g, spot > 0 ? spotStageX : 200, 'pointR', 45,
-    spot > 0 ? spotTileBase : g.H * 0.66, spot > 0 ? 1.65 : 1.6, 0, 'aha', 1.4, 1,
+    spot > 0 ? spotTileBase : g.H * 0.66, spot > 0 ? 1.2 : 1.6, 0, 'aha', 1.4, 1,
     spot > 0 ? false : true, 0.4,
     // U-AUDIT S-13 (THE HAND ON THE NUMBER): the promise beat's contact
     // solved INSIDE tile 1 (x 345) — the mitten plated the tile's edge and
@@ -2660,7 +2757,11 @@ export function killCardScene(g: SceneCtx): void {
   // kills the beat (Part 2 S-05 / Part 3 U5).
   hostSmall(g, hostXInFrame(300, 2.1), 'pointR', 47, g.H * 0.66, 2.1, 0, 'aha', 1.4, 1, true, 0.4,
     undefined, undefined,
-    { x: 452, y: itemY0, hand: 'palm', easeAt: 700 },
+    // VFX-R2 F-14 (THE HAND IN THE TEXT MARGIN): the palm contact moves
+    // 16px left of the kill-condition text column (452 -> 436) — the fist
+    // lands on the slab's own left frame band, pointing AT the row it
+    // reads without entering the column's margin (verified 661.5s/670.5s).
+    { x: 436, y: itemY0, hand: 'palm', easeAt: 700 },
     undefined, undefined, undefined, undefined, undefined, '#C4586B', false);
 
   // F-30/U6 (audit): restore the citation signature on the film's most

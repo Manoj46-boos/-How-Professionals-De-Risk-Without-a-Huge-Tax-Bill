@@ -180,7 +180,11 @@ export const POSES: Record<string, Pose> = {
   // thumbsUp: earned optimism — fist raised beside the head, big smile.
   // U2b: the fist keeps its height with a 34° elbow fold so the silhouette
   // shows a joint instead of a straight rod to the chip.
-  thumbsUp: { ...base(), lean: -3, headTilt: -4, lAU: -18, lAL: -14, rAU: 85, rAL: 116, browRaise: 0.5, smile: 0.75 },
+  // VFX-R2 F-18: the pose declares its own hand — rHand 'fist' (the pose IS
+  // the raised fist the comment describes; the default open mitten read as a
+  // bare arm tip at feed scale, verified 906.5s). The fist joins the
+  // gesture-tier hand mass in stickman-v2 (+1.3x at rigs >= 1.3).
+  thumbsUp: { ...base(), lean: -3, headTilt: -4, lAU: -18, lAL: -14, rAU: 85, rAL: 116, browRaise: 0.5, smile: 0.75, rHand: 'fist' },
   // ── U3 (visual audit — SCRIPTED PERFORMANCE POSES): the two gesture keys
   // the performance sequencer needed that the set lacked. Angles follow the
   // table's convention (absolute, from the down axis, + toward screen-right).
@@ -336,7 +340,12 @@ export const IDLE_VARIANTS: Pose[] = [
 
 export function blendPose(a: Pose, b: Pose, t: number): Pose {
   const o = {} as Pose;
-  (Object.keys(a) as (keyof Pose)[]).forEach((k) => {
+  // VFX-R2 F-18 FIX: the key walk now covers the UNION of both poses'
+  // keys — it previously iterated only `a`'s keys, so a string key that
+  // existed only on the INCOMING pose (rHand on the thumbsUp fist) was
+  // silently dropped whenever a blend was active, and the gesture rendered
+  // as the default mitten. Same lerp/passthrough rules as before.
+  (Array.from(new Set([...Object.keys(a), ...Object.keys(b)])) as (keyof Pose)[]).forEach((k) => {
     // AUDIT-2 / 1.5: lLift/rLift are optional on Pose — lerp their
     // defaults (0) so strict-mode builds stay clean.
     // P1-2: the hand-glyph keys (lHand/rHand) are string unions, not

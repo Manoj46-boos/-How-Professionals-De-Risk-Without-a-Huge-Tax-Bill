@@ -3,7 +3,7 @@
  * cards, takeaways, comment prompt, and the end screen.
  */
 
-import { clamp01, easeInOutSine, easeOutBack, easeOutCubic, easeOutQuad, hash01 } from './easing';
+import { clamp01, easeInOutCubic, easeInOutSine, easeOutBack, easeOutCubic, easeOutQuad, hash01 } from './easing';
 import { PALETTE, TONE, card, chip, rgba, roundRect, setFont, paintBg, scenePlate, glowBlob, FONT_DISPLAY, FONT_UI, CAPTION_ZONE_TOP } from './theme';
 import { bokehField, lightRays, softBloom, sparkles, drawK, drawK3D, drawIngot, kMotifs, floatCoins, impactRing, microShake, camState } from './effects';
 import { SceneCtx, declareOnScreenHeadline } from './scene-context';
@@ -36,7 +36,7 @@ function bg(g: SceneCtx, seed: number, gold = 0.4, strength = 0.72, bokeh = 0.85
 
 // ── bigText: the hard cut ────────────────────────────────────────────────────
 export function bigTextScene(g: SceneCtx): void {
-  const { ctx, W, H, t, s } = g;
+  const { ctx, W, H, t, s, sceneT } = g;
   paintBg(ctx, W, H, t, g.chapterTone);
   // P1-2 (report §12.2): the hard cut lands in a ROOM, not on a lightbox —
   // the 118px statement reads louder against a tinted field than against
@@ -222,12 +222,17 @@ export function bigTextScene(g: SceneCtx): void {
     });
   };
   const SMEAR = t >= 340 && t < 380; // the frame the block lands (ap completes at 340)
+  // VFX-REVIEW F-07 FIX: the impact ring drew OVER the headline glyphs — at
+  // 340-720ms it read as a pale stain printed across line 1 (verified on
+  // rendered frames at 47.5s/165.8s/365.7s/852.4s). The ring now renders
+  // UNDER the type (drawn before the block) at a slightly smaller radius,
+  // so the impact is felt around the words instead of on them.
+  impactRing(ctx, W / 2, H * 0.36, t, 340, 178, HERO.ringScale);
   drawBlock(SMEAR ? W * 0.015 : 0, SMEAR ? 0.35 : 0); // the motion-blur ghost, UNDER
   drawBlock(0, 1); // the solid block
-  // AUDIT-2 / §10.4: the impact triple's visible members — ring + glow
+  // AUDIT-2 / §10.4: the impact triple's visible members — glow only here;
   // (the micro-shake was applied at the top of the scene).
   // PHASE-0 (Fix 2): ring + glow pivot to the new statement center (0.40H).
-  impactRing(ctx, W / 2, H * 0.36, t, 340, 210, HERO.ringScale);
   if (t >= 340 && t < 340 + 66) {
     // the double-radius glow frame — one beat of the number's own light
     glowBlob(ctx, W / 2, H * 0.32, 640, '#F7F0DC', 0.30);
@@ -416,9 +421,24 @@ export function bigTextScene(g: SceneCtx): void {
   if (hpHost > 0) {
     ctx.save();
     ctx.globalAlpha = hpHost * 0.95;
+    // VFX-REVIEW F-12 FIX (THE SECOND MOVEMENT): long statement holds ran
+    // one static composition for 5-15s (measured: co-truth 13.1s, fw-close
+    // 15.5s, e4-purpose 13.9s) — after the slam at 340ms the frame changed
+    // only via captions and the 3.8s underline re-sweep. The host now takes
+    // one deliberate STEP toward the type at 3.6s (700ms ease, face scale
+    // lifts a notch) — the hold gets a visible second beat at phone scale
+    // without touching the typography.
+    // VFX-R2 U-1/F-01 (THE SECOND MOVEMENT — scene-run clock): the step
+    // keys to sceneT (the sceneKey run clock, never resets inside the run)
+    // so a multi-beat hold steps ONCE at 3.6s — the beat-local t replayed
+    // the step at every beat seam. The second movement at 8s (another step
+    // + face lift) gives holds of 10-15s a second visible beat, per the
+    // change-every-few-seconds cadence the premium set cuts on.
+    const stepP = easeInOutCubic(clamp01((sceneT - 3600) / 700));
+    const step2P = easeInOutCubic(clamp01((sceneT - 8000) / 700));
     const leanIn = -0.9 - 0.18 * accentPulse(g.beatT, g.wordTimes ?? [], g.wordTexts ?? []);
-    drawStickmanV2(ctx, W * 0.905, H * 0.70, 1.9, t,
-      { pose: POSES.pointL, look: leanIn, talk: clamp01((t - 700) / 600) * 0.7, faceScale: 1.15,
+    drawStickmanV2(ctx, W * 0.905 - 55 * stepP - 30 * step2P, H * 0.70, 1.9, t,
+      { pose: POSES.pointL, look: leanIn, talk: clamp01((t - 700) / 600) * 0.7, faceScale: 1.15 + 0.12 * stepP + 0.06 * step2P,
         pointAt: { x: 160, y: 200, w: 1520, h: 430, hand: 'point' as const, enforce: true } }, 61);
     ctx.restore();
   }
@@ -720,7 +740,11 @@ export function quoteCardScene(g: SceneCtx): void {
   // magazine's tinted column — a DIFFERENT plane from the film's rounded
   // cream cards, which is the point (D-15).
   {
-    const bp = clamp01((t - 40) / 600);
+    // VFX-REVIEW F-14 FIX (ARRIVAL COMPOSITION): the sheet built over 600ms
+    // while the cut punch decays — at cut+250ms the sampled frame was a bare
+    // paper room (verified 474.6s). The band now exists at full value by
+    // 200ms, so the shot the viewer lands on is already composed.
+    const bp = clamp01((t - 20) / 200);
     if (bp > 0) {
       ctx.save();
       ctx.globalAlpha = ap * 0.42 * easeOutCubic(bp);
@@ -737,7 +761,23 @@ export function quoteCardScene(g: SceneCtx): void {
       ctx.globalAlpha = ap * kp;
       ctx.fillStyle = accent;
       ctx.fillRect(qvar ? ruleX - 44 : ruleX, 226, 44 * easeOutCubic(kp), 7);
-      setFont(ctx, 34, 700);
+      // VFX-R2 F-13 (THE KICKER VS THE ICON RING): the kicker fit-shrinks
+      // (34 -> 26 floor) so its tail always clears the icon stamp's ring
+      // (ring left edge = blockR - 78) by >= 22px — on the e4-puts variant
+      // the long kicker kissed the ring at 476.5s (verified). Mirrored
+      // variants already end short of the icon, so the shrink is a no-op
+      // there.
+      {
+        const kickAvail = (blockR - 100) - (ruleX + 64);
+        let ksz = 34;
+        setFont(ctx, ksz, 700);
+        if (!qvar) {
+          while (ksz > 26 && ctx.measureText((s.kicker as string).toUpperCase()).width > kickAvail) {
+            ksz -= 2;
+            setFont(ctx, ksz, 700);
+          }
+        }
+      }
       ctx.fillStyle = accentDeep;
       ctx.textAlign = qvar ? 'right' : 'left';
       ctx.fillText((s.kicker as string).toUpperCase(), qvar ? ruleX - 64 : ruleX + 64, 241);
@@ -804,7 +844,9 @@ export function quoteCardScene(g: SceneCtx): void {
   ctx.textAlign = qvar ? 'right' : 'left';
   let lnY = qY0;
   lines.forEach((ln, i) => {
-    const lp = clamp01((t - 350 - i * 420) / 650);
+    // VFX-REVIEW F-14 FIX: per-line stagger 420ms -> 200ms — the quote is
+    // fully legible ~0.9s after the cut instead of ~1.7s (3-line quotes).
+    const lp = clamp01((t - 350 - i * 200) / 650);
     if (lp <= 0) return;
     ctx.globalAlpha = ap * easeOutCubic(lp);
     wrapped[i].forEach((wl) => {
@@ -1630,75 +1672,63 @@ export function endScreenScene(g: SceneCtx): void {
   // F-44 (audit): the host's face landed on the teaser badge at x 0.44W —
   // shifted to 0.50W, clear of the badge (ends x 727) and inside the
   // left-55% safe zone; the fist contact at (820, 505) stays inside reach.
-  drawStickmanV2(ctx, W * 0.50, H * 0.645, 1.62, t, { pose, alpha: clamp01((t - 800) / 600), look: -0.3, parallax: true, parallaxAmt: 0.45, contact: { x: 820, y: 505, hand: 'fist' } }, 37);
-
-  // ── v8: the WATCH NEXT arrow — the end screen's click mechanism ────────
-  // The panel's verdict: "no thumbnail target = the most commercially
-  // important frame does brand work only." YouTube fills the right 40% with
-  // its own video element + subscribe circle; a bold outlined arrow + chip
-  // INSIDE our safe zone points at exactly where those land, and the host's
-  // pointing gesture sells it. Geometry-checked: clears the teaser card
-  // (ends y≈659), the host (x≥785). (P2-3: the coins it used to clear are gone.)
+  // VFX-R2 F-09 (REPORT PART 4 UPGRADE 6 — THE EMPTY THIRD): the host
+  // moves from 0.50W (parked between card and void, right 40% bare) to
+  // 0.72W, presenting a MIRRORED WATCH NEXT chip drawn into the right
+  // third. The chip sits at y 648-722 — ABOVE YouTube's bottom-right
+  // element slot (~y 900+) so the platform's own overlays never stack on
+  // it — and the fist grip lands on the chip's left edge (1466, 685):
+  // the contact verb survives the move. Design choice vs the report's
+  // literal sketch: the report's W-530 chip position collided with the
+  // host's standing envelope, so the pair is staged as one composition
+  // (chip under hand, host left of chip) instead of two independent drops.
+  // Benchmark: sup.co premium set — every band of the conversion frame
+  // carries a job; the repo's own F-44 envelope doctrine re-verified below.
   {
-    const ap = clamp01((t - 1400) / 600);
-    if (ap > 0) {
+    const ap2 = clamp01((t - 1600) / 600);
+    if (ap2 > 0) {
       ctx.save();
-      ctx.globalAlpha = ap;
-      const ax = nx + 350; // v10: centred under the (wider) card
-      // P0 defect sweep (SUBSCRIBE VS CAPTION PILL): the row rode at
-      // ~y790 — straddling CAPTION_ZONE_TOP (800), the karaoke pill plated
-      // the click target. The row now RESERVES the caption strip the way
-      // the one-row caption class does: it clamps above the zone with its
-      // own shadow air, and the card-to-row gap absorbs the difference.
-      const ay = Math.min(ny + 420 + 76, CAPTION_ZONE_TOP - 58);
-      // v10.1 (panel 11 re-review, GROWTH-1): the outlined display word read
-      // as "clashing with the clean system typography everywhere else" —
-      // a stroked wordmark is a different type system. The CTA is now a
-      // solid broadcast CHIP: teal plate, white 700 label, gold chevron
-      // riding inside the chip's right end. Same slot under the card.
-      const chipW = 470, chipH = 74;
-      // F-45 (audit): the 18.1s hold was one static composition. Phase 2
-      // at the 9s seam: the CTA chip gives one 6% attention pulse (spring
-      // settle) — a real mid-hold event on the frame's money element.
-      // Benchmark: visual change every few seconds on long holds (the
-      // engine's own 50%-seam doctrine).
-      const ctaPulse = 1 + 0.06 * (1 - easeOutCubic(clamp01((t - 9000) / 700)));
-      const chx = ax - (chipW * ctaPulse) / 2, chy = ay - (chipH * ctaPulse) / 2 - 4;
-      // PANEL-12 / P3-3: one-light rule — the CTA chip's shadow falls
-      // lower-left like every other shadow in the film
+      ctx.globalAlpha = ap2;
+      const mx = 1462, my = 648, mw = 432, mh = 74;
+      // one 5% attention pulse at the 9s seam, same clock as the under-card CTA
+      const pulse2 = 1 + 0.05 * (1 - easeOutCubic(clamp01((t - 9000) / 700)));
+      const mxs = mx - (mw * pulse2 - mw) / 2, mys = my - (mh * pulse2 - mh) / 2;
       ctx.fillStyle = rgba(PALETTE.shadow, 0.16);
-      roundRect(ctx, chx - 6, chy + 12, chipW * ctaPulse, chipH * ctaPulse, 37);
+      roundRect(ctx, mxs - 6, mys + 12, mw * pulse2, mh * pulse2, 37);
       ctx.fill();
       ctx.fillStyle = PALETTE.up;
-      roundRect(ctx, chx, chy, chipW * ctaPulse, chipH * ctaPulse, 37);
+      roundRect(ctx, mxs, mys, mw * pulse2, mh * pulse2, 37);
       ctx.fill();
-      // U9: the pulse scales the LABEL with the plate — the old code pulsed
-      // the chip rectangle while the text stayed fixed, so the label drifted
-      // inside its own plate on the conversion frame.
-      ctx.save();
-      ctx.translate(ax, ay);
-      ctx.scale(ctaPulse, ctaPulse);
-      ctx.translate(-ax, -ay);
-      setFont(ctx, 42, 700, FONT_UI);
-      ctx.textAlign = 'center';
+      setFont(ctx, 36, 700, FONT_UI);
+      ctx.textAlign = 'left';
       ctx.textBaseline = 'alphabetic';
       ctx.fillStyle = '#FFFFFF';
-      ctx.fillText('WATCH NEXT', ax - 34, ay + 14);
-      // the arrow — a chunky gold chevron INSIDE the chip
-      const bounce = Math.sin(t / 480) * 6;
+      ctx.fillText('WATCH NEXT', mxs + 30, mys + 46);
+      // the gold chevron, bouncing on the same 480ms clock as its twin
+      const bounce = Math.sin(t / 480) * 5;
       ctx.strokeStyle = PALETTE.gold;
-      ctx.lineWidth = 13;
+      ctx.lineWidth = 12;
       ctx.lineCap = 'round';
       ctx.lineJoin = 'round';
+      const cvx = mxs + mw * pulse2 - 62, cvy = mys + 37;
       ctx.beginPath();
-      ctx.moveTo(ax + 132, ay - 22 + bounce * 0.4);
-      ctx.lineTo(ax + 186, ay + 2 + bounce * 0.4);
-      ctx.lineTo(ax + 132, ay + 26 + bounce * 0.4);
+      ctx.moveTo(cvx - 12, cvy - 18 + bounce * 0.4);
+      ctx.lineTo(cvx + 8, cvy + bounce * 0.4);
+      ctx.lineTo(cvx - 12, cvy + 18 + bounce * 0.4);
       ctx.stroke();
-      ctx.restore();
       ctx.restore();
     }
   }
+  drawStickmanV2(ctx, W * 0.72, H * 0.645, 1.62, t, { pose, alpha: clamp01((t - 800) / 600), look: -0.3, parallax: true, parallaxAmt: 0.45, contact: { x: 1466, y: 685, hand: 'fist' } }, 37);
+
+  // ── v8 WATCH NEXT (under-card twin) RETIRED — VFX-R2 F-09 panel pass ────
+  // The v8 under-card chip's job moved to the mirrored right-third chip
+  // above (the one the host grips): the market panel flagged the two
+  // identical green CTAs on one frame as "a duplicated element". ONE click
+  // target per conversion frame — the under-card slot stays quiet (the
+  // card's own NEXT title sells the video), the right-third chip owns the
+  // click. Design choice: single-CTA rule; the 9s attention pulse now lives
+  // on the right chip (pulse2), so no mid-hold event is lost.
 
   // v10 (panel GROWTH-1): the SUBSCRIBE STRIP — the below-pill gap (pill
   // bottom ≈ 956, progress bar 1072) was dead void on the v9 end screen.

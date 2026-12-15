@@ -1224,11 +1224,19 @@ export function dotGridScene(g: SceneCtx): void {
   // through every exit-window camera state (the 0.86→0.82 move re-ran
   // the two columns together; the field now ends at x=1200, the host's
   // envelope starts ~1500 — no shared band at any certified camera).
+  // VFX-R2 F-08 (THE REST-NOTE BLANK-OUT): the rest-note beat is a new
+  // group whose t restarts at 0 — every build gate below (field p, frame,
+  // band, caption) replayed from empty, so the 500-dot field VANISHED for
+  // ~1s mid-chapter (verified 188.6s). `cont` keeps a continuing beat's
+  // state at full strength: the field, frame, band and caption persist,
+  // only the mode's own delta draws fresh. Benchmark: the repo's own QC
+  // doctrine — no blank-out flicker inside a chapter.
+  const cont = String(s.mode ?? '').includes('rest');
   dotGrid(ctx, {
     x: 190, y: gridY, w: W - 800, h: gridH, // fix 6.1: field narrows (W-720 -> W-800) — the 1.45 side host's body envelope overlapped it (guard 'host' class)
     total: (s.total as number) || 500,
     highlight: (s.highlight as number) || 10,
-    p: clamp01(t / 1600), // B18
+    p: cont ? 1 : clamp01(t / 1600), // B18 (+ F-08 continuity on rest-note)
     t,
   });
   // U-14 (QC report — THE EMPTY DIAGONAL CORNER): the dot field floats in
@@ -1236,7 +1244,7 @@ export function dotGridScene(g: SceneCtx): void {
   // lineChart ships (the plot frame is CONTENT): 500-company field reads as
   // a chart, not wallpaper.
   {
-    const fp2 = clamp01((t - 700) / 700);
+    const fp2 = cont ? 1 : clamp01((t - 700) / 700);
     if (fp2 > 0) {
       ctx.save();
       ctx.globalAlpha = fp2;
@@ -1262,7 +1270,7 @@ export function dotGridScene(g: SceneCtx): void {
   // the highlight band — a rounded gold wash cradling the ten gold dots
   // (row 0, cols 0-9). Drawn AFTER the grid so it tints the dots' backs.
   {
-    const bandP = clamp01((t - 2600) / 700);
+    const bandP = cont ? 1 : clamp01((t - 2600) / 700);
     if (bandP > 0) {
       ctx.save();
       ctx.globalAlpha = bandP;
@@ -1287,11 +1295,18 @@ export function dotGridScene(g: SceneCtx): void {
   }
   // caption block — count-up + statement, one line, nothing above to hit
   {
-    const ap = clamp01((t - 2600) / 700);
+    // VFX-R2 F-15 (THE BOTTOM-BAND CROWD): the count line moves from
+    // y1008 — inside the caption band, ~30px off the progress bar and
+    // under the karaoke pill — to y790, the quiet band BETWEEN the dot
+    // field (ends 751) and CAPTION_ZONE_TOP (800). Pill-proof by
+    // construction: the karaoke pill can never reach it. The 'each dot'
+    // sub-label moves to the bottom-LEFT corner (x190) — clear of the
+    // centered pill horizontally and of the progress bar vertically.
+    const ap = cont ? 1 : clamp01((t - 2600) / 700);
     if (ap > 0) {
       ctx.save();
       ctx.globalAlpha = ap;
-      const cp = clamp01((t - 2700) / 800);
+      const cp = cont ? 1 : clamp01((t - 2700) / 800);
       // S5 FIX (Visual QA report — THE COUNTER THAT CONTRADICTED THE GRID):
       // the count-up hardcoded the old film's "10 of 500" while the grid
       // rendered the beat's OWN total/highlight props (the Bessembinder
@@ -1315,8 +1330,8 @@ export function dotGridScene(g: SceneCtx): void {
       const gap = caption ? 26 : 0;
       const total = cw + gap + tw;
       const x0 = W / 2 - total / 2;
-      const y = (1008 / 1080) * H;
-      registerText('dotGrid:caption', x0, y - 40, total, 48);
+      const y = (790 / 1080) * H;
+      registerText('dotGrid:caption', x0, y - 38, total, 44);
       setFont(ctx, 38, 700);
       ctx.textAlign = 'left';
       ctx.fillStyle = PALETTE.goldDeep;
@@ -1329,7 +1344,11 @@ export function dotGridScene(g: SceneCtx): void {
       setFont(ctx, 34, 600);
       ctx.fillStyle = PALETTE.inkFaint;
       ctx.textAlign = 'center';
-      ctx.fillText('each dot = one company', W / 2, (1040 / 1080) * H);
+      ctx.fillStyle = PALETTE.inkSoft;
+      ctx.textAlign = 'left';
+      // VFX-R2 F-15: the sub-label anchors bottom-LEFT (x190) — out of the
+      // centered pill's column, clear of the progress bar at H-5.
+      ctx.fillText('each dot = one company', 190, (1040 / 1080) * H);
       ctx.restore();
     }
   }
@@ -3458,7 +3477,14 @@ export function statCardsScene(g: SceneCtx): void {
   ctx.save();
   const landShake = microShake(t, 1300); // F-26: shake rides THIS translate (restored with the rack)
   ctx.translate(heroDepth.dx + landShake.dx, heroDepth.dy + landShake.dy);
-  const heroP0 = clamp01((t - 300) / 900);
+  // VFX-R2 F-04 (THE EMPTY ARRIVAL CARD): the hero card's content gate
+  // pulls in — label + tag chip + numeral skeleton are on the card by
+  // ~500ms, so the cut lands on a COMPOSED frame (verified empty at
+  // cut+250ms in the before-render). Only the money numeral keeps its
+  // 0.9-2.1s count-up; the count is the event, the card is never blank.
+  // Benchmark: the report's arrival-composition rule — "the shot the
+  // viewer lands on is already composed".
+  const heroP0 = clamp01((t - 80) / 420);
   if (valuePlane === 'card') {
     card(ctx, hx0, hy0, hw, hh, { r: 34, tint: tone.main });
   } else if (valuePlane === 'room') {

@@ -974,6 +974,19 @@ export function handGlyph(
     const capS = (capMul * wristW) / massK;
     s = Math.min(s, Math.max(14 / Math.max(0.5, rigScale), capS));
   }
+  // VFX-R2 F-18 (THE INVISIBLE GESTURE HAND AT HERO RIGS): the U2 hand-mass
+  // cap tiers hands DOWN at rigs >= 1.8 — on the fw-like close-up the raised
+  // gesture hand dissolved into the forearm (verified 906.5s: at 320px the
+  // like gesture read as a bare raised arm). GESTURE glyphs (fist + open —
+  // the like/subscribe/held-card vocabulary) earn a hero floor of 1.3x the
+  // capped size at rigs >= 2.0; the resting mitten keeps the certified 1.15
+  // tier. Drawn mass stays <= ~1.5x the wrist — inside the proportionate
+  // band the A2/U2 audits set. Benchmark: the report's own 320px gate —
+  // like/subscribe gestures need a 1.3x hand scale at hero rigs.
+  if (rigScale >= 2 && wristW > 0 && (mode === 'fist' || mode === 'open')) {
+    const gestureCap = (1.15 * wristW) / (mode === 'fist' ? 0.6 : 0.82);
+    s = Math.max(s, gestureCap * 1.3);
+  }
   if (mode === 'fist' || mode === 'count1' || mode === 'count2' || mode === 'count3') {
     const n = mode === 'fist' ? 0 : Number(mode.slice(5));
     // A2 (100-JUDGE PANEL REPORT): ONE filled path — the fist mass and the
@@ -2301,6 +2314,13 @@ export function drawStickmanV2(
   // the torso taper widens (perception.ts) so the chest/waist contrast the
   // Playbook calls for actually renders. The 4.5-5 head caricature target.
   const U_LEG = 46, L_LEG = 42, TORSO = 78, U_ARM = 52, L_ARM = 48;
+  // VFX-R2 F-16 (THE SPINDLY HERO ARM): at the hero rigs (>= 1.85) the arm
+  // ink tapers to ~10px against a 26-unit vest torso — raised-arm poses
+  // read slightly thread-like beside the chunky costume (verified on the
+  // host scenes at rig 2.65). Arm tapers widen 15% in the hero band only;
+  // mid rigs keep their certified widths. Benchmark: the report's rigging
+  // fix — "arm strokes visibly thicker at hero scales, >= 12% wider".
+  const heroArmW = scale >= 1.85 ? 1.15 : 1;
   const pelvisY = -U_LEG - L_LEG + pose.rootY;
   // BLUEPRINT Phase 2: the hip anchors ride the pelvis tilt — right hip
   // rises when pelvisTilt is positive (weight onto the left leg), left
@@ -2463,7 +2483,7 @@ export function drawStickmanV2(
     const counterSmear = (r.smear ?? 0) * 0.40;
     const farAU = pose.lAU + counterSmear * 8;   // small upward counter
     const farAL = pose.lAL - counterSmear * 12;  // small outward counter
-    const farHand = limb2(ctx, neckX - 4 + Math.sin(shT) * -4, neckY + 3 + Math.sin(shT) * 9 - (pose.shoulderDrop ?? 0) * 0.6, farAU, farAL, U_ARM, L_ARM, INK.armFar[0], INK.armFar[1], INK.armFar[2], farInk, 0, 0.92); // iter-3: elbow mass
+    const farHand = limb2(ctx, neckX - 4 + Math.sin(shT) * -4, neckY + 3 + Math.sin(shT) * 9 - (pose.shoulderDrop ?? 0) * 0.6, farAU, farAL, U_ARM, L_ARM, INK.armFar[0] * heroArmW, INK.armFar[1] * heroArmW, INK.armFar[2] * heroArmW, farInk, 0, 0.92); // iter-3: elbow mass (+ F-16 hero band)
     farHandRef = farHand;
     farHandFresh = true;
     bbTouch(farHand.ex, farHand.ey, 18); // PHASE 3 bbox: far hand glyph
@@ -2489,7 +2509,7 @@ export function drawStickmanV2(
           INK.armFar[0] + 5, INK.armFar[0] - 1, prof ? '#A8851B' : '#12241F');
       }
     }
-      handGlyph(ctx, farHand.ex, farHand.ey, farAL, 15, farInk, scale, pose.lHand, grip, INK.armFar[2] * 0.92); // U9: the mass caps at the wrist
+      handGlyph(ctx, farHand.ex, farHand.ey, farAL, 15, farInk, scale, pose.lHand, grip, INK.armFar[2] * 0.92 * heroArmW); // U9: the mass caps at the wrist (+ F-16 hero band)
     // AUDIT-2 / 0.1: the far shoe steps with its limb (farInk) — depth,
     // not a second colour system.
     shoeWedge(farFoot, farInk, pose.lToe ?? 0);
@@ -3460,7 +3480,7 @@ export function drawStickmanV2(
         pose.rAL = sol2.aL;
       }
     }
-    return limb2(ctx, handX0, handY0, pose.rAU, pose.rAL, U_ARM, L_ARM, INK.armNear[0], INK.armNear[1], INK.armNear[2], nearArmCol, 0, 0.92); // iter-3: elbow mass
+    return limb2(ctx, handX0, handY0, pose.rAU, pose.rAL, U_ARM, L_ARM, INK.armNear[0] * heroArmW, INK.armNear[1] * heroArmW, INK.armNear[2] * heroArmW, nearArmCol, 0, 0.92); // iter-3: elbow mass (+ F-16 hero band)
   })();
   bbTouch(hand.ex, hand.ey, 18); // PHASE 3 bbox: near hand glyph
   // 100-JUDGE PANEL REPORT (fix A3 — THE ROLLED SLEEVE, near arm): same
@@ -3521,7 +3541,14 @@ export function drawStickmanV2(
   // PHASE 1 round 5 (the panel's "no palm pad" note): a hand mid-contact
   // draws one size step up so the pad reads at feed scale — a pressing palm,
   // not a tapered limb tip.
-  handGlyph(ctx, hand.ex, hand.ey, pose.rAL, r.contact ? 19 : 16, ink, scale, pose.rHand, grip, INK.armNear[2] * 0.92); // U9: the mass caps at the wrist; P1-2 r3: rig scale picks the glyph tier
+  // VFX-R2 F-18 (second half): the THUMBS-UP gesture hand — the 'thumb'
+  // prop rides the open glyph at ANY rig, and the editorial takeaway host
+  // stages at rig 1.3 where the 20px screen floor dominates, so the raised
+  // hand read as a bare arm tip at 320px (verified 906.5s). The gesture
+  // hand's glyph unit grows 1.3x at rigs >= 1.3 when the pose carries the
+  // thumb prop (or an explicit fist) — the like/subscribe vocabulary reads
+  // as a HAND at feed scale. Resting mittens keep their certified size.
+  handGlyph(ctx, hand.ex, hand.ey, pose.rAL, (r.contact ? 19 : 16) * ((r.prop === 'thumb' || pose.rHand === 'fist') && scale >= 1.3 ? 1.78 : 1), ink, scale, pose.rHand, grip, INK.armNear[2] * 0.92 * heroArmW * ((r.prop === 'thumb' || pose.rHand === 'fist') && scale >= 1.3 ? 1.3 : 1)); // U9 cap feeds the gesture tier too (+ F-18: the fist glyph's 0.6 mass constant compensates so the DRAWN mass reads ~1.3x the open mitten)
   // 100-JUDGE PANEL / Phase 1 item 4 — CAST BY SILHOUETTE (report §6
   // Phase 1): "the count host gets rolled sleeves." When the near hand
   // runs a count glyph, the sleeve's cuff ROLLS — a bright ivory band at
