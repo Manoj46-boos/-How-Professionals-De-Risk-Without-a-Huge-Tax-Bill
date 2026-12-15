@@ -44,7 +44,7 @@ export function buildCutTimeline({ buildDir, cut, audioDir = null }) {
   const require = createRequire(import.meta.url);
   const { SCRIPT, FIRST_UPLOAD_CUT } = require(path.join(buildDir, 'script-data.js'));
   const { splitSentences } = require(path.join(buildDir, 'easing.js'));
-  const { buildTimeline } = require(path.join(buildDir, 'timeline.js'));
+  const { buildTimeline, numerifyCaption } = require(path.join(buildDir, 'timeline.js'));
   const FPS = 30;
 
   const cutIds = cut === 'first' ? new Set(FIRST_UPLOAD_CUT.map((ch) => ch.id)) : null;
@@ -133,7 +133,13 @@ export function buildCutTimeline({ buildDir, cut, audioDir = null }) {
       if (!b.sentences.length) continue;
       voIntervals.push({ start: b.startMs + b.speakStartMs, end: b.startMs + b.speakEndMs });
       for (const s of b.sentences) {
-        captionLines.push({ start: s.startMs, end: s.startMs + s.audioDurMs, words: s.words.map((w) => ({ t: s.startMs + w.t, d: w.d, w: w.w })) });
+        // FIX F-03 (VFX review — THE NUMERIFY PASS NEVER RAN ON THE CUT):
+        // buildTimeline numerifies the caption track (timeline.ts), but the
+        // rebase rebuilt captionLines from the RAW sentence words, so every
+        // headless cut rendered spoken-out numbers ("three-point-seven
+        // million") beside charts printing "$3.7M". The numerify pass
+        // applies here, exactly as buildTimeline does it.
+        captionLines.push({ start: s.startMs, end: s.startMs + s.audioDurMs, words: numerifyCaption(s.words).map((w) => ({ t: s.startMs + w.t, d: w.d, w: w.w })) });
         voiceTimed.push({ key: s.lineId, startMs: s.startMs, durMs: s.audioDurMs });
       }
     }

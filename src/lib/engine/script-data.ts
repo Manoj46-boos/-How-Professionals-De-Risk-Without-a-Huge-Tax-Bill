@@ -1535,6 +1535,13 @@ pauseAfter: 700,
         scene: {
           type: 'host',
           sceneKey: 'e4-straddle',
+          // FIX F-07 (VFX review — THE ARM AWAY FROM THE COPY): the beat
+          // defaulted to the editorial 'present' cycle, whose talk slots
+          // swept the near arm up-and-away from the §1092 headline (frame-
+          // verified 610.6s). The beat declares 'pointR' — the near arm
+          // commits to the content column (the report's slot-bias rule at
+          // the editorial path).
+          gesture: 'pointR',
           headline: 'Second: the straddle\nrules — \u00a71092',
           kicker: 'the whipsaw',
         },
@@ -1598,7 +1605,14 @@ pauseAfter: 700,
         voStyle: 'reveal',
         scene: P('host', 'e4-out', {
           headline: 'The only strategy that makes\nthe tax disappear entirely —',
-          gesture: 'leanOnK', // 2.3: the exit-4 signature pose
+          // FIX F-08 (VFX review — THE WATERSKI LEAN): the reprise staged
+          // 'leanOnK' — a 14-degree backward lean whose grip stem (the K
+          // furniture) does not exist on the editorial stage, so the
+          // silhouette read as falling backward with both arms swept. The
+          // beat re-keys to 'openPalms' — the certified presenting
+          // weight-shift (the report: "re-key the reprise poses toward the
+          // openPalms weight-shift already certified on calm beats").
+          gesture: 'openPalms',
           reprise: 4, // 4.3: the framework rail, row 4 lit
           kicker: 'and the reason you can never get the money back',
         }),

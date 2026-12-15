@@ -235,6 +235,16 @@ export function hostSmall(
     ? ['crossed', 'crossed', 'crossed', 'crossed']
     : [gesture, SLOT_VARIANTS[slotSeed % SLOT_VARIANTS.length],
        SLOT_VARIANTS[(slotSeed >> 7) % SLOT_VARIANTS.length], pointIn];
+  // FIX F-07 (VFX review — SLOTS THAT POINT AWAY): when the drawer declares
+  // a directional gesture, the two hash slots are replaced by content-aligned
+  // registers — the near arm either solves at the datum or presents beside
+  // it (the Ben Felix contact discipline from the report), never sweeps
+  // up-and-away from the copy being narrated. Non-directional gestures
+  // (present/think/shrug/…) keep the full variant cycle.
+  if (gesture === 'pointR' || gesture === 'pointL') {
+    cycle[1] = 'present';
+    cycle[2] = gesture;
+  }
   // AUDIT-ROUND-2 (fix 11 — HEAD YAW AT CONTENT): the side host's head
   // turns toward his content on the same term the arms use — the
   // eyeline connects (C5) at every side-host scale in the film.
@@ -424,6 +434,31 @@ export function hostSmall(
     }
     }
   }
+  // FIX U-3 (VFX review — THE REACH CLAMP): a contact target farther than
+  // 1.15x the arm's span used to straighten the IK into a rod hanging past
+  // the torso (the quote-card defect class). The clamp pulls an out-of-reach
+  // target onto the 1.15x circle around the shoulder, so every declared
+  // contact verb lands with a bent elbow at every call site — the rig's
+  // gesture API can no longer render a broken arm.
+  const contact2 = (() => {
+    if (!contact) return contact;
+    const sx = drawX + (dir === 'left' ? 16 : -16) * scale;
+    const sy = groundY2 - 198 * scale;
+    const dx = contact.x - sx, dy = contact.y - sy;
+    const d = Math.hypot(dx, dy) || 1;
+    const maxD = 150 * scale * 1.15;
+    if (d <= maxD) return contact;
+    return { ...contact, x: sx + (dx / d) * maxD, y: sy + (dy / d) * maxD };
+  })();
+  // FIX F-09 (VFX review — THE BROKEN-NECK READ): the kill-slab beats
+  // carried head tilts of 12-20 degrees with no torso compensation. Side
+  // rigs up to the 2.1 band cap the head tilt at 8 degrees (the report's
+  // number) — concern reads through the brows and the shoulder line, not a
+  // cricked neck. (The first pass capped at scale < 2, which exempted the
+  // kill card's own 2.1 host — the panel caught it.)
+  if (scale <= 2.1 && pose.headTilt) {
+    pose = { ...pose, headTilt: Math.max(-8, Math.min(8, pose.headTilt)) };
+  }
   drawStickmanV2(
     g.ctx, drawX, groundY2, scale, g.t,
     {
@@ -479,7 +514,9 @@ export function hostSmall(
       // shock and the editorial host.
       parallaxAmt: parallax ? parallaxD * (1 - clamp01(reaction)) : undefined,
       // CONTACT VERBS: the solved hand — the scene declared the touch.
-      contact,
+      // U-3: clamped to the arm's reach circle (see above) so the solve
+      // always lands with a bent elbow.
+      contact: contact2,
       // P2 (Verdict report — CARRIED-PROP VERBS): the scene's hand prop,
       // ledger-resolved by the call site (holdCard on statCards, coinStack
       // on dotGrid). Drawn at the near hand — held, never floating.
@@ -3524,7 +3561,12 @@ export function statCardsScene(g: SceneCtx): void {
     const money = /^\$([\d.]+)([MBT])$/.exec(hero.big);
     if (money) {
       const dec = (money[1].split('.')[1] || '').length;
-      const cu = easeOutCubic(clamp01((t - 900) / 1200));
+      // FIX F-10 (VFX review — THE NULL LANDING): the count began at
+      // t=900ms, so the film's money beats opened on "$0.0M" for a full
+      // second while the caption/VO already announced the number (frame-
+      // verified 16.4s). The clock is pre-advanced 700ms — frame 0 lands
+      // at ~75% of the value and the count-up still settles as the event.
+      const cu = easeOutCubic(clamp01((t + 700) / 1900));
       bigText = '$' + (parseFloat(money[1]) * cu).toFixed(dec) + money[2];
     }
     let bigSize = 190;

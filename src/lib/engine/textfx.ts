@@ -480,7 +480,15 @@ export function drawChapterCard(
   title: string,
   progress: number, // overall video progress 0..1
   totalChapters = 10, // v2 (PATCH 8): dots match the real chapter count
-  tone: 'up' | 'down' | 'gold' | 'neutral' = 'up' // P1-2: the incoming chapter's room
+  tone: 'up' | 'down' | 'gold' | 'neutral' = 'up', // P1-2: the incoming chapter's room
+  /** FIX F-06 (VFX review — THE FACTS KEYED TO THE WRONG CHAPTER): the
+   *  R9 upgrade renumbered the card NUMERAL by CUT position (02/03/04 on
+   *  the first-upload cut) while CHAPTER_FACTS stays keyed by SCRIPT
+   *  chapter — the director was passing the cut number into both, so the
+   *  exit-4 card printed exit-1's hazard chips (frame-verified 424.7s).
+   *  `scriptChapter` is the beat's own chapter index; the facts lookup
+   *  uses it, the numeral keeps the cut position. */
+  scriptChapter?: number
 ): void {
   // S1/U5 (visual audit Part 3 — NO DEAD SEAM): the plate art ramps in over
   // 380ms (was 500) so the card lands while the kWipe is still moving —
@@ -650,7 +658,7 @@ export function drawChapterCard(
   // the reset moment carries the chapter's own numbers instead of dead
   // air (the b2w convention: every beat reveals, never decorates).
   {
-    const facts = CHAPTER_FACTS[index] ?? [];
+    const facts = CHAPTER_FACTS[scriptChapter ?? index] ?? [];
     if (facts.length && a > 0.05) {
       ctx.save();
       ctx.globalAlpha = a;

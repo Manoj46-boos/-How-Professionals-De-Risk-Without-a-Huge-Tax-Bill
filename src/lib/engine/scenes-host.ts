@@ -226,18 +226,10 @@ export function hostSceneV2(g: SceneCtx): void {
   // P1-6 (report): the editorial host's halo — the close-up composition
   // gets the strongest lift (his face is the film's recurring close shot)
   subjectHalo(ctx, W * 0.28, H * 0.46, 520, 0.85) // AUDIT-ROUND-3 (Fix 3): the bright value plane behind the host;
-  // UPGRADE P3: 0.07 → 0.04 — on the washed rooms the tan hairlines read
-  // as a stray full-height scratch through the host scene (verified frame
-  // 2022s). One register quieter; structure survives, the scratch dies.
-  // UPGRADE P3 (v2): 0.07 → 0.02 — at 0.04 the tan hairlines still resolved
-  // as a stray full-height scratch through the host scene on washed rooms
-  // (verified frame 2022s). At 0.02 they survive only as a whisper of
-  // structure on the cleanest rooms; the scratch class is gone.
-  ctx.strokeStyle = rgba(PALETTE.shadow, 0.02);
-  ctx.lineWidth = 1.5;
-  [W * 0.36, W * 0.62].forEach((x) => {
-    ctx.beginPath(); ctx.moveTo(x, 120); ctx.lineTo(x, H - 160); ctx.stroke();
-  });
+  // FIX F-05 (VFX review — WHISPER FURNITURE): the 0.02-alpha editorial
+  // column grid read as a stray full-height scratch the eye tried to
+  // resolve (frame-verified 128.2s). The film's own watermark law applies:
+  // furniture either declares or disappears — the grid disappears.
   // E1 MARKET-STANDARD FIX (review report E1 [P0] — HOST BEATS: "the
   // bottom-left quadrant is empty floor in all nine samples; the right
   // third often holds only the ghost panel"): the market bar — "every
@@ -251,7 +243,13 @@ export function hostSceneV2(g: SceneCtx): void {
   //     intentional stage floor, not dead cream.
   //  3. THE RIGHT-THIRD PANEL: the ghost column gains a faint top rule
   //     and a second hairline — structure instead of a stain.
-  const roman = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X'][Math.min(9, g.chapterIdx)] ?? 'I';
+  // FIX F-06 (VFX review — TWO NUMBERING SYSTEMS): the slug keyed to the
+  // SCRIPT chapter (exit 4 → "CHAPTER VI") while the chapter cards number
+  // by CUT position ("CHAPTER 03") — the cut showed both in one chapter.
+  // The slug follows the shipped cut's numbering (chapterCutIdx), falling
+  // back to the script index in the full-film render where they agree.
+  const romanIdx = g.chapterCutIdx !== undefined && g.chapterCutIdx >= 0 ? g.chapterCutIdx : g.chapterIdx;
+  const roman = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X'][Math.min(9, romanIdx)] ?? 'I';
   {
     // U3 (audit report S1): the slug band sat at 774-838 with its underline
     // at 838 — inside the pill band — and the chapter-opening walk crossed

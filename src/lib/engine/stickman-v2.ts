@@ -3343,9 +3343,19 @@ export function drawStickmanV2(
   // within the drawn head disc (+20 units pad), the near arm blends to the
   // presenting register (the elbow drops, the hand clears the face to the
   // front-right) — no limb ever crosses the face, whatever the pose.
+  // FIX F-09 (VFX review — THE BROKEN-NECK READ): the head sprite rotated
+  // by the FULL lean + headTilt sum — up to ~20 degrees at the 2.1 side rig
+  // (panel-measured 20.6° on the kill-slab beat) with no torso
+  // compensation. The report's cap: the head's VISUAL tilt clamps at 8
+  // degrees at side rigs (scale <= 2.1); the 2.65 hero keeps the full
+  // expression range. Defined BEFORE the face-clearance solve so both
+  // sites share the capped value.
+  const headTiltCap = scale <= 2.1
+    ? Math.max(-8, Math.min(8, (pose.lean + pose.headTilt) as number))
+    : (pose.lean + pose.headTilt) as number;
   {
-    const faceHX = neckX + Math.sin((pose.lean + pose.headTilt) * D2R) * 29;
-    const faceHY = neckY - Math.cos((pose.lean + pose.headTilt) * D2R) * 29;
+    const faceHX = neckX + Math.sin(headTiltCap * D2R) * 29;
+    const faceHY = neckY - Math.cos(headTiltCap * D2R) * 29;
     const faceR = 24 * (r.faceScale ?? 1) + 20;
     const elbLX = handX0 + Math.sin(pose.rAU * D2R) * U_ARM;
     const elbLY = handY0 + Math.cos(pose.rAU * D2R) * U_ARM;
@@ -3858,7 +3868,7 @@ export function drawStickmanV2(
     const lx = (r.gazeAt.x - cx) / scale;   // scene → rig-local
     look = clamp((lx - neckX) / 350, -1, 1);
   }
-  const tiltR = (pose.lean + pose.headTilt) * D2R;
+  const tiltR = headTiltCap * D2R; // FIX F-09: the capped head tilt (see the definition above)
   // AUDIT-ROUND-2 (fix 11 — HEAD YAW AT CONTENT): the whole head pivots
   // about the NECK joint by pose.headYaw. The head displaces toward the
   // content and its features rotate with it — a genuine 2D head turn.

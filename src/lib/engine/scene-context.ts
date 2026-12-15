@@ -62,6 +62,11 @@ export interface SceneCtx {
    *  material alternates with the chapter rhythm without per-beat script
    *  changes. */
   chapterIdx: number;
+  /** FIX F-06 (VFX review): the chapter's position IN THE SHIPPED CUT
+   *  (0-based, -1 when unset) — the chapter slug prints this so the card
+   *  numeral ("CHAPTER 03") and the slug ("CHAPTER III") can never
+   *  disagree about where the viewer is. */
+  chapterCutIdx?: number;
 }
 
 export type SceneDrawer = (g: SceneCtx) => void;

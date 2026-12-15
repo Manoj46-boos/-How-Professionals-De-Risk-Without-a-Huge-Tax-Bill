@@ -925,22 +925,14 @@ export function quoteCardScene(g: SceneCtx): void {
     }
   }
   registerRect('quoteCard:quote', qvar ? blockR : ruleX, 220, Math.abs(blockR - ruleX), footY - 200);
-  // P3 (Verdict report — KILL THE WASHES): the quote card's right zone —
-  // the band between the text block and the host — gains the brand mark as
-  // a mid-ground layer (20% alpha, gold). The frame carries designed
-  // content in every quadrant; the host reads as presenting BESIDE the
-  // mark, not floating in a wash.
-  // U8 (visual audit B6 — ONE MARK): the mid-ground mark is the INGOT —
-  // the hand-drawn K ghost retired with the film's own S14 rule.
-  {
-    const kp2 = clamp01((t - 500) / 700);
-    if (kp2 > 0) {
-      ctx.save();
-      ctx.globalAlpha = kp2 * 0.20;
-      drawIngot(ctx, qvar ? W * 0.205 : W * 0.795, H * 0.52, H * 0.30 * 0.62, PALETTE.gold);
-      ctx.restore();
-    }
-  }
+  // P3 (Verdict report — KILL THE WASHES) + U8 (visual audit B6 — ONE MARK):
+  // the 20%-alpha mid-ground INGOT added here landed directly BEHIND the
+  // staged host on BOTH variants (393 vs host 360 on qvar; 1526 vs host
+  // 1560 off-qvar) — the mark read as a gold pit the figure stands in
+  // (frame-verified 480.0s). The quote card already carries six designed
+  // elements (sheet, eyebrow, rule, giant quote glyph, text, foot rule);
+  // per the film's own delete-what-cannot-clear-the-gate doctrine the
+  // redundant ghost mark is REMOVED, not re-positioned.
   // host reacting
   const hp = clamp01((t - 800) / 600);
   if (hp > 0) {
@@ -964,7 +956,14 @@ export function quoteCardScene(g: SceneCtx): void {
     // the palm contact target (footY − 6) stays inside the 168px reach
     // envelope (shoulder → tip ≈ 135px), so the hand-on-the-rule verb
     // reads unchanged.
-    drawStickmanV2(ctx, qvar ? 360 : 1560, H * 0.631, 1.22, t, { pose, alpha: hp, look: qvar ? 0.7 : -0.7, parallax: true, contact: { x: qvar ? 492 : 1428, y: footY - 6, hand: 'palm' } }, 33);
+    // FIX F-04 (VFX review — THE ARM TO THE HIP): the palm-on-rule contact
+    // solved the near arm to a target ~135px BELOW the shoulder (the foot
+    // rule's own y), so the arm IK straightened into a rod hanging past the
+    // torso with the mitten at hip height (frame-verified 474-485s). The
+    // 'think' pose IS the reading verb for a pull-quote — the hand rises to
+    // the chin, the silhouette reads, and the rule stays unheld. The
+    // contact verb returns only if a scene stages a target at chest height.
+    drawStickmanV2(ctx, qvar ? 360 : 1560, H * 0.631, 1.22, t, { pose, alpha: hp, look: qvar ? 0.7 : -0.7, parallax: true }, 33);
   }
 }
 
@@ -1514,7 +1513,7 @@ export function endScreenScene(g: SceneCtx): void {
   // draw-on reveal, endpoint dot, value badge, hairline baseline. A chart
   // that says what it shows survives the 320px gate; a squiggle never did.
   {
-    const cp = clamp01((t - 500) / 1100);
+    const cp = clamp01((t - 200) / 1100); // FIX F-17: the teaser interior lands by ~300ms (was 500) so the end screen's first second is composed, not a blank teal slab
     if (cp > 0) {
       const series: [number, number][] = [
         [0, 100], [3, 102], [5, 103], [7, 101], [9, 97.5], [11, 100.5],
@@ -1555,7 +1554,7 @@ export function endScreenScene(g: SceneCtx): void {
       }
       ctx.stroke();
       if (ep && reveal >= 0.999) {
-        const pop = 0.6 + 0.4 * clamp01((t - 500 - 1100) / 140);
+        const pop = 0.6 + 0.4 * clamp01((t - 200 - 1100) / 140); // FIX F-17: endpoint dot rides the earlier chart clock
         ctx.fillStyle = PALETTE.upVivid;
         ctx.beginPath();
         ctx.arc(ep[0], ep[1], 6.5 * pop, 0, Math.PI * 2);
@@ -1569,7 +1568,7 @@ export function endScreenScene(g: SceneCtx): void {
       // report — LEFTOVER DATA): the badge printed the OLD film's "+22% ·
       // 12 mo" Nasdaq stat on the most-screenshotted frame of this film;
       // it now carries the film's own stat (prop, with a film-true default).
-      const bp3 = clamp01((t - 900) / 400);
+      const bp3 = clamp01((t - 500) / 400); // FIX F-17: the value badge rides the earlier interior clock
       if (bp3 > 0) {
         ctx.globalAlpha *= bp3;
         setFont(ctx, 26, 700); // U6: badge floor 24 -> READING_FLOOR (26)

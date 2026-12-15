@@ -683,7 +683,12 @@ export function crossChartScene(g: SceneCtx): void {
   // benchmark) instead of 0.8s of bare chart. The ghost eases out as the
   // verdict slams, so no pop.
   if (!isXclr && mode === 'hook') {
-    const ghostA = 0.22 * (1 - clamp01((t - 600) / 200));
+    // FIX F-16 (VFX review — THE GHOST PHASE): the $150B/$110B stake pair
+    // ghosted at 22% alpha for 800ms — on frame 1 the film's money numerals
+    // read as render noise behind the cast. The phase cuts to 300ms (gone
+    // by 500ms): the stake still states itself from frame 1 (the
+    // 55%-first-minute-loss benchmark), without the smudge read.
+    const ghostA = 0.22 * (1 - clamp01((t - 300) / 200));
     if (ghostA > 0.01) {
       ctx.save();
       ctx.globalAlpha = ghostA;
@@ -1090,7 +1095,14 @@ export function drawdownChartScene(g: SceneCtx): void {
     if (zp > 0) {
       ctx.save();
       ctx.globalAlpha = zp;
-      chip(ctx, '$0 — locked out of the plan', cx + cw * 0.72, cy + ch * 0.92 - 20, { size: 32, bg: rgba(PALETTE.down, 0.15), fg: PALETTE.down, border: rgba(PALETTE.down, 0.55) });
+      // FIX F-02 (VFX review — THE CHIP ON THE AXIS LABEL): the chip sat at
+      // 0.92*ch — inside the plot's bottom band where the x-axis labels
+      // print (738-780) — so "$0 — locked out of the plan" overprinted
+      // "Nov 2001" (frame-verified 45.0s). The chip moves UP into the
+      // shaded loss region (0.80*ch) and LEFT of the endpoint label lane —
+      // clear of the axis band, clear of the "→ 0" chip, still ON the
+      // zero it marks.
+      chip(ctx, '$0 — locked out of the plan', cx + cw * 0.18, cy + ch * 0.72, { size: 32, bg: rgba(PALETTE.down, 0.15), fg: PALETTE.down, border: rgba(PALETTE.down, 0.55) });
       ctx.restore();
     }
   }
@@ -1201,14 +1213,13 @@ export function exitTilesScene(g: SceneCtx): void {
     const y = y0 + row * (th + gapY);
     const ap = clamp01((t - 150 - i * 130) / 550);
     if (ap <= 0) continue;
-    // VFX-R2 F-11 (THE VANISHING GRID): dim 0.3 -> 0.45 on cream paper —
-    // at 0.3 the five dimmed tiles read as GONE and the beat collapses to
-    // 1-2 floating tiles (verified 74.6s). 0.45 keeps the spotlight read
-    // while the grid stays a grid. Benchmark: pexo.ai stick-figure
-    // doctrine — "simple figures on a plain background" still demands the
-    // LAYOUT stay legible; the spotlight must never empty the frame.
-    const dim = spot > 0 && spot !== i + 1 ? 0.45 : 1;
-    const lit = (spot === i + 1 || mode === 'all' || mode === 'save-prompt');
+    // FIX F-11 (VFX review — GRID MUSH AT FEED SCALE): dim 0.45 -> 0.55 so
+    // the five dimmed tiles keep their content instead of reading as gray
+    // mush at 320px; FIX F-20 (THE CLEAN ASK): on the save-prompt beat the
+    // whole grid dims to 0.3 so the bookmark chip owns the frame alone
+    // (the report: "the ask deserves a clean frame").
+    const dim = mode === 'save-prompt' ? 0.3 : (spot > 0 && spot !== i + 1 ? 0.55 : 1);
+    const lit = (spot === i + 1 || mode === 'all');
     ctx.save();
     ctx.globalAlpha = ap * dim;
     // the tile: lift + 4% scale + gold border on spot — U11 (audit): the
@@ -1222,6 +1233,14 @@ export function exitTilesScene(g: SceneCtx): void {
       ctx.translate(-(x + tw / 2), -(y + lift + th / 2));
     }
     gildedCard(ctx, x, y + lift, tw, th, lit ? rgba(PALETTE.gold, 0.4) : undefined);
+    // FIX F-01 (VFX review — THE HOST ON TILE 1): the tile plates registered
+    // via card() are invisible to keepout.figureClearX (registerRect no-ops
+    // with the QA guard off), so on the row-0 spot beats the resolver walked
+    // right past the certified left lane and parked the narrator ON tile 1,
+    // plating its title (probe-verified x=690 @ 63.5-67.0s). The plates join
+    // the ALWAYS-ON keep-out registry here — the resolver now falls back to
+    // the designed x0-150 lane on every spot index.
+    registerKeepOut(x, y + lift, tw, th, 'exitTiles:tile' + i);
     // VFX-R2 F-11 (second half): dimmed tiles keep a gold hairline — the
     // spotlight dims the CONTENT, never the grid's silhouette.
     if (!lit) {
@@ -1496,9 +1515,9 @@ export function srcCiteScene(g: SceneCtx): void {
     // the 340px box and its tail clipped at the card edge. The foot's box
     // widens to the ingot's own left bound (scW-96) — the seal sits at
     // scW-68, so the text and the mark no longer share pixels.
-    let fSize = 28;
+    let fSize = 30;
     setFont(ctx, fSize, 400);
-    while (ctx.measureText(cd[2]).width > scW - 96 && fSize > 26) { // F-07: foot floor 22 -> 26
+    while (ctx.measureText(cd[2]).width > scW - 96 && fSize > 30) { // FIX F-19: the foot's floor rises to 30 — the film's smallest reading text holds the label floor (Kurzgesagt label-legibility rule); the strings fit at 30 in the 520px cards
       fSize -= 2;
       setFont(ctx, fSize, 400);
     }
@@ -1658,10 +1677,14 @@ export function distBarsScene(g: SceneCtx): void {
     // and gesture aimed at the verdict column.
     // U1: same lane + ground as the far pass — the pair reassembles one figure.
     hostSmall(g, bar2HostX + 54, 'present', 32, bar2HostGround, 1.6, 0, 'aha', 1.4, 1, false, 0.4,
-      // F-14: the contact pulls onto the fill's own tip column (the 40%
-      // edge at bar40X) — inside the present register's natural reach, the
-      // palm lands beside the verdict column with the torso upright.
-      undefined, undefined, { x: bar40X - 60, y: bar40Y - 60, hand: 'palm' }, 'right', undefined, undefined, 'rest');
+      // F-14 FIX (VFX review — THE FALLING LEAN): the old target sat at the
+      // fill's tip (bar40X-60, ~800px from the shoulder at the 1.6 rig) —
+      // 3x out of reach, so the IK straightened and the torso fell forward.
+      // The contact moves to the 40% row's NEAR EDGE (bx+30, bar40Y-30,
+      // ~190px — inside the 1.15x reach circle): the palm still touches the
+      // row it narrates, the torso stays upright (the U-3 clamp backstops
+      // every other call site).
+      undefined, undefined, { x: bx + 30, y: bar40Y - 30, hand: 'palm' }, 'right', undefined, undefined, 'rest');
   } else {
     // U1 (D1 fix): the intro/bar-1/bar-3 presenter's ground raises to the
     // report's H*0.72 — head apex ≈ 778-462 ≈ 316, fully clear of the
@@ -3463,13 +3486,13 @@ export function payoffDiagramScene(g: SceneCtx): void {
       ctx.restore();
     }
   }
-  const markChip = (txt: string, x: number, y: number, tone: string, delay: number) => {
+  const markChip = (txt: string, x: number, y: number, tone: string, delay: number, size = 30) => {
     const cp = clamp01((t - delay) / 500);
     if (cp > 0) {
       ctx.save();
       ctx.globalAlpha = cp;
       const main = tone === 'up' ? PALETTE.up : tone === 'gold' ? PALETTE.goldDeep : PALETTE.down;
-      chip(ctx, txt, x, y, { size: 30, bg: rgba(main, 0.13), fg: main, border: rgba(main, 0.5) });
+      chip(ctx, txt, x, y, { size, bg: rgba(main, 0.13), fg: main, border: rgba(main, 0.5) });
       ctx.restore();
     }
   };
@@ -3510,7 +3533,12 @@ export function payoffDiagramScene(g: SceneCtx): void {
       ctx.restore();
     }
   }
-  if (mode === 'ceiling') markChip('THE CEILING — YOU MUST SELL AT $205', cx + cw * 0.55, cy - 40, 'gold', 400);
+  // FIX F-12 (VFX review — CHIP ON ITS OWN LINE): the ceiling chip sat 40px
+  // above the plot top, grazing the dashed ceiling line it labels and the
+  // host's head zone. It lifts a further 24px and drops one chip size (30 ->
+  // 27) — clear of the dash, clear of the figure (premium broadcast rule:
+  // a label never touches the thing it names).
+  if (mode === 'ceiling') markChip('THE CEILING — YOU MUST SELL AT $205', cx + cw * 0.55, cy - 64, 'gold', 400, 27);
   if (mode === 'path') markChip('CAPPED ABOVE 205 · HELD AT 85', cx + 40, cy + 16, 'up', 500);
   if (mode === 'cost') {
     // F-32 (audit): the scene title already carries this exact line — the
@@ -3645,7 +3673,7 @@ export function taxMineScene(g: SceneCtx): void {
   // S-2b iterate (independent review): the map row matches the rule card's
   // width (W-660) — the old full-width row (to W-190) left NO right lane,
   // and every right-side staging plated its last card.
-  const hzY = H * 0.545, hzH = 118, hzW = (W - 660 - 3 * 20) / 4;
+  const hzY = H * 0.545 + 16, hzH = 118, hzW = (W - 660 - 3 * 20) / 4; // FIX F-13: the hazard row drops 16px so the active chip clears the white card's bottom border
   // E3 MARKET-STANDARD FIX (review report E3 [P1] — THE MASCOT IS ABSENT
   // FROM THE BEATS THAT CARRY THE FACTS): the exit chapters were
   // figureless — a stick-man channel's retention contract is that the
@@ -4234,13 +4262,18 @@ export function decisionTableScene(g: SceneCtx): void {
     const rpRaw = clamp01((t - 350 - r * 320) / 550);
     const rp = ghost ? rpRaw * 0.55 : rpRaw;
     if (rpRaw <= 0) continue;
+    // FIX F-18b (VFX review — U-5 EVENT PULSE): the ghost map pulses one
+    // row per ~3.8s event — the row the narration is walking toward lifts
+    // its plate brightness, so the 12-second intro beat keeps advancing.
+    const evRow = ghost ? Math.floor(g.sceneT / 3800) % 6 : -1;
+    const evP = ghost && r === evRow ? (g.eventPulse ?? 0) : 0;
     // ghost rows compress (76px pitch) so row 6 bottoms at ~776 — clear of
     // the caption-pill envelope the guard flagged on the first render.
     // U-AUDIT S-02: the FILLED table compresses to a 78px pitch with a
     // 74px plate: row 6 bottoms at 784 — the band's own margin.
     const y = rowY0 + r * (ghost ? 76 : 78);
     ctx.save();
-    ctx.globalAlpha = rp;
+    ctx.globalAlpha = Math.min(0.8, rp + 0.3 * evP); // F-18b: the pulsed ghost row brightens on the event
     // C4 MARKET-STANDARD FIX (review report C4 [P1] — THE BARE ROW): the
     // zebra banded by SKIPPING rows — rows one and three carried plates,
     // row two shipped bare (read as a dropped element, not a design).
@@ -4491,17 +4524,25 @@ export function sequenceStackScene(g: SceneCtx): void {
     // and no row idles below alpha 0.6 for more than ~0.3s.
     const lp = clamp01((t - 350 - i * 280) / 420);
     if (lp <= 0) continue;
+    // FIX F-18 (VFX review — THE STATIC HOLD): after the rows commit the
+    // 19-second group idled (motion audit: three static windows mid-beat).
+    // One row-level event rides the director's ~3.8s eventPulse — the
+    // current row lifts and its numeral re-inks gold — so the image keeps
+    // advancing while the voice reads (the report's U-5 rule: "if the
+    // script advances, the image advances").
+    const evRow = Math.floor(g.sceneT / 3800) % Math.max(1, shown.length);
+    const evP = i === evRow ? (g.eventPulse ?? 0) : 0;
     ctx.save();
-    ctx.globalAlpha = lp;
+    ctx.globalAlpha = Math.min(1, lp + 0.18 * evP);
     const w = W * 0.62 - (stage === 2 ? i + ghostOf.length : i) * 60;
     const x = 260 + (stage === 2 ? i + ghostOf.length : i) * 30; // P0-G: +70 clear of the host
     // U3 (audit report S1): pitch 136 + h 118 put stage-0 row 4 at 819.8 and
     // stage-2 satellites at 835.8 — both inside the pill band. Pitch 124,
     // height 112 keep the whole stack under 800.
-    gildedCard(ctx, x, y, w, 112, i === 0 && stage !== 2 ? rgba(PALETTE.gold, 0.3) : undefined);
-    registerRect('sequenceStack:row' + i + 's' + stage, x, y, w, 112);
+    gildedCard(ctx, x, y - 6 * evP, w, 112, i === 0 && stage !== 2 ? rgba(PALETTE.gold, 0.3) : undefined);
+    registerRect('sequenceStack:row' + i + 's' + stage, x, y - 6 * evP, w, 112);
     setFont(ctx, 42, 700, FONT_DISPLAY);
-    ctx.fillStyle = shown[i][2];
+    ctx.fillStyle = evP > 0 ? PALETTE.goldDeep : shown[i][2];
     ctx.textAlign = 'left';
     // P0-G: the numeral insets +90 — the narrator's head envelope clears it
     ctx.fillText(shown[i][0], x + 90, y + 72);

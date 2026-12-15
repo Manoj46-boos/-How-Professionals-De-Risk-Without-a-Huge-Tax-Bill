@@ -944,6 +944,9 @@ export function drawFrame(
     // 100-JUDGE PANEL / Phase 4 item 4.3: the beat's chapter index — the
     // value-plane rotation's key (theme.valuePlaneFor(g.chapterIdx)).
     chapterIdx: beat.chapter,
+    // FIX F-06 (VFX review): the chapter's position in the SHIPPED cut —
+    // the chapter slug keys to this so card numeral and slug agree.
+    chapterCutIdx: tl.chapters.findIndex((c) => c.index === beat.chapter),
   };
 
   // scale context for non-1080p targets (design grid is 1920×1080)
@@ -1045,18 +1048,12 @@ export function drawFrame(
       drawParticles(ctx, 1920, 1080, t, kind, beat.chapter * 13 + 7);
     }
   }
-  // 100-JUDGE PANEL / Phase 4 item 3 — THE COMPLEMENTARY CHAPTER ACCENT
-  // (report §6 Phase 4, p.18): each chapter's FIRST group carries the
-  // chapter's own accent object (gold K / coral gauge / teal racks) in the
-  // room's corner at background alpha — the room change lands as a
-  // narrative event alongside the deepened 15-20% washes. Background
-  // plane (never guard-registered), pure function of (t, camState, tone).
-  {
-    const firstBeatOfChapter = tl.beats.find((b) => b.chapter === beat.chapter);
-    if (firstBeatOfChapter && beat.beatIndex === firstBeatOfChapter.beatIndex) {
-      chapterAccent(ctx, 1920, 1080, t, chapterTone);
-    }
-  }
+  // FIX F-05 (VFX review — WHISPER FURNITURE): the complementary chapter
+  // accent (gold K / coral gauge / teal racks) drew on each chapter's FIRST
+  // group at background alpha — on the cream rooms it measured ~4% and read
+  // as a ghost smudge the eye tried to resolve (frame-verified 128.2s).
+  // Per the film's own declare-or-disappear law the accent is retired; the
+  // room change already lands as the chapter card + wash event.
   // B19 (Visual Quality Audit — THE TEXTURE STACK NEVER COMMITS): the
   // foreground bokeh pass is CUT. The near lens plane was the audit's
   // named defect twice ("soap bubbles over data" — the panel verdict the
@@ -1227,7 +1224,13 @@ export function drawFrame(
       // every chapter card: an owned piece of motion grammar that no
       // template video has. Cheap (one clipped drawK), deterministic.
       kWipe(ctx, W, H, cct);
-      drawChapterCard(ctx, W, H, cct, cc.endMs - cc.startMs, cc.index + 1, cc.title, overall, tl.chapters.length, CHAPTER_TONES[Math.min(cc.chapter, CHAPTER_TONES.length - 1)]);
+      drawChapterCard(ctx, W, H, cct, cc.endMs - cc.startMs, cc.index + 1, cc.title, overall, tl.chapters.length, CHAPTER_TONES[Math.min(cc.chapter, CHAPTER_TONES.length - 1)],
+        // FIX F-06: CHAPTER_FACTS is keyed by 1-BASED script chapter (1 =
+        // cold open … 6 = exit 4 collar … 9 = framework); cc.chapter is
+        // 0-based. Pass scriptChapter = cc.chapter + 1 so the exit-4 card
+        // prints the collar's own hazards (§1259 WHIPSAW …), never a
+        // neighbour's.
+        cc.chapter + 1);
     }
   }
 

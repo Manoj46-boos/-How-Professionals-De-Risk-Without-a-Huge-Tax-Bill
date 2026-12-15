@@ -861,15 +861,15 @@ export class Stickman {
       // PUSH / toe-off — the trailing leg extends, body drives forward
       // B11: the push toe 22 -> 12 — the pointed-toe kick read as a
       // goose-step; 12 keeps the roll-through without the ballet foot.
-      { at: 0.00, lu: -24, ll: -30, lift: 2,  toe: 12,  root: 0,  lean: 5,  chin: 1 },
+      { at: 0.00, lu: -24, ll: -30, lift: 2,  toe: 12,  root: 0,  lean: 1.5,  chin: 1 }, // FIX F-15: the launch lean drops 5 -> 2.5 deg — stride energy without the "running late" lunge (the report's composure read)
       // knee-high swing — the caricatured pass of the SWING leg
       // (AUDIT-ROUND-3 iter-2: -46 → -50, the knee drives harder)
       // B11: the knee drives -44 (was -50) and the ankle flexes toe-UP
       // (-16) — the swing leg leads with the HEEL like a walked step, not
       // the pointed-toe kick the audit named the goose-step.
-      { at: 0.10, lu: -6,  ll: -44, lift: 15, toe: -16, root: -2, lean: 4,  chin: 0 },
+      { at: 0.10, lu: -6,  ll: -44, lift: 15, toe: -16, root: -2, lean: 1.2, chin: 0 },
       // mid-swing — the thigh sweeps forward, the foot clears the ground
-      { at: 0.25, lu: 12,  ll: -30, lift: 17, toe: -10, root: -3, lean: 3,  chin: 0 },
+      { at: 0.25, lu: 12,  ll: -30, lift: 17, toe: -10, root: -3, lean: 1.0, chin: 0 },
       // REACH — the leg extends, the heel presents ahead
       { at: 0.40, lu: 25,  ll: -6,  lift: 4,  toe: -14, root: 2,  lean: 4,  chin: -2 },
       // CONTACT — the lunge: leg extended ahead, heel strikes, body LOW,
