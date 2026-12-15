@@ -158,6 +158,20 @@ if (AUDIO_DIR) {
 // whole rendered cut with the collision guard after the concat and FAILS the
 // build on any caption-pill / fixed-furniture violation (exit 1). Declared
 // figure-vs-plot contact staging is not a gate failure.
+// U-12 (QC report Part 3 — THE 8-SECOND NOVELTY CLOCK AS A BUILD GATE):
+// the retention research (AIR 2025: median 38% at 3-5 min) puts the mid-film
+// cliff where this film's long groups live; the novelty audit fails any
+// group whose sampled windows share fewer than two changed elements. Wired
+// into the --gate chain beside the collision and feed gates.
+if (process.argv.includes('--gate') && fs.existsSync(path.join(REPO, 'tools', 'novelty-audit.mjs'))) {
+  console.log('gate: novelty audit (8s windows, >=2 changed elements)...');
+  const rNov = spawnSync('node', [path.join(REPO, 'tools', 'novelty-audit.mjs'), BUILD, CUT], { stdio: 'inherit', cwd: REPO, env: process.env });
+  if (rNov.status !== 0) {
+    console.error('NOVELTY GATE FAILED — a group holds <2 changed elements per 8s window. Fix before shipping.');
+    process.exit(1);
+  }
+  console.log('novelty gate passed.');
+}
 if (process.argv.includes('--gate')) {
   console.log('gate: sweeping the cut with the collision guard...');
   const rGate = spawnSync('node', [path.join(REPO, 'scripts', 'render-gate.mjs'), BUILD, CUT], { stdio: 'inherit', cwd: REPO, env: process.env });

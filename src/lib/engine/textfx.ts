@@ -444,7 +444,7 @@ export function drawCaptions(
       }
       if (style.mode === 'karaoke' && activeW) {
         const sweep = clamp01((tMs - w.t) / Math.max(w.d, 80));
-        ctx.fillStyle = PALETTE.up;                       // v5: teal karaoke sweep
+        ctx.fillStyle = PALETTE.goldDeep;                 // F-32: the karaoke sweep joins the gold system (the one stray accent hue retired)
         roundRect(ctx, x - 2, y + fontSize * 0.6, (ww + 4) * easeOutQuad(sweep), 8, 4);
         ctx.fill();
       }
@@ -703,10 +703,14 @@ export function drawChapterCard(
     ctx.globalAlpha = a * wp;
     ctx.beginPath();
     ctx.moveTo(px, sy + 6);
-    ctx.lineTo(px, sy - 148);
+    ctx.lineTo(px, sy - 196);
     ctx.stroke();
     ctx.save();
-    ctx.translate(px, sy - 148);
+    // F-31 (QC report — THE WALKER OVERLAPS THE SIGN BOARD): at sy-148 the
+    // board's bottom edge (704) met the 0.55-rig walker's head apex (~704)
+    // on entry frames. The pole extends 48px higher — the board rides at
+    // 600-656, fully clear of the walking figure at every frame of the walk.
+    ctx.translate(px, sy - 196);
     ctx.rotate(-0.05);
     const label = 'THIS WAY';
     setFont(ctx, 26, 700);

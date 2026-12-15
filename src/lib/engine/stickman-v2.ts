@@ -96,6 +96,13 @@ const BODY_MASS = '#143829';
 // trouser joins the ink family: one step lighter than the near-limb ink
 // (#232E27), never sage-khaki — legs and shoes draw as one system.
 const OUTFIT = { tee: '#0E2F24', vest: '#B08A1E', trouser: '#35423B' } as const;
+// F-19 (QC report — THE SCARF READS AS A STAIN ON THE KILL CARD): on the
+// film's one dark register the brand scarf's gold sank two registers into
+// the emerald slab. panelDark rigs lift the scarf toward the ivory limb
+// register (the same lift the limbs use) — one light edge per figure, the
+// scarf still reads as the scarf.
+const scarfColFor = (panelDark?: boolean): string =>
+  panelDark ? hexLerp(OUTFIT.vest, '#E8DFC8', 0.5) : OUTFIT.vest;
 // P0-4 (upgrade report — ONE GOLD RULE): the vest panel demotes one step
 // (#C9A227 -> #B08A1E) so the scarf knot + tail are the frame's ONLY
 // bright gold on the body — the silhouette reads "the gold scarf" first,
@@ -1832,6 +1839,21 @@ export function drawStickmanV2(
       shoulderDrop: (pose0.shoulderDrop ?? 0) - 2,
     };
   }
+  // P0-F (upgrade kit — THE UPRIGHT SUIT): the suit variant inherited the
+  // idle pose's full lean + pelvis tilt, so both cold-open decision-makers
+  // rendered as slumped, bowing silhouettes (verified on the build-b strip).
+  // The suit carries himself upright: the lean and hip tilt pull back one
+  // register, shoulders level — posture joins tie + mass as the suit's
+  // silhouette language.
+  if (r.variant === 'suit') {
+    pose0 = {
+      ...pose0,
+      lean: (pose0.lean ?? 0) - 4,
+      pelvisTilt: (pose0.pelvisTilt ?? 0) - 5,
+      shoulderDrop: (pose0.shoulderDrop ?? 0) - 2,
+      headTilt: (pose0.headTilt ?? 0) - 1,
+    };
+  }
   if (r.variant === 'worker') {
     pose0 = {
       ...pose0,
@@ -1844,7 +1866,18 @@ export function drawStickmanV2(
     };
   }
   {
-    const feedAmp = scale < 1.4 ? 1.4 : 1;
+    // U-10 (QC report Part 3 — THE MOTION-REGISTER TABLE): one pose set ran
+    // 0.6-2.65 rigs; in the 1.2-1.8 band the 78-140° arms read as thin rods
+    // with big mittens. The amp now rides a keyed band table (the report's
+    // own numbers): small rigs exaggerate lean/stride (alive at every
+    // staging), hero rigs run the certified register.
+    const MOTION_BANDS = [
+      { max: 1.2, poseAmp: 1.45 },
+      { max: 1.8, poseAmp: 1.15 },
+      { max: 9.9, poseAmp: 1.0 },
+    ];
+    const motionBand = MOTION_BANDS.find((b) => scale <= b.max) ?? MOTION_BANDS[2];
+    const feedAmp = motionBand.poseAmp;
     const walkAmp = scale < 1.4 && r.walkPhase !== undefined ? 1.35 : 1;
     if (feedAmp > 1) {
       pose0 = {
@@ -2597,7 +2630,7 @@ export function drawStickmanV2(
     if (scarfK > 0) {
       ctx.save();
       ctx.globalAlpha *= scarfK;
-      scarfTail(ctx, neckX - 3, neckY + 12, wave0 * 0.5, r.scarfTone ?? PALETTE.gold, '#A8851B',
+      scarfTail(ctx, neckX - 3, neckY + 12, wave0 * 0.5, r.panelDark ? scarfColFor(true) : (r.scarfTone ?? PALETTE.gold), r.panelDark ? '#D8CFA8' : '#A8851B',
         t, seed, r.walkPhase !== undefined ? 3.2 : 1, 1 + talkEnv0 * 1.4, Math.max(3.5, 4.5 / scale));
       ctx.restore();
     }
@@ -3539,7 +3572,15 @@ export function drawStickmanV2(
     // readable. Benchmark: a presenter never occludes their own face with
     // a prop (Part 3 U3).
     const chestY = groundY - 150 * scale;
-    const cardAnchorY = hand.ey - 26 < chestY + 40 ? chestY : hand.ey - 26;
+    let cardAnchorY = hand.ey - 26 < chestY + 40 ? chestY : hand.ey - 26;
+    // P0-B (upgrade kit — THE PROP NEVER PLATES READING TEXT): the held
+    // card's own rect joins the keep-out test. When the card's anchor band
+    // lands inside any registered reading rect (a bar-row label, a ledger
+    // value), the card re-anchors to the HIP band — below the label row,
+    // still attached to the grip, never over the words.
+    if (keepout.handBlocked(hand.ex + 30, cardAnchorY - 6, cx, groundY, scale, 88)) {
+      cardAnchorY = groundY - 84 * scale;
+    }
     notePropDraw('holdCard');
     ctx.save();
     // U-S4: when the type-column law fires, the card re-anchors to the
@@ -4530,7 +4571,14 @@ export function drawStickmanV2(
   // carry ~20px of solid ink into the 320px head window (the face-ink gate
   // measured 0px BEFORE), and they END the head-style drift the audit
   // convicted — the host is now THE character with the glasses, everywhere.
-  if (ivory) {
+  // P0-E (upgrade kit — ONE SIGNATURE FEATURE): the host's round wire
+  // glasses are the channel's identifying feature. Drawn on EVERY ivory
+  // head, they put the narrator's face on the whole cast — Gates, Ballmer
+  // and Cuban all shipped as "the host twice" (the U-AUDIT C-05 twin read,
+  // re-confirmed on the current render). The wire now draws on the
+  // unvariant narrator only; the prof keeps his own bold lens block, the
+  // suit carries the tie, the worker the cap.
+  if (ivory && !r.variant) {
     ctx.strokeStyle = rgba(ink, 0.9);
     // P1 U4 (THUMBNAIL-FACE PARITY — THE LARGER GLASSES WIRE): the FP0
     // 2.6px wire vanished against the thumbnail's bold rims — the parity

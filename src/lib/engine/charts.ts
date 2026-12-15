@@ -1251,7 +1251,10 @@ export function barRow(
       ctx.fillStyle = PALETTE.goldWash;
       roundRect(ctx, tagX + 108, tagY, tw + 30, 34, 17);
       ctx.fill();
-      ctx.fillStyle = PALETTE.goldDeep;
+      // F-26 (QC report — THE WINNER LINE HALF-DISSOLVED): goldDeep on the
+      // gold wash measured ~3.2:1. Ink on the same wash is ~9:1 — the
+      // winner's verdict reads from the back row.
+      ctx.fillStyle = PALETTE.ink;
       ctx.fillText(opts.tag, tagX + 123, tagY + 24);
       ctx.globalAlpha = 1;
     }

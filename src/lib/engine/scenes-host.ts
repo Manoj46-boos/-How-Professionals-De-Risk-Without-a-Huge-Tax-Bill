@@ -566,6 +566,14 @@ export function hostSceneV2(g: SceneCtx): void {
   // stickman-v2 draw pass). Benchmark: nothing occludes the film's serif
   // display type, ever (premium broadcast rule).
   registerKeepOut(hx2 - 12, 176, W - hx2 - 150, ruleY + 78 - 176, 'hostV2:headline');
+  // F-09 (QC report — THE FOUR IDENTICAL REPRISES): declared before the
+  // take blocks so every pose path sees it. Each reprise closes its chapter
+  // in its OWN register — present → point → think → wave — and the gaze
+  // line alternates with it: two changed elements per window (pose + gaze),
+  // the report's novelty benchmark.
+  const rpR = Number(g.s.reprise ?? 0);
+  const REPRISE_REGISTERS = [POSES.present, POSES.pointR, POSES.think, POSES.wave];
+  const rpLook = rpR > 0 && rpR % 2 === 0 ? 0.35 : 0.8;
   const nodP = g.speaking ? nodPulse(g.beatT, g.wordTimes) : 0;
   const talk = g.speaking ? talkAt(g.beatT, g.wordTimes) : 0;
   // 100-JUDGE PANEL / Phase 2 item 4 — TAKE GRAMMAR WIRING (report §6
@@ -600,6 +608,12 @@ export function hostSceneV2(g: SceneCtx): void {
   // P1-6 (audit Table 3): the word-accent SMEAR — in the word's strike
   // window only (fix 13) — paused during the walk settle.
   const smr = g.speaking ? accentPulse(g.beatT, g.wordTimes, g.wordTexts) * (walkPhase !== undefined ? 0 : 1) : 0;
+  // F-09 (QC report — THE FOUR IDENTICAL REPRISES): each reprise closes its
+  // chapter in its OWN register — present → point → think → wave, the gaze
+  // line alternating with it. Two changed elements per window (pose + gaze),
+  // the report's novelty benchmark; blendPose keeps the take grammar intact.
+  const rpPose = rpR > 0 ? REPRISE_REGISTERS[rpR % 4] : undefined;
+  if (rpPose) pose = blendPose(pose, rpPose, 0.6);
   // AUDIT-ROUND-2 (fix 10 — ONE SCALE REGISTRY): the editorial host joins
   // the canonical presenting scale — 2.10 → 2.05, faceScale REMOVED (the
   // audit: "faceScale reserved for reaction windows only"; A4 convicted
@@ -679,7 +693,7 @@ export function hostSceneV2(g: SceneCtx): void {
     // at the 0.585 ground the 2.4× host's head topped out at 56px headroom
     // (5%); the shared 0.62 ground restores the ~9% the probe gate wants.
     ctx, hx, HOST_GROUND(H), HOST_SCALE * (1 - 0.027 * walkShrinkK), t,
-    { pose, alpha: 0.85 + 0.15 * clamp01(g.sceneT / 180), look: 0.8, scarf: true, nod: nodP, talk, smear: smr, walkPhase, squash: walkPhase !== undefined ? walkStrike(walkPhase) : 0, parallax: true, parallaxAmt: 0.55, // P2-4: hero moment — clear space, deep differential
+    { pose, alpha: 0.85 + 0.15 * clamp01(g.sceneT / 180), look: rpLook, scarf: true, nod: nodP, talk, smear: smr, walkPhase, squash: walkPhase !== undefined ? walkStrike(walkPhase) : 0, parallax: true, parallaxAmt: 0.55, // P2-4: hero moment — clear space, deep differential
       // U13/U14: the hand touches what the voice narrates — on the chip or
       // the tile, per the report's contact policy.
       contact: verbRule ? undefined : (chipContact ?? tileContact),
@@ -1003,7 +1017,12 @@ export function hostSceneV2(g: SceneCtx): void {
     // crossing the frame edge — the wider column shift demanded it.
     const fw = W - hx2 - 240;
     const fh = 152;
+    // F-11 (QC report — THE FIST ABUTS THE CARD): the exhibit card's plate
+    // was registered only for the guard; the hero's raised fist parked ON
+    // its left edge (the 'almost touching' zone). registerKeepOut feeds the
+    // HAND re-solve — the fist now parks outside the card with visible air.
     registerRect('hostV2:kfig', fx0, fy0, fw, fh);
+    registerKeepOut(fx0, fy0, fw, fh, 'hostV2:kfig');
     card(ctx, fx0, fy0, fw, fh, { r: 24 });
     // GILDED LEDGER — THE SIX EXITS LADDER: the host's presented exhibit
     // is this film's own brand object — six ascending gold bars (one per

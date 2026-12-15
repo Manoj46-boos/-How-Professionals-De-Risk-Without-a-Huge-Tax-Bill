@@ -309,7 +309,7 @@ export const POSES: Record<string, Pose> = {
   // past the near elbow (lAL 105 → 118, fist climbs to -171) — two
   // separated fist masses, two elbow points, a readable X. Hands are the
   // GRIP glyph (closed contact).
-  crossed: { ...base(), lean: 2, headTilt: 4, lAU: -55, lAL: 118, rAU: 55, rAL: -80, lLU: -6, rLU: 8, rLL: 4, browAngle: 12, smile: 0.06, browRaise: 0.14, pelvisTilt: -2, shoulderDrop: 4, lHand: 'grip', rHand: 'grip' },
+  crossed: { ...base(), lean: 2, headTilt: 4, lAU: -48, lAL: 96, rAU: 48, rAL: -62, lLU: -6, rLU: 8, rLL: 4, browAngle: 12, smile: 0.06, browRaise: 0.14, pelvisTilt: -2, shoulderDrop: 4, lHand: 'grip', rHand: 'grip' }, // F-27: the fold opens a V-gap — one dark chest mass reads as a blob at feed; two separated forearms read as a refusal
 };
 
 /**

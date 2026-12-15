@@ -36,8 +36,19 @@ export function keepOutRects(): KeepOutRect[] {
 export function handBlocked(
   x: number, y: number, cx: number, groundY: number, scale: number, margin = 26
 ): { x: number; y: number; label: string } | null {
-  if (!rects.length) return null;
-  for (const r of rects) {
+  // P0-A (upgrade kit — THE OCCLUSION LAW CLOSES): scenes register their
+  // reading text through collision.registerText (scene titles, row labels,
+  // ledger values, axis bands), while the hand test above only saw the small
+  // registerKeepOut set — so a gesture hand swept through a row label or a
+  // ledger value with no re-solve (the distBars "catastrophic loss" defect).
+  // The test now reads BOTH registries; every rect the film declares guards
+  // the hands, at render time, on every frame.
+  const ALL: KeepOutRect[] = rects.concat(
+    ((collision as unknown as { readingRects?: () => Array<{ x: number; y: number; w: number; h: number; label?: string }> }).readingRects ?? (() => []))()
+      .map((r, i) => ({ x: r.x, y: r.y, w: r.w, h: r.h, label: r.label ?? 'reading:' + i }))
+  );
+  if (!ALL.length) return null;
+  for (const r of ALL) {
     const lx = (r.x - cx) / scale - margin / scale;
     const ly = (r.y - groundY) / scale - margin / scale;
     const lw = r.w / scale + (2 * margin) / scale;

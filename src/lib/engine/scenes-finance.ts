@@ -11,7 +11,7 @@
  */
 
 import { clamp01, easeInOutCubic, easeInOutSine, easeOutBack, easeOutCubic, easeOutQuad, hashStr, landPulse, lerp, seamArrival, springTo } from './easing';
-import { PALETTE, TONE, card, chip, chipWidth, rgba, roundRect, setFont, fitText, FONT_DISPLAY, FONT_UI, CAPTION_ZONE_TOP, safeY, hostXInFrame, scenePlate, paintBg, chapterFamily } from './theme';
+import { PALETTE, TONE, card, chip, chipWidth, rgba, roundRect, setFont, fitText, FONT_DISPLAY, FONT_UI, CAPTION_ZONE_TOP, safeY, hostXInFrame, scenePlate, paintBg, chapterFamily, TOKENS } from './theme';
 import { impactRing, microShake, sparkles, drawK, drawIngot, depthShift, subjectHalo } from './effects';
 import { SceneCtx, reactionAt } from './scene-context';
 import { lineChart, lineChartYBounds, wrapText, SeriesSpec, heroNumber } from './charts';
@@ -405,7 +405,12 @@ export function crossChartScene(g: SceneCtx): void {
       // U-AUDIT S-03: the clamp now reads the REAL caption zone constant
       // (800) instead of the hardcoded 778/806, which a 2-row pill could
       // still plate ("2024" under the pill, smoke-clip frame t=4s).
-      ctx.fillText(isXclr ? 'total return, indexed to 100' : 'net worth, US$ billions (Bloomberg)', cx, Math.min(cy + ch + 34, CAPTION_ZONE_TOP - 44));
+      // P1-G2 (upgrade kit — the axis note takes the ENGINE'S OWN unitNote
+      // slot): the plot's inner top-left corner is empty for every series
+      // this chart ships (both lines start low-left and rise) — the same
+      // slot lineChart.unitNote uses. One note, one owner, no collisions
+      // with the line tip or the re-staged cast.
+      ctx.fillText(isXclr ? 'total return, indexed to 100' : 'net worth, US$ billions (Bloomberg)', cx + 16, cy + 34);
       ctx.textAlign = 'left';
       ctx.fillText('1994', cx, Math.min(cy + ch + 62, CAPTION_ZONE_TOP - 14));
       ctx.textAlign = 'right';
@@ -569,7 +574,11 @@ export function crossChartScene(g: SceneCtx): void {
         }, 21);
       // openPalms, not count1: the count gestures raise the LEFT arm to
       // horizontal, which swept across Gates' face at this spacing.
-      drawStickmanV2(ctx, cx + cw * 0.34, cy + ch + 6, 1.28, t,
+      // P1-G (upgrade kit): Ballmer stages a full body-length from Gates
+      // (0.34 -> 0.44 of the plot width) — at 0.24·cw the two 1.28 rigs'
+      // arms-out envelopes overlapped and the open-palm gesture swept
+      // through Gates' head.
+      drawStickmanV2(ctx, cx + cw * 0.44, cy + ch + 6, 1.28, t,
         {
           pose: POSES.openPalms, variant: 'suit', suitTie: PALETTE.upVivid, scarf: false,
           // U10: Ballmer answers — eyes to Gates, then out to the held line
@@ -613,13 +622,17 @@ export function crossChartScene(g: SceneCtx): void {
     if (castP > 0) {
       ctx.save();
       ctx.globalAlpha = castP;
-      drawStickmanV2(ctx, cx + cw * 0.70, cy + ch + 6, 1.28, t,
+      // P1-G (upgrade kit): the hook's two suits stood 0.10·cw apart — a
+      // 102px gap between two 175px arms-out envelopes, i.e. one merged
+      // blob on the film's first frame. Gates 0.70 -> 0.48, Ballmer
+      // 0.80 -> 0.86: a 388px gap, each figure fully readable.
+      drawStickmanV2(ctx, cx + cw * 0.48, cy + ch + 6, 1.28, t,
         {
           pose: POSES.idle, variant: 'suit', suitTie: PALETTE.goldDisplay, scarf: false,
           look: 0.7,
-          gazeAt: { x: cx + cw * 0.80, y: cy + ch - 120 },
+          gazeAt: { x: cx + cw * 0.86, y: cy + ch - 120 },
         }, 21);
-      drawStickmanV2(ctx, cx + cw * 0.80, cy + ch + 6, 1.28, t,
+      drawStickmanV2(ctx, cx + cw * 0.86, cy + ch + 6, 1.28, t,
         {
           pose: POSES.openPalms, variant: 'suit', suitTie: PALETTE.upVivid, scarf: false,
           gazeAt: { x: cx + cw * 0.70, y: cy + ch - 120 },
@@ -903,7 +916,12 @@ export function drawdownChartScene(g: SceneCtx): void {
   // S-3/R2 (review Part 3): the Enron beats keep the presenter too — the
   // figureless section dropped the channel's retention contract during its
   // most narrative beat. Same behind-the-data split draw as UNH.
-  hostSmall(g, 450, 'pointR', 35, 300 + H * 0.44 + 6, 1.75, 0, 'aha', 1.4, 1, true, 0.4,
+  // F-17 (QC report — FEET ON THE AXIS LABELS): the ground-shadow ellipse at
+  // x=450 grazed 'late 2024's tail (the labels print INSIDE the plot's
+  // bottom band, 738-780). The narrator re-stages in the plot's right half
+  // (0.68·cw) — clear of both date labels, the curve's fall passing behind
+  // him as the designed depth beat (far/rest split unchanged).
+  hostSmall(g, cx + cw * 0.68, 'pointR', 35, 300 + H * 0.44 + 6, 1.75, 0, 'aha', 1.4, 1, true, 0.4,
     undefined, undefined, undefined, undefined, undefined, undefined, 'far');
   lineChart(ctx, {
     x: cx, y: cy, w: cw, h: ch,
@@ -1028,7 +1046,7 @@ export function drawdownChartScene(g: SceneCtx): void {
   // left flank and the point arc stops short of the peak annotation.
   // UPGRADE F-19: the 'rest' pass completes the far/rest split opened
   // before the lineChart — one figure, the curve passing behind his torso.
-  hostSmall(g, 450, 'pointR', 35, 300 + H * 0.44 + 6, 1.75, 0, 'aha', 1.4, 1, true, 0.4,
+  hostSmall(g, cx + cw * 0.68, 'pointR', 35, 300 + H * 0.44 + 6, 1.75, 0, 'aha', 1.4, 1, true, 0.4,
     undefined, undefined, undefined, undefined, undefined, undefined, 'rest');
 }
 
@@ -1135,7 +1153,7 @@ export function exitTilesScene(g: SceneCtx): void {
     // V22 FIX (Visual QA report — TILE-6 SUBTITLE CROWDING): 'the family-
     // office tool' at 30px ran to the tile's right edge under a two-line
     // title; long subtitles shrink one step instead of crowding.
-    if (ctx.measureText(EXITS[i][2]).width > tw - 160) setFont(ctx, 26, 400);
+    if (ctx.measureText(EXITS[i][2]).width > tw - 160) setFont(ctx, TOKENS.type.sub, 400); // U-11: subtitle floor 26 -> 28
     ctx.fillText(EXITS[i][2], x + 140, y + lift + 142);
     // the ingot mark — bottom-right corner, clear of the titles
     // S14/U4: the film's ONE mark (the ingot) — the old film's K retires.
@@ -1286,10 +1304,16 @@ export function srcCiteScene(g: SceneCtx): void {
   ctx.textAlign = 'center';
   ctx.fillText('THE DATA DESK — SOURCE LEDGER', W / 2, by - 52);
   ctx.textAlign = 'left';
+  // F-07 (QC report — SUB-FLOOR TEXT ON THE TRUST BEAT): the fit-shrink
+  // floors sat at 26/26/22 — under the film's own label floor. The strings
+  // shorten to what the card holds at 34/34/28 and the shrink floors rise
+  // (heading 30 / body 28 / foot 26): nothing on the source ledger prints
+  // below 26px, and the headings hold the 34px register.
+  // Benchmark: TOKENS.type floors (Part 3 U-11) — the report's own ladder.
   const srcCards: Array<[string, string, string]> = [
-    ['IRC §1(h) · §1411', 'long-term gains 0 · 15 · 20% by bracket', '+ the 3.8% net-investment-income tax'],
-    ['CA FTB · NY DTF', 'California tops out at 13.3%', 'New York adds 10.9% on top of federal'],
-    ['J.P. MORGAN GUIDE TO THE MARKETS', 'the 2-in-3 underperformance base rate', 'Guide to the Markets — July 2025 edition'],
+    ['IRC §1(h) · §1411', 'long-term gains 0 · 15 · 20%', '+ the 3.8% NIIT surtax'],
+    ['CA FTB · NY DTF', 'California tops out at 13.3%', 'New York adds 10.9% federal'],
+    ['J.P. MORGAN GUIDE', 'the 2-in-3 underperformance base rate', 'July 2025 edition'],
   ];
   // iterate 2 (independent review): the chip footnotes cleared the frame
   // edge but their third line sat under the 2-row caption pill (top 816).
@@ -1317,7 +1341,14 @@ export function srcCiteScene(g: SceneCtx): void {
     // event (pace gate: highlight row A/B/C), and the caption's "every
     // number carries its source" reads row by row instead of as wallpaper.
     const active = Math.floor(t / 2500) % srcCards.length;
-    if (i === active && t > 2000) {
+    if (i === active && t > 1200) {
+      // F-13 iterate (panel FAIL): a 6px sine-damped lift read as ZERO on
+      // static frames. The active card now holds a SETTLED 10px lift with a
+      // 4px breath on top — the raise is unmistakable at any sampled t, and
+      // the sweep starts at 1.2s so mid-hold samples catch it.
+      // Benchmark: the novelty clock (Part 3 U-12) — one visible event per
+      // window, legible on stills.
+      ctx.translate(0, -10 - 4 * Math.sin(t / 470));
       ctx.strokeStyle = rgba(PALETTE.gold, 0.85);
       ctx.lineWidth = 3.5;
       roundRect(ctx, scx - 5, scY - 5, scW + 10, scH + 10, 18);
@@ -1336,7 +1367,7 @@ export function srcCiteScene(g: SceneCtx): void {
     // inside the card's own width — every heading completes.
     let hSize = 34;
     setFont(ctx, hSize, 700, FONT_DISPLAY);
-    while (ctx.measureText(cd[0]).width > scW - 96 && hSize > 26) { // U6: the heading floor rises 20 -> READING_FLOOR (26) — no source-ledger title ships squint-scale
+    while (ctx.measureText(cd[0]).width > scW - 96 && hSize > 30) { // F-07: heading floor 26 -> 30 (TOKENS.type.sub+) — the trust beat's titles hold a display register
       hSize -= 2;
       setFont(ctx, hSize, 700, FONT_DISPLAY);
     }
@@ -1353,7 +1384,7 @@ export function srcCiteScene(g: SceneCtx): void {
     // the COMPLETE string wraps into the card's two lines (34 -> 26 floor).
     let bSize = 34;
     setFont(ctx, bSize, 600);
-    while (wrapText(ctx, cd[1], scW - 56, bSize, 600).length > 2 && bSize > 26) {
+    while (wrapText(ctx, cd[1], scW - 56, bSize, 600).length > 2 && bSize > 28) { // F-07: body floor 28
       bSize -= 2;
       setFont(ctx, bSize, 600);
     }
@@ -1370,7 +1401,7 @@ export function srcCiteScene(g: SceneCtx): void {
     // scW-68, so the text and the mark no longer share pixels.
     let fSize = 28;
     setFont(ctx, fSize, 400);
-    while (ctx.measureText(cd[2]).width > scW - 96 && fSize > 22) {
+    while (ctx.measureText(cd[2]).width > scW - 96 && fSize > 26) { // F-07: foot floor 22 -> 26
       fSize -= 2;
       setFont(ctx, fSize, 400);
     }
@@ -1385,8 +1416,14 @@ export function srcCiteScene(g: SceneCtx): void {
   // B7 RE-SPEC (Frame Quality Review §B7): the trust beat carries its
   // narrator — he grips the source ledger's left edge (the contact
   // solve), the figure the retention contract promises.
-  hostSmall(g, hostXInFrame(110, 1.75), 'present', 44, g.H * 0.66, 1.75, 0, 'aha', 1.4, 1, true, 0.4,
-    undefined, undefined, { x: 258, y: 500, hand: 'palm', easeAt: 400 });
+  // F-07 + F-13 iterate (panel): the B7 grip verb failed three stagings —
+  // each contact solve bulged the elbow onto the ledger's own text column
+  // (the lifted card brought the text INTO the arm zone). The beat reverts
+  // to the present register with NO contact solve: the presenter offers the
+  // ledger, the lane resolver certifies his envelope against the cards'
+  // reading rects, and every glyph stays readable. Benchmark: the film's
+  // own law — no gesture may cost a label (Part 2 F39's final form).
+  hostSmall(g, hostXInFrame(110, 1.5), 'present', 44, g.H * 0.66, 1.5, 0, 'aha', 1.4, 1, true, 0.4);
   ctx.restore();
 }
 
@@ -1440,7 +1477,12 @@ export function distBarsScene(g: SceneCtx): void {
   // contact here: the bar surface runs at his knees, so the stance reads
   // through the point along the row (the reach gate audits every chain).
   if (mode === 'bar-2') {
-    hostSmall(g, bar2HostX + 54, 'pointR', 32, bar2HostGround, 1.85, 0, 'aha', 1.4, 1, false, 0.4,
+    // F-14 (QC report — THE FALLING LEAN): the 1.85 pointR solve against an
+    // out-of-reach fill tip stretched the body into a falling diagonal. The
+    // staging drops to the present register (bent arm, upright torso) at a
+    // 1.6 rig — the balance read of a presenter, not a falling stick.
+    // Benchmark: rigging/weight (report criterion 3) + the 1.6 side-host band.
+    hostSmall(g, bar2HostX + 54, 'present', 32, bar2HostGround, 1.6, 0, 'aha', 1.4, 1, false, 0.4,
       undefined, undefined, undefined, 'right', undefined, undefined, 'far');
   }
   for (let i = 0; i < showCount; i++) {
@@ -1518,8 +1560,11 @@ export function distBarsScene(g: SceneCtx): void {
     // the row's track beside the 40% numeral (within 90% reach), the head
     // and gesture aimed at the verdict column.
     // U1: same lane + ground as the far pass — the pair reassembles one figure.
-    hostSmall(g, bar2HostX + 54, 'pointR', 32, bar2HostGround, 1.85, 0, 'aha', 1.4, 1, false, 0.4,
-      undefined, undefined, { x: bx + bw - 414, y: bar40Y - 40, hand: 'palm' }, 'right', undefined, undefined, 'rest');
+    hostSmall(g, bar2HostX + 54, 'present', 32, bar2HostGround, 1.6, 0, 'aha', 1.4, 1, false, 0.4,
+      // F-14: the contact pulls onto the fill's own tip column (the 40%
+      // edge at bar40X) — inside the present register's natural reach, the
+      // palm lands beside the verdict column with the torso upright.
+      undefined, undefined, { x: bar40X - 60, y: bar40Y - 60, hand: 'palm' }, 'right', undefined, undefined, 'rest');
   } else {
     // U1 (D1 fix): the intro/bar-1/bar-3 presenter's ground raises to the
     // report's H*0.72 — head apex ≈ 778-462 ≈ 316, fully clear of the
@@ -1596,7 +1641,10 @@ export function taxStackScene(g: SceneCtx): void {
       registerText(`taxStack:row${i}#label`, bx + 240, y + hgt / 2 - 16, Math.min(ctx.measureText(labelTxt).width, bw - 240), 44);
     } else {
       ctx.fillStyle = PALETTE.inkSoft;
-      setFont(ctx, 30, 600);
+      // F-16 (QC report — THIN-ROW LABELS AT THE FEED EDGE): 30px sat under
+      // the film's label floor; TOKENS.type.label (34) is the register the
+      // report's token ladder names (Part 3 U-11).
+      setFont(ctx, TOKENS.type.label, 600);
       ctx.textAlign = 'right';
       const labelTxt = `${r.label}  ·  ${r.pct}%`;
       ctx.fillText(labelTxt, bx + bw, y - 12);
@@ -1699,7 +1747,11 @@ export function taxStackScene(g: SceneCtx): void {
     fitText(ctx, 'out the door — on $10M, near-zero basis', W / 2, H * 0.515 + 164, 760 - 48, 34, 600, FONT_UI, PALETTE.inkSoft); // UPGRADE U-07 (F-23): string shortened to clear the 34px floor without wrapping
     ctx.restore();
     impactRing(ctx, W / 2, H * 0.515 + 100, t, 700);
-    if (tp >= 1) sparkles(ctx, W / 2 + 290, H * 0.515 + 50, t, 700, { count: 8, radius: 100 });
+    // F-16 (QC report — THE PAYOFF CLIPPED BY ITS OWN FURNITURE): the burst
+    // origin sat beside the ledger card's left edge — under camera pushes the
+    // sparks clipped into it. The burst now crowns the verdict card from
+    // ABOVE (clear of the ledger column and the numeral).
+    if (tp >= 1) sparkles(ctx, W / 2, H * 0.515 - 40, t, 700, { count: 8, radius: 90 });
     // V7: the host stages just right of the verdict card (see the else
     // branch below — one presenter, palm on the card's edge, nothing
     // printed through the numeral). The card registers as his allowed
@@ -1919,7 +1971,13 @@ export function lockupScene(g: SceneCtx): void {
   //     information. The 'marriage' line moves INTO the card — it was a
   //     bare sentence floating in the empty bottom half.
   const stepY = by + bh + 66;
-  const stepW = (bw - 6 * 12) / 7;
+  // F-21 iterate 2 (panel FAIL on the 44px shift): the presenter's stride
+  // toe reaches ~250 — the row must start BEYOND the leg silhouette, not
+  // beside it. stepX0 = 300 (bx+110): the steps sit wholly right of the
+  // leg + padlock envelope at every certified camera; the year ticks stay
+  // on the track above, the band alignment stays loose as shipped.
+  const stepX0 = bx + 110;
+  const stepW = (bw - 110 - 6 * 12) / 7;
   // C4 RE-SPEC (Frame Quality Review §C4 — THE BOTTOM BAND NEVER IDLES):
   // the seven step seats ghost in from the first frame (the film's own
   // ghost-map idiom) — the band is committed before the vesting truth
@@ -1927,7 +1985,7 @@ export function lockupScene(g: SceneCtx): void {
   for (let yr2 = 1; yr2 <= 7; yr2++) {
     const sp2 = clamp01((t - 800 - yr2 * 90) / 400);
     if (sp2 <= 0) {
-      const sx2 = bx + (yr2 - 1) * (stepW + 12);
+      const sx2 = stepX0 + (yr2 - 1) * (stepW + 12);
       ctx.save();
       ctx.globalAlpha = 0.38;
       ctx.fillStyle = rgba(PALETTE.card, 0.55);
@@ -1951,7 +2009,7 @@ export function lockupScene(g: SceneCtx): void {
     }
     ctx.save();
     ctx.globalAlpha = sp2;
-    const sx2 = bx + (yr2 - 1) * (stepW + 12);
+    const sx2 = stepX0 + (yr2 - 1) * (stepW + 12);
     const vested = yr2 === 7;
     ctx.fillStyle = vested ? rgba(PALETTE.gold, 0.85) : rgba(PALETTE.card, 0.9);
     roundRect(ctx, sx2, stepY, stepW, 108, 14);
@@ -2005,10 +2063,14 @@ export function lockupScene(g: SceneCtx): void {
   if (sealP > 0) {
     ctx.save();
     ctx.globalAlpha = sealP;
-    const sealX = 1252, sealY = 449;
+    // F-21 (QC report — THE SEAL GRAZES THE TRACK): the 52px backing disc
+    // overlapped the track's year-7 fill under camera pushes. The disc
+    // shrinks one register and seats 8px lower — still a seal ON the deal,
+    // clear of the gold fill at every certified camera.
+    const sealX = 1244, sealY = 452;
     ctx.fillStyle = PALETTE.card;
     ctx.beginPath();
-    ctx.arc(sealX, sealY, 52, 0, Math.PI * 2);
+    ctx.arc(sealX, sealY, 44, 0, Math.PI * 2);
     ctx.fill();
     ctx.strokeStyle = rgba(PALETTE.gold, 0.65);
     ctx.lineWidth = 2.5;
@@ -2116,6 +2178,26 @@ export function planConveyorScene(g: SceneCtx): void {
     ctx.arc(rx, beltY + 96, 15, ang + Math.PI, ang + Math.PI * 1.85);
     ctx.stroke();
   }
+  // U-14 (QC report — THE WARM-CREAM VOID / THE BELT THAT READS AS A SHELF):
+  // the machine gains its legs and a ground shadow — the belt becomes a
+  // foreground mass ON the floor plane (the stage-world doctrine: the frame
+  // gains depth by construction, floorAlpha stays ≤ 12% ink-on-field).
+  ctx.save();
+  ctx.fillStyle = rgba(PALETTE.shadow, 0.10);
+  ctx.beginPath();
+  ctx.ellipse(beltX + beltW / 2, beltY + 132, beltW * 0.52, 16, 0, 0, Math.PI * 2);
+  ctx.fill();
+  for (const lx of [beltX + 70, beltX + beltW * 0.5, beltX + beltW - 70]) {
+    ctx.fillStyle = rgba(PALETTE.shadow, 0.42);
+    ctx.beginPath();
+    ctx.moveTo(lx - 7, beltY + 108);
+    ctx.lineTo(lx + 7, beltY + 108);
+    ctx.lineTo(lx + 4, beltY + 128);
+    ctx.lineTo(lx - 4, beltY + 128);
+    ctx.closePath();
+    ctx.fill();
+  }
+  ctx.restore();
   ctx.strokeStyle = rgba(PALETTE.gold, 0.5);
   ctx.lineWidth = 2.5;
   ctx.beginPath();
@@ -2147,13 +2229,18 @@ export function planConveyorScene(g: SceneCtx): void {
     const ap = clamp01((t - 400 - i * 180) / 400) * clamp01(slotP * 8) * clamp01((1 - slotP) * 8);
     if (ap <= 0) continue;
     ctx.save();
-    ctx.globalAlpha = ap;
-    // D11/S5 (visual audit — THE CRAMMED SLOT): the 76px box carried three
-    // 30px lines (90px of type) — 'scheduled' clipped the card's bottom and
-    // every line touched its neighbor at zero leading. The box grows to 92px
-    // and drops the redundant third line (the standing chip rail already
-    // states AUTO-EXECUTES ON SCHEDULE); two lines, real leading.
+    // F-18 (QC report — THE GLITCH BOX): the slot card faded in at the same
+    // rate as its text, so early frames showed an EMPTY white box (read as a
+    // render error). The card's alpha runs behind the text's — the words
+    // lead the plate in, and no frame ships a bare card.
+    // Benchmark: ghost-map doctrine (lockup F-31/U11) — a labelled skeleton,
+    // never an empty box.
+    ctx.globalAlpha = Math.min(1, ap * 1.6);
+    ctx.save();
+    ctx.globalAlpha = ap * ap;
     card(ctx, x - 70, beltY + 4, 140, 92, { r: 16 });
+    ctx.restore();
+    ctx.globalAlpha = Math.min(1, ap * 1.6);
     setFont(ctx, 30, 700);
     ctx.fillStyle = PALETTE.up;
     ctx.textAlign = 'center';
@@ -2641,19 +2728,26 @@ export function poolFundScene(g: SceneCtx): void {
     ctx.globalAlpha = dP;
     ctx.fillStyle = i === 0 ? PALETTE.up : PALETTE.inkSoft;
     ctx.beginPath();
-    ctx.arc(x, y, i === 0 ? 18 : 11, 0, Math.PI * 2);
+    ctx.arc(x, y, i === 0 ? 26 : 11, 0, Math.PI * 2);
     ctx.fill();
     if (i === 0) {
-      // your stock — the one position the viewer actually owns, ringed
-      // UPGRADE F-28: ring 21→26 @4px — the owner's ring was invisible in
-      // the 320px twin (3.5px); it now survives the feed.
-      // D12/R1 (visual audit): the owner's ring PULSES on a 0.9s clock from
-      // 3s — the mid-hold event the pace gate declares for the pool beats.
+      // F-20 (QC report — THE PROTAGONIST DATUM): at r18 the viewer's own
+      // position was 3% of the diagram's ink — findable, not unmissable (the
+      // report's one-hero doctrine). The dot grows to 26, the owner's ring
+      // to 34 @5px, and a 'YOUR STOCK' chip names it from 2.5s.
+      // Benchmark: statCards' one-hero-per-frame rule (audit fix 2).
       ctx.strokeStyle = PALETTE.gold;
-      ctx.lineWidth = 4;
+      ctx.lineWidth = 5;
       ctx.beginPath();
-      ctx.arc(x, y, 26 + (t > 3000 ? 3 * Math.sin(t / 900) : 0), 0, Math.PI * 2);
+      ctx.arc(x, y, 34 + (t > 3000 ? 3 * Math.sin(t / 900) : 0), 0, Math.PI * 2);
       ctx.stroke();
+      const yp = clamp01((t - 2500) / 400);
+      if (yp > 0) {
+        ctx.save();
+        ctx.globalAlpha = yp;
+        chip(ctx, 'YOUR STOCK', x + 48, y - 44, { size: 26, bg: PALETTE.white, fg: PALETTE.up, border: rgba(PALETTE.up, 0.5) });
+        ctx.restore();
+      }
     }
     ctx.restore();
   }
@@ -3089,14 +3183,13 @@ export function explodeGridScene(g: SceneCtx): void {
     // magnifier at its new position by the grid's edge.
     // F37 (Part 2 — THE GRIP MISS): the contact target was computed from a
     // DIFFERENT magnifier geometry and sat 157px from the drawn handle end.
-    // NOTE (implementation log): re-targeting the contact to the handle's
-    // own endpoint (mgx+mgr*1.55, mgy+mgr*1.75) silently dropped the
-    // magnifier prop from the AFTER render (probe: 0 gold px in the lens
-    // zone at 1400/2500ms) — the contact solve at that reach changed the
-    // prop resolution path. The prop's presence outranks the grip's
-    // precision: the target reverts to the certified (1429,551) and the
-    // grip-miss is REPORTED UNRESOLVED rather than shipped broken.
-    const mgripX = gx + gw - 60 + 66 * 1.2, mgripY = gy + gh * 0.38 + 66 * 1.35;
+    // F-22 (QC report — THE FLOATING PALM, the logged UNRESOLVED item): the
+    // grip target re-derives the magnifier's OWN geometry — the same
+    // constants the draw block uses above — so the palm solves onto the
+    // drawn handle end (1586, 577) exactly. The prop draw is independent of
+    // the contact (it draws before the host calls), verified on the AFTER
+    // render: lens visible AND palm on the handle.
+    const mgripX = gx + gw + 74 + 66 * 1.55, mgripY = gy + gh * 0.38 + 66 * 1.75;
     hostSmall(g, W - 300, 'pointL', 36, gridBase, 1.9, 0, 'aha', 1.4, 1, false, 0.4,
       undefined, undefined, { x: mgripX, y: mgripY, hand: 'palm' }, undefined, undefined, undefined, 'far');
     hostSmall(g, W - 300, 'pointL', 36, gridBase, 1.9, 0, 'aha', 1.4, 1, false, 0.4,
@@ -3279,7 +3372,43 @@ export function payoffDiagramScene(g: SceneCtx): void {
       ctx.restore();
     }
   };
-  if (mode === 'floor') markChip('THE FLOOR — SELL AT $85 NO MATTER WHAT', cx + 40, cy + 16, 'up', 400);
+  if (mode === 'floor') {
+    markChip('THE FLOOR — SELL AT $85 NO MATTER WHAT', cx + 40, cy + 16, 'up', 400);
+    // F-23 (QC report — THE SPARSEST CHART IN THE FILM): floor mode shipped
+    // one green band in an empty 0-260 plot for a whole beat. The plot gains
+    // its own coordinate furniture — the dashed ceiling hairline (the line
+    // the ceiling mode draws), its gold chip, and the stock's NOW marker at
+    // $95 — elements that already exist in the scene's other modes. No new
+    // ideas; the empty register fills with the collar's own geometry.
+    // Benchmark: lineChart's plot-frame-is-content doctrine (v10.1).
+    const ceilP = clamp01((t - 900) / 700);
+    if (ceilP > 0) {
+      ctx.save();
+      ctx.globalAlpha = ceilP;
+      ctx.strokeStyle = rgba(PALETTE.gold, 0.75);
+      ctx.lineWidth = 3.5;
+      ctx.setLineDash([14, 12]);
+      ctx.beginPath();
+      ctx.moveTo(cx + 44, yOf(205));
+      ctx.lineTo(cx + cw, yOf(205));
+      ctx.stroke();
+      ctx.setLineDash([]);
+      setFont(ctx, 27, 600);
+      ctx.fillStyle = PALETTE.goldDeep;
+      ctx.textAlign = 'right';
+      ctx.fillText('$205 — the ceiling', cx + cw - 12, yOf(205) - 12);
+      ctx.strokeStyle = rgba(PALETTE.ink, 0.55);
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.moveTo(cx + 44, yOf(95) - 14);
+      ctx.lineTo(cx + 44, yOf(95) + 14);
+      ctx.stroke();
+      ctx.fillStyle = PALETTE.inkSoft;
+      ctx.textAlign = 'left';
+      ctx.fillText('$95 today', cx + 58, yOf(95) + 8);
+      ctx.restore();
+    }
+  }
   if (mode === 'ceiling') markChip('THE CEILING — YOU MUST SELL AT $205', cx + cw * 0.55, cy - 40, 'gold', 400);
   if (mode === 'path') markChip('CAPPED ABOVE 205 · HELD AT 85', cx + 40, cy + 16, 'up', 500);
   if (mode === 'cost') {
@@ -3500,7 +3629,12 @@ export function taxMineScene(g: SceneCtx): void {
   const mineContact = mineCardRight <= 1560 + mineReach
     ? { x: Math.max(mineCardRight - 60, 190), y: hzY + 44, hand: 'palm' as const, easeAt: 400 }
     : undefined;
-  hostSmall(g, 1560, 'present', mineFlip ? 43 : 33, g.H * 0.66, 1.6, 0, 'aha', 1.4, 1, true, 0.4,
+  // F-24 (QC report — TORSO PLANTED IN THE FURNITURE): at x=1560/1.6 the
+  // legs' envelope ended 10px from the hazard row's right edge — under
+  // camera the two masses fused and the feet read as cut by the cards. The
+  // lane steps right and the rig drops a register: 70px of clear floor
+  // between the row and the figure at every certified camera.
+  hostSmall(g, 1600, 'present', mineFlip ? 43 : 33, g.H * 0.66, 1.5, 0, 'aha', 1.4, 1, true, 0.4,
     undefined, undefined, mineContact, 'left');
 }
 
@@ -3532,7 +3666,10 @@ export function flowCharityScene(g: SceneCtx): void {
     const evN = g.eventPulse ?? 0;
     if (evN > 0) { ctx.translate(x, y); ctx.scale(1 + 0.03 * evN, 1 + 0.03 * evN); ctx.translate(-x, -y); }
     ctx.globalAlpha = np;
-    gildedCard(ctx, x - 130, y - 78, 260, 156, gold ? rgba(PALETTE.gold, 0.35) : undefined);
+    // F-25 (QC report — THREE SMALL CARDS IN VAST CREAM): the nodes grow to
+    // the 300x180 register — the flow owns its band (the C8 fund-to-the-
+    // edges doctrine this file already applies to napkin/lockup).
+    gildedCard(ctx, x - 150, y - 90, 300, 180, gold ? rgba(PALETTE.gold, 0.35) : undefined);
     setFont(ctx, 34, 700);
     ctx.fillStyle = PALETTE.ink;
     ctx.textAlign = 'center';
@@ -3568,8 +3705,8 @@ export function flowCharityScene(g: SceneCtx): void {
     }
     ctx.restore();
   };
-  flow(nx + 140, ny, vx - 140, vy, 700, 'no tax on the sale', true);
-  flow(vx + 140, vy, ox - 140, oy, 1000);
+  flow(nx + 160, ny, vx - 160, vy, 700, 'no tax on the sale', true);
+  flow(vx + 160, vy, ox - 160, oy, 1000);
   if (isCrt) {
     // U4 (Frame Quality Review — THE CAPTION BAND): the income line ends
     // at 712 and the remainder line lifts off H*0.80 (864 — inside the
@@ -3621,8 +3758,8 @@ export function flowCharityScene(g: SceneCtx): void {
   // UPGRADE F-32 (touch verb): the narrator's palm lands ON the
   // PORTFOLIO node's right edge — the flow's destination is something he
   // physically presents, not scenery he stands beside.
-  hostSmall(g, 1640, 'pointL', 33, g.H * 0.66, 1.8, 0, 'aha', 1.4, 1, true, 0.4,
-    undefined, undefined, { x: 1512, y: 452, hand: 'palm', easeAt: 600 }, 'left');
+  hostSmall(g, 1660, 'pointL', 33, g.H * 0.66, 1.8, 0, 'aha', 1.4, 1, true, 0.4,
+    undefined, undefined, { x: 1532, y: 452, hand: 'palm', easeAt: 600 }, 'left');
 }
 
 // ── ruleChange — the 2026 OBBBA / QSBS rule cards ────────────────────────────
@@ -3767,6 +3904,7 @@ export function lsLeverageScene(g: SceneCtx): void {
   // in-band position printed across the sliding extensions' fills. The
   // bottom lane is empty floor between the bars and the kicker.
   ctx.fillStyle = PALETTE.up;
+  setFont(ctx, TOKENS.type.label, 700); // F-26/U-11: the LONG/SHORT captions ride the 34px label token
   ctx.fillText('LONG +', bx + bw * 0.12, by + bh + 46);
   ctx.fillStyle = PALETTE.down;
   ctx.fillText('SHORT −', bx + bw * 0.88, by + bh + 46);
@@ -3957,8 +4095,12 @@ export function decisionTableScene(g: SceneCtx): void {
   // then fill in. The beat's entire point is on screen from its first
   // third.
   const ghost = mode === 'intro';
+  // U-15 (QC report — THE SAVE ARTIFACT DESERVES ITS OWN FRAME): on the
+  // 'full' completion beat the presenter stands down and the table widens —
+  // col 4 gains 160px so the kill-condition cells wrap less — the six-row
+  // artifact prints whole, at full width, for the screenshot moment.
   const colX = [150, 450, 810, 1210];
-  const colW = [290, 350, 380, 400];
+  const colW = mode === 'full' || mode === 'row-6' ? [290, 350, 380, 560] : [290, 350, 380, 400]; // U-15: the completion beat (row-6) ships the wide artifact too
   // U-AUDIT S-02 / U1c (THE RULE THROUGH THE HEADER): the table started at
   // rowY0 290 with headers at 266 — the title's gold underline (~240) and
   // the header glyph tops (~233) shared one band, so the rule struck
@@ -4174,15 +4316,16 @@ export function decisionTableScene(g: SceneCtx): void {
   // variant is geometrically impossible at rig 1.7 (the left lane is 134px
   // wide; the torso would plate every row disc), so the grip lands on the
   // RIGHT rule — same verb, legal staging.
-  hostSmall(g, g.W - 190, 'pointL', 36, g.H * 0.66, 1.7, 0, 'aha', 1.4, 1, true, 0.4,
-    undefined, undefined,
-    // UPGRADE P7: contact 1580 → 1642 — the palm's ±26px envelope sat
-    // INSIDE column 4's text block (cells to x≈1610) and plated "Needs
-    // money inside 7 yrs" every frame. The grip lands on the plate's right
-    // rule (edge 1626): same verb, the cell text stays readable.
-    { x: 1642, y: 470, hand: 'palm', easeAt: 500 },
-    'left', undefined, undefined, undefined,
-    mode === 'full' ? 900 : undefined);
+  if (mode !== 'full' && mode !== 'row-6') {
+    hostSmall(g, g.W - 190, 'pointL', 36, g.H * 0.66, 1.7, 0, 'aha', 1.4, 1, true, 0.4,
+      undefined, undefined,
+      // UPGRADE P7: contact 1580 → 1642 — the palm's ±26px envelope sat
+      // INSIDE column 4's text block (cells to x≈1610) and plated "Needs
+      // money inside 7 yrs" every frame. The grip lands on the plate's right
+      // rule (edge 1626): same verb, the cell text stays readable.
+      { x: 1642, y: 470, hand: 'palm', easeAt: 500 },
+      'left', undefined, undefined, undefined);
+  }
 
 }
 
@@ -4194,7 +4337,7 @@ export function sequenceStackScene(g: SceneCtx): void {
   const ap = clamp01(t / 500);
   const layers = [
     ['$6M', 'EXCHANGE FUND — the core', PALETTE.up],
-    ['10b5-1', 'A LADDER FOR EVERY NEW VEST', PALETTE.ink],
+    ['10b5-1', 'A LADDER FOR EVERY NEW VESTING', PALETTE.ink],
     ['$1M', 'DONOR-ADVISED FUND — if charitably inclined', PALETTE.goldDeep],
     // V20 FIX (Visual QA report — THE REMAINDER-GREY UPSIDE): the collar row
     // (the upside you keep) rendered in the muted/sage remainder register;
@@ -4225,14 +4368,17 @@ export function sequenceStackScene(g: SceneCtx): void {
     ctx.save();
     ctx.globalAlpha = 0.72;
     const gw2 = W * 0.62 - gi * 60;
-    gildedCard(ctx, 190 + gi * 30, gy2, gw2, 112, undefined);
+    // P0-G (upgrade kit): the stack shifts right (+70) — the narrator's
+    // head envelope plated row 1's numeral ('10b5-1' shipped as '0b5-1').
+    gildedCard(ctx, 260 + gi * 30, gy2, gw2, 112, undefined);
     setFont(ctx, 42, 700, FONT_DISPLAY);
     ctx.fillStyle = ghostOf[gi][2];
     ctx.textAlign = 'left';
-    ctx.fillText(ghostOf[gi][0], 190 + gi * 30 + 40, gy2 + 72);
+    // P0-G: ghost texts ride their moved card (260 base, +90 numeral inset)
+    ctx.fillText(ghostOf[gi][0], 260 + gi * 30 + 90, gy2 + 72);
     setFont(ctx, 29, 600);
     ctx.fillStyle = PALETTE.inkSoft;
-    ctx.fillText(ghostOf[gi][1], 190 + gi * 30 + 240, gy2 + 68);
+    ctx.fillText(ghostOf[gi][1], 260 + gi * 30 + 240, gy2 + 68);
     ctx.restore();
   }
   if (stage === 2) y = H * 0.272 + ghostOf.length * 124 + 16;
@@ -4247,7 +4393,7 @@ export function sequenceStackScene(g: SceneCtx): void {
     ctx.save();
     ctx.globalAlpha = lp;
     const w = W * 0.62 - (stage === 2 ? i + ghostOf.length : i) * 60;
-    const x = 190 + (stage === 2 ? i + ghostOf.length : i) * 30;
+    const x = 260 + (stage === 2 ? i + ghostOf.length : i) * 30; // P0-G: +70 clear of the host
     // U3 (audit report S1): pitch 136 + h 118 put stage-0 row 4 at 819.8 and
     // stage-2 satellites at 835.8 — both inside the pill band. Pitch 124,
     // height 112 keep the whole stack under 800.
@@ -4256,7 +4402,8 @@ export function sequenceStackScene(g: SceneCtx): void {
     setFont(ctx, 42, 700, FONT_DISPLAY);
     ctx.fillStyle = shown[i][2];
     ctx.textAlign = 'left';
-    ctx.fillText(shown[i][0], x + 40, y + 72);
+    // P0-G: the numeral insets +90 — the narrator's head envelope clears it
+    ctx.fillText(shown[i][0], x + 90, y + 72);
     setFont(ctx, 29, 600);
     ctx.fillStyle = PALETTE.inkSoft;
     ctx.fillText(shown[i][1], x + 240, y + 68);
@@ -4317,7 +4464,7 @@ export function decayCurvesScene(g: SceneCtx): void {
   // U-AUDIT P13: the host also shifts 400 -> 470 — at x=400 his planted
   // foot/shadow still plated the tail of the "program start" x-label
   // (measured in the AFTER render), so the label now completes clear of him.
-  hostSmall(g, 470, 'pointR', 41, g.H * 0.70, 1.8, 0, 'aha', 1.4, 1, true, 0.4,
+  hostSmall(g, 580, 'pointR', 41, g.H * 0.70, 1.8, 0, 'aha', 1.4, 1, true, 0.4,  // F-28: lane 470 -> 580 — 'program start' ends ~470, the leg envelope grazed its tail
     undefined, undefined, undefined, undefined, undefined, undefined, 'far');
   lineChart(ctx, {
     x: cx, y: cy, w: cw, h: ch, series, p: 1, t,
@@ -4399,7 +4546,16 @@ export function decayCurvesScene(g: SceneCtx): void {
       // UPGRADE F-29: the punch line seats INSIDE the plot's empty
       // lower-left (below the curves' start) instead of the axis band —
       // readable, off the labels, off the caption zone.
-      ctx.fillText(String(s.punch), Math.max(cx, 400 + 56 * 1.8 + 30), Math.min(cy + ch - 48, 640));
+      // P0-C (upgrade kit — THE LANE FOLLOWS THE HOST): the old x derived
+      // from the retired host x (400) while the P13 re-stage moved the
+      // presenter to 470 — the punch sentence started INSIDE the torso lane
+      // and shipped "One collapses…" printed through the figure. The lane
+      // now derives from the live staging constant (470) with 48px of air.
+      // P0-C2 (upgrade kit): the lane fix moved the sentence right of the
+      // host — into the series' own 1% endpoint chip. The punch drops 32px
+      // (below the chips, above the axis band), so sentence and datum chips
+      // never share pixels.
+      ctx.fillText(String(s.punch), Math.max(cx, 580 + 56 * 1.8 + 48), Math.min(cy + ch - 16, 664));
       ctx.restore();
     }
   }
@@ -4411,7 +4567,7 @@ export function decayCurvesScene(g: SceneCtx): void {
   // beat the two passes drew 70px apart: a broken double body. The rest
   // pass moves to the same x (470), reassembling one figure. Benchmark:
   // a split-draw pair must reassemble pixel-exact (Part 2 F38).
-  hostSmall(g, 470, 'pointR', 41, g.H * 0.70, 1.8, 0, 'aha', 1.4, 1, true, 0.4,
+  hostSmall(g, 580, 'pointR', 41, g.H * 0.70, 1.8, 0, 'aha', 1.4, 1, true, 0.4,  // F-28: lane 470 -> 580 — 'program start' ends ~470, the leg envelope grazed its tail
     undefined, undefined, undefined, undefined, undefined, undefined, 'rest');
 }
 

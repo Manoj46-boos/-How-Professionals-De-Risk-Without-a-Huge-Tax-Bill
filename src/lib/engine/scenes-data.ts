@@ -6,7 +6,7 @@
  */
 
 import { clamp, clamp01, easeInOutCubic, easeOutBack, easeOutCubic, hash01, hashStr, lerp, seamArrival, springTo } from './easing';
-import { PALETTE, TONE, card, chip, chipWidth, rgba, roundRect, setFont, paintBg, glowBlob, scenePlate, chapterFamily, CAPTION_ZONE_TOP, TYPE_FLOOR, LABEL_FLOOR, FONT_DISPLAY, toneRoom, deskRule, valuePlaneFor, roomFill, safeY, hostXInFrame, fitText } from './theme';
+import { PALETTE, TONE, card, chip, chipWidth, rgba, roundRect, setFont, paintBg, glowBlob, scenePlate, chapterFamily, CAPTION_ZONE_TOP, TYPE_FLOOR, LABEL_FLOOR, FONT_DISPLAY, toneRoom, deskRule, valuePlaneFor, roomFill, safeY, hostXInFrame, fitText, TOKENS } from './theme';
 import { bokehField, kMotifs, lightRays, drawK, drawK3D, sparkles, hazeBands, impactRing, microShake, depthShift } from './effects';
 import { SceneCtx } from './scene-context';
 import { REACTIONS, reactionAt, reactionStart } from './scene-context';
@@ -1231,6 +1231,34 @@ export function dotGridScene(g: SceneCtx): void {
     p: clamp01(t / 1600), // B18
     t,
   });
+  // U-14 (QC report — THE EMPTY DIAGONAL CORNER): the dot field floats in
+  // cream. A hairline frame + count ticks anchor it — the same doctrine
+  // lineChart ships (the plot frame is CONTENT): 500-company field reads as
+  // a chart, not wallpaper.
+  {
+    const fp2 = clamp01((t - 700) / 700);
+    if (fp2 > 0) {
+      ctx.save();
+      ctx.globalAlpha = fp2;
+      const fw2 = W - 800;
+      ctx.strokeStyle = rgba(PALETTE.shadow, 0.30);
+      ctx.lineWidth = 2;
+      roundRect(ctx, 190 - 14, gridY - 14, fw2 + 28, gridH + 28, 18);
+      ctx.stroke();
+      // iterate (pair review): the top-corner labels printed THROUGH the
+      // scene title's baseline band (the title owns 190-236). The frame
+      // alone anchors the field; the counts live in the caption line below
+      // (the scene's own V9 doctrine — one place, nothing above to hit).
+      for (let tk = 1; tk < 5; tk++) {
+        const ty = gridY + (gridH / 5) * tk;
+        ctx.beginPath();
+        ctx.moveTo(190 - 20, ty);
+        ctx.lineTo(190 - 8, ty);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+  }
   // the highlight band — a rounded gold wash cradling the ten gold dots
   // (row 0, cols 0-9). Drawn AFTER the grid so it tints the dots' backs.
   {
@@ -1348,6 +1376,13 @@ export function dotGridScene(g: SceneCtx): void {
   // bottom-right corner (x=1400, ground H*0.74): head and core clear the
   // field's right edge, and the declared palm lands ON the corner from
   // below — the touch survives, the counted dots stay visible.
+  // U-09 (QC report — EVERY DATA BEAT CARRIES A HELD VERB): the presenter
+  // stood beside the field with empty hands. The near palm now plants ON
+  // the field's right frame edge (the highlight band's own lane) — the
+  // diagram is touched, not admired. One verb, one prop (the coin stack),
+  // never two props in one hand zone (F-15's clutter read).
+  // F-15: the prop stays the narrated coin stack; the field frame below is
+  // the scene's own furniture (U-14).
   hostSmall(g, 1400, 'present', 8, H * 0.71, 1.5, 0, 'aha', 1.4, 1, true, 0.4,
     undefined, undefined,
     // F21 (Part 2 — THE CONTACT THAT MISSED): the declared palm target sat

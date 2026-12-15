@@ -237,6 +237,15 @@ export const FONT_UI =
 export const FONT_UI_SEMI =
   '"Inter", "Segoe UI Variable Display", "Segoe UI Semibold", "Segoe UI", Roboto, sans-serif';
 
+// U-11 (QC report Part 3 — ONE STYLE-TOKEN FILE): the type floors, stroke
+// widths and layout bands the report consolidated. Scenes reference TOKENS
+// instead of raw magic numbers; the sub-floor class dies structurally.
+export const TOKENS = {
+  type: { title: 54, head: 44, read: 40, label: 34, sub: 28, caption: 46 },
+  stroke: { plot: 7, host: 21, detail: 3 },
+  space: { marginX: 110, captionZone: 800 },
+} as const;
+
 export const TONE = (tone?: string): { main: string; soft: string; vivid?: string } => {
   switch (tone) {
     case 'up':

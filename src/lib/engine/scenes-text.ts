@@ -404,33 +404,24 @@ export function bigTextScene(g: SceneCtx): void {
       ctx.restore();
     }
   }
-  // P1-2 (upgrade report — STATEMENT FRAMES CARRY THE BRAND): the type
-  // still owns the frame; the signature character now reacts at the frame
-  // edge from the statement's second half — the film's loudest beats stop
-  // shipping without its only differentiating asset. Alpha ramps in at
-  // 340ms (after the slam reads), 'aha' register, eyes on the words.
-  {
-    const hp = clamp01((t - 340) / 420);
-    if (hp > 0) {
-      ctx.save();
-      ctx.globalAlpha = hp * 0.95;
-      // UPGRADE F-17 (idle holds): the statement figure PRESENTS — one arm
-      // extended at the headline (pointL toward the centered type) instead
-      // of the arms-down wry hang that read as a bystander.
-      // U8d: the figure's head-lean rides the accent envelope — on each
-      // stressed VO word the figure leans toward the type (look deepens),
-      // so the statement's narrator visibly reads the line WITH you.
-      const leanIn = -0.9 - 0.18 * accentPulse(g.beatT, g.wordTimes ?? [], g.wordTexts ?? []);
-      drawStickmanV2(ctx, W * 0.905, H * 0.70, 1.9, t,
-        { pose: POSES.pointL, look: leanIn, talk: clamp01((t - 700) / 600) * 0.7, faceScale: 1.15,
-          // UPGRADE P10: the statement figure's pointL arm could reach the
-          // headline's tail (no clearance was enforced) — the fingertip
-          // plated the last word on long lines. Enforce the band.
-          pointAt: { x: 160, y: 236, w: 1520, h: 220, hand: 'point' as const, enforce: true } }, 61);
-      ctx.restore();
-    }
+  // P0-D (upgrade kit — THE FIGURE STANDS BEHIND THE SLAM): the host block
+  // moved ABOVE the type block. Drawn after the lines, the 1.9 rig's body
+  // plated the gold sub-line's tail ("…every morning." half-printed through
+  // his torso) — the film's loudest frame read as a text-on-figure glitch.
+  // Drawn before the type, the same staging becomes the designed depth beat
+  // (figure behind the slam) — the gold serif now composites OVER him and
+  // every word stays fully readable. The enforce band widens to cover the
+  // sub-line row so the fingertip keeps its clearance on long statements.
+  const hpHost = clamp01((t - 340) / 420);
+  if (hpHost > 0) {
+    ctx.save();
+    ctx.globalAlpha = hpHost * 0.95;
+    const leanIn = -0.9 - 0.18 * accentPulse(g.beatT, g.wordTimes ?? [], g.wordTexts ?? []);
+    drawStickmanV2(ctx, W * 0.905, H * 0.70, 1.9, t,
+      { pose: POSES.pointL, look: leanIn, talk: clamp01((t - 700) / 600) * 0.7, faceScale: 1.15,
+        pointAt: { x: 160, y: 200, w: 1520, h: 430, hand: 'point' as const, enforce: true } }, 61);
+    ctx.restore();
   }
-
 }
 
 // ── stampCard: "RECORD HIGHS — ACCURATE" ─────────────────────────────────────
@@ -1829,6 +1820,13 @@ export function endScreenScene(g: SceneCtx): void {
     // S22: the tagline comes from the beat/config, not the previous film's
     // hardcoded weekly-cadence line.
     ctx.fillText(String((g.s as any).tagline ?? 'data-driven breakdowns'), W * 0.28, H * 0.155 + 46);
+    // U-13 (QC report — THE PROTAGONIST PACKAGE): the lockup names its
+    // narrator — the character the viewer just spent the film with gets his
+    // credit line, the parasocial hook the report's research section names.
+    // No invented name: the film's own cast name (the managing director).
+    setFont(ctx, 26, 700);
+    ctx.fillStyle = PALETTE.goldDeep;
+    ctx.fillText('HOSTED BY THE MANAGING DIRECTOR', W * 0.28, H * 0.155 + 92);
     ctx.restore();
   }
 
