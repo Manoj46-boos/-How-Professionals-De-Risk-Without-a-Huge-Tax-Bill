@@ -496,7 +496,7 @@ export const SCRIPT: ChapterSpec[] = [
         voStyle: 'reveal',
         scene: P('host', 'c1-tension', {
           headline: 'Enormous and probabilistic.\nLarge and certain.',
-          gesture: 'aha',
+          pose: 'openPalms', // VFX-R3 (V-09a): the tension beat OFFERS both sides — two open palms present the paradox; PINNED so the talk cycle cannot wash it out
           kicker: 'both true at once — that tension is the subject',
         }),
       },
@@ -962,6 +962,7 @@ pauseAfter: 700,
           sceneKey: 'e2-quirk',
           headline: 'The second quirk —\n20% is illiquid by rule',
           kicker: 'the fund cannot be a pure "investment company"',
+          verb: 'card', // VFX-R3 (V-09b): the rule beat CARRIES its exhibit — the ch3 host run varies its staging
         },
       },
       {
@@ -1024,6 +1025,7 @@ pauseAfter: 700,
           sceneKey: 'e2-fineprint',
           headline: 'Now read\nthe fine print',
           kicker: 'a provider-reported number',
+          pose: 'shrug', // VFX-R3 (V-09b): the fine-print beat OFFERS the caveat — PINNED so the talk cycle cannot wash it out
         },
       },
       {
@@ -1696,6 +1698,7 @@ pauseAfter: 700,
           sceneKey: 'e5-rate-led',
           headline: 'The \u00a77520 rate: \u2248 6%',
           kicker: 'a higher rate, a bigger deduction',
+          verb: 'card', // VFX-R3 (V-09c): the rate beat CARRIES its exhibit — staging variety, not a third identical stand-and-present
         },
       },
       {

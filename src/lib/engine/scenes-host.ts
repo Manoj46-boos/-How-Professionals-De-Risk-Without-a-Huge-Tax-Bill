@@ -405,7 +405,8 @@ export function hostSceneV2(g: SceneCtx): void {
     // AUDIT-3 / §1.2: entrance walk 900 → 1600ms (see drawHost) with the
     // arrival settle into the presenting gesture.
     const arrive = Stickman.poseAt(t, {
-      gesture: (g.s.gesture ?? 'present'),
+      gesture: ((g.s as { pose?: string }).pose ?? g.s.gesture ?? 'present'),
+      pin: (g.s as { pose?: string }).pose !== undefined, // VFX-R3 (V-09): the staged pose survives the talk cycle
       speaking: g.speaking,
       sentenceId: g.sentenceId,
       prevSentenceId: g.prevSentenceId,
@@ -460,7 +461,8 @@ export function hostSceneV2(g: SceneCtx): void {
     if (Math.abs(toX - fromX) > W * 0.015 && inWindow && Math.min(fromX, toX) >= 70) {
       // E3: sentence walks shrink on the same clock (see walkShrinkK above)
       const arrive = Stickman.poseAt(t, {
-        gesture: (g.s.gesture ?? 'present'),
+        gesture: ((g.s as { pose?: string }).pose ?? g.s.gesture ?? 'present'),
+      pin: (g.s as { pose?: string }).pose !== undefined, // VFX-R3 (V-09): the staged pose survives the talk cycle
         speaking: g.speaking,
         sentenceId: g.sentenceId,
         prevSentenceId: g.prevSentenceId,
@@ -482,7 +484,8 @@ export function hostSceneV2(g: SceneCtx): void {
     } else {
       hx = toX;
       pose = Stickman.poseAt(t, {
-        gesture: (g.s.gesture ?? 'present'),
+        gesture: ((g.s as { pose?: string }).pose ?? g.s.gesture ?? 'present'),
+      pin: (g.s as { pose?: string }).pose !== undefined, // VFX-R3 (V-09): the staged pose survives the talk cycle
         speaking: g.speaking,
         sentenceId: g.sentenceId,
         prevSentenceId: g.prevSentenceId,

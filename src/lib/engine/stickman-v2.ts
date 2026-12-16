@@ -970,7 +970,14 @@ export function handGlyph(
     // rigs >= 1.8 (the hero band where the club read lived), 1.4x below.
     // Benchmark: Becker-style close-up hands stay inside ~1.25x the limb
     // width so the silhouette keeps a visible wrist step (Part 3 U2).
-    const capMul = rigScale >= 1.8 ? 1.15 : 1.4;
+    // VFX-R3 FIX (V-08 — THE RESTING CLUB FIST): at mid rigs the fist tier
+    // capped at the same 1.4x wrist as the open hand, but the fist's 0.6
+    // mass constant means the DRAWN fist filled its whole cap — the
+    // end-screen's resting contact fist read as a dark club against the
+    // hero silhouette (report V-08). The fist tier's cap drops to 1.2x the
+    // wrist (inside the 1.15-1.4 band the engine certifies), the open hand
+    // keeps 1.4x — drawn mass now ~1.2x wrist, the proportionate read.
+    const capMul = rigScale >= 1.8 ? 1.15 : mode === 'fist' ? 1.2 : 1.4;
     const capS = (capMul * wristW) / massK;
     s = Math.min(s, Math.max(14 / Math.max(0.5, rigScale), capS));
   }
@@ -3555,10 +3562,17 @@ export function drawStickmanV2(
   // prop rides the open glyph at ANY rig, and the editorial takeaway host
   // stages at rig 1.3 where the 20px screen floor dominates, so the raised
   // hand read as a bare arm tip at 320px (verified 906.5s). The gesture
-  // hand's glyph unit grows 1.3x at rigs >= 1.3 when the pose carries the
+  // hand's glyph unit grows at rigs >= 1.3 when the pose carries the
   // thumb prop (or an explicit fist) — the like/subscribe vocabulary reads
   // as a HAND at feed scale. Resting mittens keep their certified size.
-  handGlyph(ctx, hand.ex, hand.ey, pose.rAL, (r.contact ? 19 : 16) * ((r.prop === 'thumb' || pose.rHand === 'fist') && scale >= 1.3 ? 1.78 : 1), ink, scale, pose.rHand, grip, INK.armNear[2] * 0.92 * heroArmW * ((r.prop === 'thumb' || pose.rHand === 'fist') && scale >= 1.3 ? 1.3 : 1)); // U9 cap feeds the gesture tier too (+ F-18: the fist glyph's 0.6 mass constant compensates so the DRAWN mass reads ~1.3x the open mitten)
+  // VFX-R3 FIX (V-08 — THE CLUB FIST): the fist tier ran 1.78x its glyph
+  // unit at rig >= 1.3 — the end-screen's resting contact fist measured as
+  // an oversized dark mitt against the hero silhouette (report V-08). The
+  // fist tier drops to 1.45x — inside the engine's own proportion law
+  // (hand mass <= ~1.3-1.6x wrist, A2/U2), the thumb-prop tier keeps 1.78x
+  // because the thumb ADDS silhouette the fist lacks.
+  // Benchmark: the rig's own hand-mass law (A2 RE-SPEC / U2 Part 3).
+  handGlyph(ctx, hand.ex, hand.ey, pose.rAL, (r.contact ? 19 : 16) * ((r.prop === 'thumb' || pose.rHand === 'fist') && scale >= 1.3 ? (pose.rHand === 'fist' && !r.prop ? 1.45 : 1.78) : 1), ink, scale, pose.rHand, grip, INK.armNear[2] * 0.92 * heroArmW * ((r.prop === 'thumb' || pose.rHand === 'fist') && scale >= 1.3 ? 1.3 : 1)); // U9 cap feeds the gesture tier too (+ F-18: the fist glyph's 0.6 mass constant compensates so the DRAWN mass reads ~1.3x the open mitten)
   // 100-JUDGE PANEL / Phase 1 item 4 — CAST BY SILHOUETTE (report §6
   // Phase 1): "the count host gets rolled sleeves." When the near hand
   // runs a count glyph, the sleeve's cuff ROLLS — a bright ivory band at

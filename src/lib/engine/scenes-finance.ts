@@ -519,7 +519,11 @@ export function crossChartScene(g: SceneCtx): void {
     // below) and of the forearm plane that plated them in the BEFORE render.
     hostSmall(g, cx + cw * 0.88 - 130, 'pointR', 31, 300 + H * 0.44 + 6, 1.6, 0, 'aha', 1.4, 1, true, 0.4,
       undefined, undefined, { x: cx + cw * 0.88 - 60, y: cy + ch * 0.36 - 40, hand: 'palm', easeAt: 900 },
-      undefined, undefined, undefined, undefined, 900);
+      undefined, undefined, undefined, undefined, 900,
+      undefined, undefined,
+      // VFX-R3 (V-14): the crossing presenter's eyes finish at the verdict
+      // card — touch the datum, present the delta.
+      { x: W - 550 + 235, y: 640 });
   } else if (mode === 'hook') {
     // R1/S-1/S-2f (review Part 3): the hook stages ONE presenter in the
     // quiet left lane, presenting INTO the frame — no contact solve onto
@@ -636,7 +640,17 @@ export function crossChartScene(g: SceneCtx): void {
       drawStickmanV2(ctx, cx + cw * 0.86, cy + ch + 6, 1.28, t,
         {
           pose: POSES.openPalms, variant: 'suit', suitTie: PALETTE.upVivid, scarf: false,
-          gazeAt: { x: cx + cw * 0.70, y: cy + ch - 120 },
+          // VFX-R3 FIX (V-14 — THE ORPHANED VERDICT): the holder's eyes
+          // went back to his scene partner while the $100B verdict card —
+          // the number the whole cold open exists for — slammed far right,
+          // looked at by nobody. Ballmer now commits his gaze to the
+          // verdict card the moment the beat opens (the card lands at
+          // ~0.8s INTO a gaze already travelling = anticipation), Gates
+          // watches Ballmer, and the presenter's eyeline completes the
+          // triangle on the delta beats.
+          // Benchmark: the film's own U10 two-character gaze law extended
+          // to the figure-and-number staging the report names.
+          gazeAt: { x: W - 550 + 235, y: 640 },
         }, 22);
       ctx.restore();
     }
@@ -1264,12 +1278,17 @@ export function exitTilesScene(g: SceneCtx): void {
     // shrink inside the tile — F-20 lifts the shrink to the GRID level so
     // every tile renders at the same size.
     ctx.fillText(EXITS[i][1], x + 140, y + lift + 92);
-    setFont(ctx, 30, 400);
+    // VFX-R3 FIX (V-05a — TILE BODY AT THE LABEL FLOOR): the tile subtitle
+    // shipped at 30px (28 for long strings) — below the film's own 34px
+    // LABEL_FLOOR and the first thing to dissolve at the 320px gate. The
+    // subtitle now renders at 34px and MEASURES: only a string that
+    // genuinely cannot fit the tile column steps to 30px, so five of six
+    // tiles read at the floor and the longest never crowds.
+    // Benchmark: the repo's own type ladder (LABEL_FLOOR 34) — taxonomy
+    // text the viewer must read never sits under it at feed scale.
+    setFont(ctx, 34, 400);
     ctx.fillStyle = PALETTE.inkSoft;
-    // V22 FIX (Visual QA report — TILE-6 SUBTITLE CROWDING): 'the family-
-    // office tool' at 30px ran to the tile's right edge under a two-line
-    // title; long subtitles shrink one step instead of crowding.
-    if (ctx.measureText(EXITS[i][2]).width > tw - 160) setFont(ctx, TOKENS.type.sub, 400); // U-11: subtitle floor 26 -> 28
+    if (ctx.measureText(EXITS[i][2]).width > tw - 160) setFont(ctx, 30, 400);
     ctx.fillText(EXITS[i][2], x + 140, y + lift + 142);
     // the ingot mark — bottom-right corner, clear of the titles
     // S14/U4: the film's ONE mark (the ingot) — the old film's K retires.
@@ -1684,18 +1703,28 @@ export function distBarsScene(g: SceneCtx): void {
       // ~190px — inside the 1.15x reach circle): the palm still touches the
       // row it narrates, the torso stays upright (the U-3 clamp backstops
       // every other call site).
-      undefined, undefined, { x: bx + 30, y: bar40Y - 30, hand: 'palm' }, 'right', undefined, undefined, 'rest');
+      undefined, undefined, { x: bx + 30, y: bar40Y - 30, hand: 'palm' }, 'right', undefined, undefined, 'rest',
+      undefined, undefined, undefined,
+      // VFX-R3 (V-06/U-04): the palm touches the row, the eyes commit to
+      // the 40% verdict the row carries — one presenter aimed at one datum.
+      { x: bx + bw + 24, y: H * 0.295 + 178 + 84 });
   } else {
     // U1 (D1 fix): the intro/bar-1/bar-3 presenter's ground raises to the
     // report's H*0.72 — head apex ≈ 778-462 ≈ 316, fully clear of the
     // title band (170-246); the walk-in lane resolves through figureClearX.
+    // VFX-R3 FIX (V-06 — THE POINT THAT STOPS SHORT / U-04 GAZE LAW): the
+    // bar-1/bar-3 presenter pointed right with his eyes on the camera —
+    // the gesture landed in dead space beside the bar and the verdict
+    // numeral it names. The head and pupils now COMMIT to the row's own
+    // verdict numeral (the serif figure the beat is about) via the new
+    // hostSmall gazeAt passthrough — the presenter presents AT the data.
+    // Benchmark: presenter eyeline = the datum (Modern MBA / premium
+    // explainer staging); the film's own U10 gaze choreography.
+    const gazeRowY = (idx >= 0 ? H * 0.295 + idx * 178 : H * 0.295) + 84;
     hostSmall(g, 110, 'pointR', 32, g.H * 0.72, 1.85, 0, 'aha', 1.4, 1, true, 0.4,
       undefined, undefined, undefined, undefined, undefined, undefined, undefined,
-      // E5 RE-SPEC (Frame Quality Review §E5 — MID-CHAPTER WALKS): the
-      // presenter WALKS INTO the base-rate frame on the intro beat — the
-      // film's best character-motion asset spends more than its
-      // chapter-door fifteen seconds.
-      mode === 'intro' ? 850 : undefined);
+      mode === 'intro' ? 850 : undefined,
+      undefined, undefined, { x: bx + bw + 24, y: gazeRowY });
   }
 }
 
@@ -1723,8 +1752,15 @@ export function taxStackScene(g: SceneCtx): void {
     : mode === 'row-2' ? 2 : 3;
   const totalMode = mode === 'total';
   const bx = 190, bw = W - 760;
-  // in total mode the stack compacts upward so the $3.7M card owns the
-  // lower band clear of the caption zone
+  // VFX-R3 FIX (V-07 — THE SETTLED BILL HOLDS STILL): after the rows land,
+  // long holds advanced only through grain and captions (2s-diff 2.07 —
+  // the flattest span in ch1). The stack now joins the film's own event
+  // grammar (the distBars U5 settle-lift): the bill rises 6px on the
+  // director's ~3.8s event pulse and the newest row stamps one gold ring —
+  // the hold visibly advances without touching the data.
+  // Benchmark: the repo's cadence doctrine (cadence.ts, the ~3.8s pulse)
+  // + the MrBeast/Mario Joos motion rule the report cites.
+  const evLift = g.eventPulse ?? 0;
   const y0 = totalMode ? H * 0.235 : H * 0.30;
   const span = totalMode ? H * 0.22 : H * 0.30;
   let acc = 0;
@@ -1736,6 +1772,7 @@ export function taxStackScene(g: SceneCtx): void {
     const hgt = (r.pct / 40) * span;
     ctx.save();
     ctx.globalAlpha = bp;
+    if (evLift > 0) ctx.translate(0, -6 * easeOutCubic(evLift));
     // UPGRADE F-05 (data chroma): the tax stack joins the film's committed
     // vivid fill register (same rule distBars and barRow already use) — the
     // bill's rows are the frame's data mass and keep their chroma under the
@@ -1774,6 +1811,8 @@ export function taxStackScene(g: SceneCtx): void {
     ctx.restore();
     acc += hgt + 16;
   }
+  // VFX-R3 (V-07): the pulse's stamp — one gold ring at the stack's crown.
+  if (evLift > 0) impactRing(ctx, bx + bw - 40, y0 + 26, t, t - evLift * 500);
   // E1/E4 MARKET-STANDARD FIX (review report E1 [P0] — "lockup is ONE gold
   // bar in a cream field"; E4 [P2] — fund every scene to the exitTiles
   // standard): the stack owned x 190-1350 and the right third was empty.
@@ -2359,15 +2398,43 @@ export function planConveyorScene(g: SceneCtx): void {
     ctx.save();
     ctx.globalAlpha = ap * ap;
     card(ctx, x - 70, beltY + 4, 140, 92, { r: 16 });
+    // VFX-R3 FIX (V-12 — THE SLOT READS AS A FILING): the slot was a bare
+    // white pill — nothing about it said "document", so the film's most-
+    // used drawer carried its signature object as a chip. The card gains
+    // the two conventions of a paper filing: two ink hairlines of
+    // redacted text and a folded top-right corner. The conveyor carries
+    // FILED PAPERS, not chips.
+    // Benchmark: object illustration over abstract pills (Sprouts' stated
+    // method — draw the object the narration names).
+    ctx.fillStyle = rgba(PALETTE.shadow, 0.34);
+    ctx.fillRect(x - 52, beltY + 15, 104, 4);
+    ctx.fillRect(x - 52, beltY + 25, 84, 4);
+    // VFX-R3 iter 2 (independent review: the fold was too faint to read) —
+    // the corner doubles (16px), the flap carries a shadow side, and the
+    // cut edge gets its own ink so the fold reads at feed scale.
+    ctx.fillStyle = rgba(PALETTE.shadow, 0.16);
+    ctx.beginPath();
+    ctx.moveTo(x + 70 - 16, beltY + 4);
+    ctx.lineTo(x + 70, beltY + 20);
+    ctx.lineTo(x + 70 - 16, beltY + 20);
+    ctx.closePath();
+    ctx.fill();
+    ctx.fillStyle = PALETTE.cardBorder;
+    ctx.beginPath();
+    ctx.moveTo(x + 70 - 16, beltY + 4);
+    ctx.lineTo(x + 70, beltY + 20);
+    ctx.lineTo(x + 70, beltY + 4);
+    ctx.closePath();
+    ctx.fill();
     ctx.restore();
     ctx.globalAlpha = Math.min(1, ap * 1.6);
     setFont(ctx, 30, 700);
     ctx.fillStyle = PALETTE.up;
     ctx.textAlign = 'center';
-    ctx.fillText('SELL', x, beltY + 36);
+    ctx.fillText('SELL', x, beltY + 58);
     setFont(ctx, 26, 600); // U6: sub-floor slot dates
     ctx.fillStyle = PALETTE.inkSoft;
-    ctx.fillText(SLOT_DATES[i % 4], x, beltY + 70);
+    ctx.fillText(SLOT_DATES[i % 4], x, beltY + 86);
     ctx.restore();
   }
   ctx.restore();
@@ -2512,9 +2579,19 @@ export function planConveyorScene(g: SceneCtx): void {
 export function killCardScene(g: SceneCtx): void {
   const { ctx, W, H, t, s } = g;
   paintBg(ctx, W, H, t, g.chapterTone);
+  // VFX-R3 FIX (V-16 — THE ENTRY READS AS AN OBJECT, NOT A FLASH): the
+  // slab faded in over the cream room at alpha t/450 — its midpoint
+  // stacked with the director's arrival breath and measured mean 224
+  // (the over-bright blink on the film's darkest register). The card now
+  // ARRIVES: alpha completes by 240ms while the slab slides 44px and
+  // settles a 4% scale — cream shows only at the moving edge, never as a
+  // full-frame wash.
+  // Benchmark: objects enter with translation + settle, never a bare
+  // cross-dissolve (the repo's own re-slam grammar U9).
+  const ap = clamp01(t / 240);
+  const enterK = 1 - easeOutCubic(clamp01(t / 380));
   const mode = (s.mode as string) || 'item-1';
   const title = (s.title as string) || 'The kill conditions';
-  const ap = clamp01(t / 450);
   // S4 FIX (Visual QA report — THE GENERIC KILL CARD): the items were a
   // hardcoded constant shared by all six exits, mode item-2 printed ALL
   // FOUR lines regardless of narration, and the footer hazards were the
@@ -2549,10 +2626,42 @@ export function killCardScene(g: SceneCtx): void {
   // card is re-seated: title zone tightens, the item stack rises, and the
   // slab is CAPPED so the bottom and the footer rail always clear the
   // caption zone (bottom ≤ 795, chips inside the slab).
-  const itemY0 = 470;
+  // VFX-REVIEW FIX (V-02 — THE WRAPPED ROW UNDER THE CHIPS): fitText wraps
+  // a too-long stem downward at 1.34× from the row baseline, but the hazard
+  // rail below was seated from the row PITCH only — on 3-item cards the
+  // last row's wrapped second line ("…commit to a schedule") landed ON the
+  // chip band (verified 674 s). Pre-measure every stem's wrap lines at the
+  // settled floor size and (a) lift the item stack when the wrapped text
+  // would cross the rail, (b) seat the rail below the TRUE text bottom.
   // S-10 (review Part 3): short slabs SPREAD their stakes; longer stacks
   // keep a pitch that still clears the footer band.
   const itemPitch = n <= 2 ? 118 : n <= 3 ? 92 : 80;
+  const setFontForWrap = (px: number, wt: 600 | 700) => { setFont(ctx, px, wt); };
+  const wrapLinesAt = (text: string, x: number, maxW: number): number => {
+    setFontForWrap(40, 600); // fitText's settled floor: 40px weight 600
+    if (ctx.measureText(text).width <= maxW) return 1;
+    const words = text.split(/\s+/);
+    let lines = 1, cur = '';
+    for (const wd of words) {
+      const cand = cur ? cur + ' ' + wd : wd;
+      if (ctx.measureText(cand).width <= maxW) cur = cand;
+      else { lines++; cur = wd; }
+    }
+    return lines;
+  };
+  setFontForWrap(42, 700);
+  const stemX0 = 550 + ctx.measureText(stakeLabel + ' ').width;
+  const stemMaxW = W - 340 - 24 - stemX0;
+  const itemLines = items.slice(0, n).map((it) => {
+    const stem = it.startsWith(stakeLabel) ? it.slice(stakeLabel.length) : it.startsWith(KILL_PREFIX) ? it.slice(KILL_PREFIX.length) : it;
+    return wrapLinesAt(stem, stemX0, stemMaxW);
+  });
+  const WRAP_LH = Math.round(40 * 1.34); // fitText's wrap line height at the floor
+  // per-row wrap descent below the baseline: (lines-1) × line height
+  const rowWrapDrop = (i: number) => (Math.max(1, itemLines[i]) - 1) * WRAP_LH;
+  // total extra room the wraps need; the stack lifts if the slab can't hold it
+  const wrapOverflow = itemLines.reduce((acc, l, i) => Math.max(acc, rowWrapDrop(i) - (itemPitch - 66)), 0);
+  const itemY0 = 470 - Math.min(34, Math.max(0, wrapOverflow));
   // cardH is a SLAB height (from y230): content bottom + footer band,
   // CAPPED at 565 so the slab bottom (795) can never reach the caption
   // band (2-row pill top 816).
@@ -2567,6 +2676,7 @@ export function killCardScene(g: SceneCtx): void {
   const slamP = mode === 'item-2' ? 1 + 0.06 * (1 - easeOutCubic(clamp01(t / 420))) : 1;
   ctx.save();
   ctx.globalAlpha = ap;
+  if (enterK > 0) ctx.translate(enterK * 44, 0); // VFX-R3 (V-16): the slab slides in — an object arriving, not a dissolve
   if (slamP !== 1) {
     ctx.translate(W / 2, slabY + cardH / 2);
     ctx.scale(slamP, slamP);
@@ -2673,7 +2783,12 @@ export function killCardScene(g: SceneCtx): void {
     // slab-bottom seat (190+cardH-118) and the hazard chips printed through
     // the stakes. footY keys to whichever is lower: the stack's bottom + 56
     // or the certified slab-bottom seat.
-    const footY = Math.max(itemY0 + (n - 1) * itemPitch + 56, slabY + cardH - 118);
+    // VFX-REVIEW (V-02): the rail seats below the LAST ROW'S TRUE text
+    // bottom — row baseline + its wrap drop + a 22px gutter — not just the
+    // pitch math. Capped at 733 so a 62px chip row still ends ≤ 795,
+    // outside the caption band.
+    const lastTextBottom = itemY0 + (n - 1) * itemPitch + rowWrapDrop(n - 1);
+    const footY = Math.min(733, Math.max(lastTextBottom + 22, slabY + cardH - 118));
     ctx.strokeStyle = rgba(PALETTE.gold, 0.4);
     ctx.lineWidth = 2;
     ctx.beginPath();
@@ -2699,7 +2814,9 @@ export function killCardScene(g: SceneCtx): void {
     // printed another exit's risk vocabulary on beats that shipped no
     // props. No props → no footer chips.
     const khz: Array<[string, string]> = (s.hazards as Array<[string, string]>) || [];
-    const khzY = Math.max(itemY0 + (n - 1) * itemPitch + 56, slabY + cardH - 118), khzH = 62,
+    // VFX-REVIEW (V-02): same true-bottom seat for the hazard chips.
+    const khzLastBottom = itemY0 + (n - 1) * itemPitch + rowWrapDrop(n - 1);
+    const khzY = Math.min(733, Math.max(khzLastBottom + 22, slabY + cardH - 118)), khzH = 62,
       khzW = khz.length ? (W - 890 - (khz.length - 1) * 16) / khz.length : 0; // S12: no division by zero
     for (let i = 0; i < khz.length; i++) {
       const kp = clamp01((t - 900 - i * 120) / 400);
@@ -2838,9 +2955,17 @@ export function poolFundScene(g: SceneCtx): void {
   const contribP = clamp01((t - 300) / 1600);
   const N = 100;
   const GA = Math.PI * (3 - Math.sqrt(5));
+  // VFX-REVIEW FIX (V-04 — THE STILL POOL): after the dots arrive the
+  // spiral froze (consecutive-frame diff 0.49–0.90, the lowest of all 14
+  // sampled motion runs) and a 120 s scene read as a diagram slide. The
+  // portfolio now holds a slow golden-angle drift (0.02 rad/s — a lap in
+  // ~5 min, felt not watched) and breathes with the film's own event
+  // cadence pulse. Pure f(t): scrub-safe, deterministic.
+  const drift = g.sceneT * 0.00005; // run clock — 0.05 rad/s, lap ~2 min, never snaps at seams
+  const pulse = g.eventPulse ?? 0;
   for (let i = 0; i < N; i++) {
-    const rr = 95 + (poolR * 0.82 - 95) * Math.sqrt((i + 0.5) / N);
-    const ang = i * GA + 0.35;
+    const rr = (95 + (poolR * 0.82 - 95) * Math.sqrt((i + 0.5) / N)) * (1 + 0.014 * pulse);
+    const ang = i * GA + 0.35 + drift;
     const ox = poolX + Math.cos(ang) * 640;
     const oy = poolY + Math.sin(ang) * 360;
     const p = easeInOutCubic(contribP);
@@ -3115,6 +3240,15 @@ export function driftChartScene(g: SceneCtx): void {
 // ── explodeGrid — direct indexing ────────────────────────────────────────────
 export function explodeGridScene(g: SceneCtx): void {
   const { ctx, W, H, t, s } = g;
+  // VFX-REVIEW FIX (V-01/V-03 — THE RESET STROBE): g.t is the BEAT clock
+  // (director.ts sets t: bt), so every beat of this 5-beat scene re-ran the
+  // "1 ETF" intro + the full 200-tile radiation — five identical explosions
+  // per run, each opening ~1.5 s on a washed near-empty stage (measured
+  // mean luma 223 vs 198 when built). Entrances now key to g.sceneT — the
+  // sceneKey-run clock that never resets (see SceneCtx docs) — so the grid
+  // builds ONCE and every later beat modifies a LIVE grid. Mode overlays
+  // (chips, wash hero, harvest ticks) stay beat-local by design.
+  const et = g.sceneT;
   room(g, 'up');
   title(g, (s.title as string) || 'Direct indexing');
   srcChip(g);
@@ -3137,8 +3271,8 @@ export function explodeGridScene(g: SceneCtx): void {
   // V13: the harvested count — the grid states its own result (the number
   // the VO rounds: "hundreds of names", "losses harvested this year").
   let harvestedCount = 0;
-  // one fund tile that explodes into the grid
-  const ex = clamp01((t - 300) / 700);
+  // one fund tile that explodes into the grid (VFX-REVIEW: once per run)
+  const ex = clamp01((et - 300) / 700);
   if (ex < 1) {
     ctx.save();
     ctx.globalAlpha = 1 - ex;
@@ -3158,7 +3292,11 @@ export function explodeGridScene(g: SceneCtx): void {
       // now radiates FROM the card: each tile's delay keys to its distance
       // from the grid center, so one fund visibly becomes many.
       const dc = Math.hypot(c - cols / 2 + 0.5, r - rows / 2 + 0.5);
-      const tp = clamp01((t - 350 - dc * 26) / 400);
+      // VFX-REVIEW: run-clock arrival (build once) + a small arrival
+      // overshoot on the alpha so each tile's landing reads (V-13) without
+      // per-tile state.
+      const tpRaw = clamp01((et - 350 - dc * 26) / 400);
+      const tp = tpRaw <= 0 ? 0 : Math.min(1, tpRaw * (1 + 0.22 * Math.sin(Math.min(1, tpRaw) * Math.PI)));
       if (tp <= 0) continue;
       const h = hashStr(`tile-${i}`);
       const loser = h < 0.38;
@@ -3373,8 +3511,15 @@ export function payoffDiagramScene(g: SceneCtx): void {
   }
 
   // the band — floor at 85, ceiling at 205 on a 0..260 range
+  // VFX-R3 FIX (V-15 — THE HOOK BEAT UNDER-STAGED): the collar's first
+  // beat drew its band at t=400/800 and its floor line over 1.6s — the
+  // sample frame held a mostly-empty plot while the narration set up the
+  // most famous trade in the video. The floor beat now arrives at the
+  // pace the verdict beats use: band from 200ms/600ms, line over 900ms.
+  // Benchmark: "the diagram should own the frame from the first second"
+  // (report V-15) — the film's own numbers-before-data doctrine.
   const yOf = (v: number) => cy + ch - (v / 260) * ch;
-  const bandP = mode === 'floor' ? clamp01((t - 400) / 800) : clamp01(t / 600);
+  const bandP = mode === 'floor' ? clamp01((t - 200) / 600) : clamp01(t / 600);
   if (bandP > 0) {
     ctx.save();
     ctx.globalAlpha = bandP * 0.18;
@@ -3414,7 +3559,7 @@ export function payoffDiagramScene(g: SceneCtx): void {
       ctx.restore();
     }
   }
-  const draw = (mode === 'path' || mode === 'cost') ? 1 : clamp01(t / 1600);
+  const draw = (mode === 'path' || mode === 'cost') ? 1 : clamp01(t / 900); // VFX-R3 (V-15): the floor line lands inside the first second
   const FLOOR: [number, number][] = [[0, 85], [1, 85]];
   const CEIL: [number, number][] = [[0, 205], [1, 205]];
   const PATH: [number, number][] = [[0, 95], [0.3, 160], [0.55, 232], [0.75, 180], [1, 26]];
@@ -3827,10 +3972,44 @@ export function flowCharityScene(g: SceneCtx): void {
     ctx.lineTo(x0 + (x1 - x0) * fp, y0 + (y1 - y0) * fp);
     ctx.stroke();
     if (label && fp >= 1) {
-      setFont(ctx, 28, 600);
-      ctx.fillStyle = gold ? PALETTE.goldDeep : PALETTE.up;
-      ctx.textAlign = 'center';
-      ctx.fillText(label, (x0 + x1) / 2, y0 - 22);
+      // VFX-R3 FIX (V-17 — FLOW LABELS ON A PLATE): the arrow labels
+      // printed colored ink straight on the room wash — goldDeep/up on
+      // the gold room failed the 320px contrast gate on two of four
+      // labels. Each label now seats on the house white plate (the chip
+      // furniture's own register) and steps to the 30px label tier.
+      // Benchmark: feed-twin contrast (the repo's own feed-gate doctrine;
+      // WCAG-style ΔL at the 320 twin).
+      setFont(ctx, 30, 600);
+      const vflow = Math.abs(x1 - x0) < 4;
+      if (vflow) {
+        // vertical flow: the plate sits BESIDE the line (right of it),
+        // text wrapped to two lines so it never runs into the presenter
+        // column nor under the node card it exits.
+        const words = label.split(/\s+/);
+        const lines: string[] = [];
+        let cur = '';
+        for (const w of words) {
+          const cand = cur ? cur + ' ' + w : w;
+          if (ctx.measureText(cand).width <= 400) cur = cand; else { lines.push(cur); cur = w; }
+        }
+        if (cur) lines.push(cur);
+        const my = (y0 + y1) / 2;
+        const maxw = Math.max(...lines.map((l) => ctx.measureText(l).width));
+        ctx.fillStyle = rgba(PALETTE.white, 0.88);
+        roundRect(ctx, x0 + 18, my - lines.length * 19 - 6, maxw + 28, lines.length * 38 + 14, 12);
+        ctx.fill();
+        ctx.fillStyle = gold ? PALETTE.goldDeep : PALETTE.up;
+        ctx.textAlign = 'left';
+        lines.forEach((ln, i) => ctx.fillText(ln, x0 + 32, my - (lines.length - 1) * 19 + i * 38 - 4));
+      } else {
+        const lw3 = ctx.measureText(label).width;
+        ctx.fillStyle = rgba(PALETTE.white, 0.88);
+        roundRect(ctx, (x0 + x1) / 2 - lw3 / 2 - 14, y0 - 48, lw3 + 28, 40, 12);
+        ctx.fill();
+        ctx.fillStyle = gold ? PALETTE.goldDeep : PALETTE.up;
+        ctx.textAlign = 'center';
+        ctx.fillText(label, (x0 + x1) / 2, y0 - 18);
+      }
     }
     ctx.restore();
   };
@@ -4037,6 +4216,22 @@ export function lsLeverageScene(g: SceneCtx): void {
   ctx.fillText('LONG +', bx + bw * 0.12, by + bh + 46);
   ctx.fillStyle = PALETTE.down;
   ctx.fillText('SHORT −', bx + bw * 0.88, by + bh + 46);
+  // VFX-REVIEW FIX (V-18 — THE STILL STRUCTURE): after the extensions slide
+  // out the diagram froze (consecutive-frame diff 0.33–0.43). A slow gold
+  // "mark-to-market" hairline now scans the structure every ~7 s and the
+  // extensions breathe with the event cadence — the leverage line reads as
+  // monitored, not parked. Pure f(sceneT): scrub-safe.
+  const scanT = g.sceneT;
+  const scanP = (scanT % 7000) / 7000;
+  ctx.save();
+  ctx.globalAlpha = ap * (0.18 + 0.22 * Math.sin(Math.PI * scanP));
+  ctx.strokeStyle = PALETTE.gold;
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.moveTo(bx + bw * 0.25 + (bw * 0.5) * scanP, by - 10);
+  ctx.lineTo(bx + bw * 0.25 + (bw * 0.5) * scanP, by + bh + 10);
+  ctx.stroke();
+  ctx.restore();
   // S-2d (review Part 3): the extension labels are READING text — registered
   // so the lane resolver can never park the host on them again (the BEFORE
   // render shipped "SHORT −" plated by the auto-resolved lane).
@@ -4109,6 +4304,15 @@ export function appleCaseScene(g: SceneCtx): void {
   const SLOW: [number, number][] = [[0, 100], [0.25, 94], [0.5, 90], [0.75, 85], [1, 80]];
   // fast: collapses to 1% within two years
   const FAST: [number, number][] = [[0, 100], [0.1, 42], [0.2, 8], [1, 1]];
+  // VFX-R3 FIX (V-19a — THE CASE STUDY'S DEAD HOLDS): after both curves
+  // complete, the beat advanced only through grain (2s-diff 1.85 — the
+  // flattest span in ch7's proof moment). The chart joins the event
+  // grammar: a 6px settle-lift on the ~3.8s pulse plus one gold ring at
+  // the LS endpoint's delta badge. Benchmark: the repo's cadence doctrine
+  // + the motion rule the report cites (MrBeast/Mario Joos).
+  const evA = g.eventPulse ?? 0;
+  ctx.save();
+  if (evA > 0) ctx.translate(0, -6 * easeOutCubic(evA));
   lineChart(ctx, {
     x: 190, y: 300, w: W - 700, h: H * 0.40,
     series: [
@@ -4123,6 +4327,8 @@ export function appleCaseScene(g: SceneCtx): void {
     // U24: the case-study's delta badge — the leveraged route's endpoint.
     deltaBadge: { value: '−99%', tone: 'down' },
   });
+  ctx.restore();
+  if (evA > 0) impactRing(ctx, 190 + (W - 700) - 36, 300 + H * 0.40 - 56, t, t - evA * 500);
   // E2 MARKET-STANDARD FIX (review report E2 [P1] — "one line and a dot
   // with 60% of the frame empty"): the case-study ledger — the two
   // series named, the endpoint delta, and the lesson the VO draws; the
@@ -4273,7 +4479,18 @@ export function decisionTableScene(g: SceneCtx): void {
     // 74px plate: row 6 bottoms at 784 — the band's own margin.
     const y = rowY0 + r * (ghost ? 76 : 78);
     ctx.save();
-    ctx.globalAlpha = Math.min(0.8, rp + 0.3 * evP); // F-18b: the pulsed ghost row brightens on the event
+    // VFX-R3 FIX (V-10 — THE ROW THE NARRATION IS ON): on row-N beats the
+    // newest row is the one the VO is explaining — it reads full-ink with
+    // the gold rule (the reprise's own emphasis language) while the
+    // settled rows sit back one alpha step. The table builds IN STEP with
+    // the explanation instead of six equally-weighted rows.
+    // Benchmark: "charts that build in step with the explanation" (the
+    // film's own data-scene doctrine) + the highlight-the-discussed-row
+    // pattern the finance-explainer niche standardizes on.
+    const active = !ghost && reprise === 0 && mode.startsWith('row-') && r === visible - 1;
+    const settledRow = !ghost && reprise === 0 && mode.startsWith('row-') && r < visible - 1;
+    ctx.globalAlpha = active ? 0.95
+      : Math.max(0.6, Math.min(0.8, rp + 0.3 * evP) - (settledRow ? 0.14 : 0)); // F-18b + VFX-R3
     // C4 MARKET-STANDARD FIX (review report C4 [P1] — THE BARE ROW): the
     // zebra banded by SKIPPING rows — rows one and three carried plates,
     // row two shipped bare (read as a dropped element, not a design).
@@ -4281,15 +4498,16 @@ export function decisionTableScene(g: SceneCtx): void {
     // 4.3: the reprise row's plate is the GOLD state — the chapter's own
     // row, one rule, no ambiguity about where we are in the framework.
     const hot = reprise > 0 && r === reprise - 1;
-    ctx.fillStyle = hot ? rgba(PALETTE.gold, 0.16) : rgba(PALETTE.card, r % 2 === 0 ? 0.9 : 0.55);
+    ctx.fillStyle = hot || active ? rgba(PALETTE.gold, hot ? 0.16 : 0.10) : rgba(PALETTE.card, r % 2 === 0 ? 0.9 : 0.55);
     roundRect(ctx, colX[0] - 16, y - 6, colX[3] + colW[3] - colX[0] + 32, (ghost ? 76 : 74), 16);
     ctx.fill();
     // U-AUDIT U7: the row plate joins the collision registry (the gate
     // asserts no cell text ships over another row's plate — the S-02 class).
     if (!ghost) registerRect(`decisionTable:rowPlate${r}`, colX[0] - 16, y - 6, colX[3] + colW[3] - colX[0] + 32, 74);
-    if (hot) {
+    if (hot || active) {
       // the gold rule seats the highlighted row — one vertical stroke at
       // the plate's left edge (the exit counter tick carries the progress)
+      // VFX-R3 (V-10): the row-N beat's discussed row carries the same rule.
       ctx.fillStyle = PALETTE.gold;
       roundRect(ctx, colX[0] - 24, y - 2, 6, (ghost ? 76 : 74) - 22, 3);
       ctx.fill();

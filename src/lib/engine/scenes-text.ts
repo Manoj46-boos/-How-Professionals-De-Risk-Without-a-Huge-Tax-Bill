@@ -133,6 +133,21 @@ export function bigTextScene(g: SceneCtx): void {
     ctx.lineWidth = 3;
     roundRect(ctx, fx - 14, fy - 12, goldN * pitchX + 22, pitchY + 24, 14);
     ctx.stroke();
+    // VFX-R3 FIX (V-19b — THE STATEMENT HOLD WITH A DEAD FIELD): beats with
+    // a dotPayoff field stand the underline down (R2), so their long holds
+    // advanced only through grain (e6-point 2s-diff 1.59). The field's own
+    // datum now carries the event: the ringed "yours" dot re-rings on the
+    // film's ~3.8s pulse — the hold keeps presenting the point.
+    // Benchmark: the repo's cadence doctrine (cadence.ts) — every long hold
+    // owns one visible event.
+    const evT = g.eventPulse ?? 0;
+    if (evT > 0 && goldN > 0) {
+      ctx.strokeStyle = rgba(PALETTE.gold, 0.85 * evT);
+      ctx.lineWidth = 3.5;
+      ctx.beginPath();
+      ctx.arc(fx + 8, fy + 8, 16 + 10 * evT, 0, Math.PI * 2);
+      ctx.stroke();
+    }
     // the label above the bracket
     if (payoff.label) {
       setFont(ctx, 30, 700);

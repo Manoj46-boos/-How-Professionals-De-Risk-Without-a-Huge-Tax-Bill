@@ -124,8 +124,15 @@ export const POSES: Record<string, Pose> = {
   // PHASE-1 (100-judge report §11 Phase 1): pointR/pointL raise the dedicated
   // POINT glyph — the mitten with one extended index finger; present presents
   // with the plain mitten (the splay-fan palm is retired).
-  pointR: { ...base(), rAU: 78, rAL: 96, lAU: -8, lAL: -6, headTilt: -3, lean: 3, lLU: -8, rLU: 9, rLL: 5, rHand: 'point' },
-  pointL: { ...base(), lAU: -78, lAL: -96, rAU: 8, rAL: 6, headTilt: 3, lean: -2, lLU: -7, rLU: 9, rLL: 5, lHand: 'point' },
+  // VFX-R3 (V-11/U-04 — THE ELBOW BREAK): the point poses shipped an 18°
+  // elbow bend (rAL−rAU) — at hero rigs the arm read as a straight rod with
+  // a mitten tip (the report's host-face crop). The lower-arm angle opens
+  // to a 34° break: the gesture gains the natural arc every premium figure
+  // work sells its verbs with, the fingertip still travels the same line.
+  // Benchmark: animation pose arc (the pointing arm reads via the elbow,
+  // never a straight segment); Sam O'Nella / Sprouts gesture vocabulary.
+  pointR: { ...base(), rAU: 78, rAL: 112, lAU: -8, lAL: -6, headTilt: -3, lean: 3, lLU: -8, rLU: 9, rLL: 5, rHand: 'point' },
+  pointL: { ...base(), lAU: -78, lAL: -112, rAU: 8, rAL: 6, headTilt: 3, lean: -2, lLU: -7, rLU: 9, rLL: 5, lHand: 'point' },
   // P1-4 (upgrade report — THE ARMS-FLUNG STILL): the editorial presenting
   // pose keyed both arms toward horizontal (rAU 54 / rAL 76) — stills and
   // thumbnails read salesman-shrug. The presenting cone narrows: the near
@@ -416,6 +423,15 @@ export class Stickman {
      *  re-verification verdict). Deterministic: the list is still keyed by
      *  the sentence-id hash. */
     pointBias?: 'left' | 'right';
+    /** VFX-R3 (V-09a/c — STAGING VARIETY THAT SURVIVES THE TALK CYCLE):
+     *  while speaking, the sentence-hash vocabulary list owned the pose and
+     *  an explicit `gesture` prop was silently ignored — the openPalms /
+     *  shrug staging props never rendered on narrated beats (verified on
+     *  the 308s BEFORE/AFTER pair). `pin` freezes the sentence pick to the
+     *  caller's gesture key: the staged pose becomes the BASE and the
+     *  damped accent cycle (GESTURE_DAMP) rides on top — variety that the
+     *  talk cycle cannot wash out. Pure f(t, sentence) — scrub-safe. */
+    pin?: boolean;
   }): Pose {
     const seed = opts.seed ?? 0;
     const gesture = opts.gesture || 'idle';
@@ -473,7 +489,9 @@ export class Stickman {
             ? ['talkB', 'pointL', 'present', 'count2', 'pointL', 'talkA', 'count1']
             : ['talkA', 'talkB', 'present', 'count2', 'pointR', 'count3', 'talkC'];
         const pick = (id: string): Pose =>
-          POSES[list[Math.min(list.length - 1, Math.floor(hashStr(id) * list.length))]];
+          opts.pin && POSES[gesture]
+            ? POSES[gesture]
+            : POSES[list[Math.min(list.length - 1, Math.floor(hashStr(id) * list.length))]];
         // D2 MARKET-STANDARD FIX (review report D2 [P1] — NO ANTICIPATION
         // VISIBLE): the hash pick could land the SAME pose for consecutive
         // sentences (talkA -> talkA) — the spring then blends pose → SAME

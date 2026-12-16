@@ -187,7 +187,11 @@ export function hostSmall(
   // of the rig's panelDark register — scenes whose furniture is a dark slab
   // (the kill card) lift the figure's inks, add the lit-edge rim and swap
   // the ground shadow for a light contact pool. LAST position.
-  panelDark?: boolean
+  panelDark?: boolean,
+  // VFX-R3 (V-06/U-04 — THE GAZE LAW): a scene-space datum the presenter's
+  // head and pupils commit to (the verdict numeral, the trade card).
+  // Optional, last position — every existing call site is untouched.
+  gazeAt?: { x: number; y: number }
 ): void {
   // U1 (Frame Quality Review — RENDER-TIME OCCLUSION GUARANTEE): the
   // figure's full envelope (head apex → feet) must clear every registered
@@ -517,6 +521,12 @@ export function hostSmall(
       // U-3: clamped to the arm's reach circle (see above) so the solve
       // always lands with a bent elbow.
       contact: contact2,
+      // VFX-R3 (V-06/U-04 — THE GAZE LAW): the scene may commit the
+      // presenter's head and pupils to a scene-space datum (the verdict
+      // numeral, the trade card). Passthrough of the rig's own gazeAt —
+      // presenters aim their EYES at what they narrate.
+      // Benchmark: the film's own U10 two-character gaze choreography.
+      gazeAt,
       // P2 (Verdict report — CARRIED-PROP VERBS): the scene's hand prop,
       // ledger-resolved by the call site (holdCard on statCards, coinStack
       // on dotGrid). Drawn at the near hand — held, never floating.

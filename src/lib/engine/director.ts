@@ -1182,8 +1182,17 @@ export function drawFrame(
       // reactionNow > 0.04. The twist close-up never again dissolves under
       // a transition sweep.
       const reactive = reactionNow > 0.04;
+      // VFX-R3 FIX (V-20 — THE EXIT BLINK): the ivory exit veil capped at
+      // 0.5/0.22 over already-light scenes and measured mean 224-226 with
+      // σ20-26 for ~0.4s — a micro over-bright blink between groups
+      // (verified e3-out 1282s). The caps drop ~40%: the breath survives
+      // as a cut-softener, the blink is gone.
+      // VFX-R3 (V-16): the arrival breath 0.10 → 0.06 — the killCard's own
+      // slide-in entrance (scenes-finance) no longer stacks with it.
+      // Benchmark: a transition reads as motion or as nothing — never as a
+      // brightness event (the repo's own "declare or disappear" law).
       const cap = reactive ? 0
-        : isChapterBoundary ? (exitStyle === 0 ? 0.5 : 0.22) : exitStyle === 2 ? 0.22 : 0;
+        : isChapterBoundary ? (exitStyle === 0 ? 0.24 : 0.08) : exitStyle === 2 ? 0.10 : 0;
       white = Math.max(white, cap * Math.pow(exitP, 1.6));
       if (exitStyle === 2 && exitP > 0 && !reactive) {
         // the brand sweep closes a scene instead of only opening chapters
@@ -1191,7 +1200,7 @@ export function drawFrame(
       }
     }
     const enterP = clamp01(gt / 140);
-    white = Math.max(white, 0.10 * (1 - enterP));
+    white = Math.max(white, 0.06 * (1 - enterP)); // VFX-R3 (V-16): the arrival breath halves — no stack on the killCard slide-in
     if (white > 0.004) {
       ctx.save();
       ctx.globalAlpha = white;
