@@ -112,5 +112,7 @@ hf upload <repo-id> <film.mp4> film.mp4
 ```
 
 `--cut first` renders the FIRST_UPLOAD_CUT (cold-open + ch1 + exit4 + framework,
-≈11 min); `--cut full` renders the complete 40-minute film. `--seconds 20` smoke-tests.
+16.3 min — measured 978.8 s / 29,366 frames at 1080p30; the earlier "≈11 min"
+figure was the pre-rebase estimate, not the shipped timeline);
+`--cut full` renders the complete 40-minute film. `--seconds 20` smoke-tests.
 Measured throughput: ~8 fps at 1080p30 → the full film ≈ 2.5 h on CPU (one session).

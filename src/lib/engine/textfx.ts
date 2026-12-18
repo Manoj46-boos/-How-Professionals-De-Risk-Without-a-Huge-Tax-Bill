@@ -911,17 +911,22 @@ export function drawProgressBar(
   // U-AUDIT S-16 (THE CHUNKY SLAB): the 8px gold slab + 6px dots read as a
   // UI glitch parked on the film's bottom edge (killCard evidence). Premium
   // player chrome is a HAIRLINE: 3px track + 3px fill + 2x6px chapter ticks.
-  const y = H - 5;
+  // G-4 (premium review — THE UNDER-SIGNALED RAIL): 3px at 1080p is ~1px at
+  // the 320-px feed — the film's one retention-chrome element did no work.
+  // The rail doubles to 6px (2px at feed) and the fill's contrast rises
+  // (gold 1.0 on a 0.30 ink track ≥ 2.5:1) — a progress marker a viewer can
+  // actually see without reading as a slab.
+  const y = H - 8;
   ctx.save();
-  ctx.fillStyle = rgba(PALETTE.muted, 0.22);
-  roundRect(ctx, 0, y, W, 3, 0);
+  ctx.fillStyle = rgba(PALETTE.ink, 0.30);
+  roundRect(ctx, 0, y, W, 6, 0);
   ctx.fill();
   ctx.fillStyle = PALETTE.gold;
-  roundRect(ctx, 0, y, W * clamp01(progress), 3, 0);
+  roundRect(ctx, 0, y, W * clamp01(progress), 6, 0);
   ctx.fill();
   for (const f of chapterFracs) {
-    ctx.fillStyle = rgba(PALETTE.ink, 0.45);
-    ctx.fillRect(f * W - 1, y - 2, 2, 7);
+    ctx.fillStyle = rgba(PALETTE.ink, 0.55);
+    ctx.fillRect(f * W - 1.5, y - 2, 3, 10);
   }
   ctx.restore();
 }

@@ -92,6 +92,25 @@ const AUDIO_DIR = arg('audio-dir', null);
 const PLAN_ONLY = process.argv.includes('--plan-only');
 const { tl, placements } = buildCutTimeline({ buildDir: BUILD, cut: CUT, audioDir: AUDIO_DIR });
 fs.writeFileSync(path.join(BUILD, 'voice-placement.json'), JSON.stringify(placements, null, 1));
+
+// U1/U7 (premium review — THE SOUNDTRACK CLOCK): the mix step needs the same
+// event times the visuals use — chapter spans (per-chapter bed moods),
+// scene-change ticks, data-landing dings and the hook crossing (riser).
+// Dump them here so mix-audio.mjs never re-derives timeline math.
+{
+  const crossingBeat = tl.beats.find((b) => b.beat?.scene?.type === 'crossChart'
+    && ['hook', 'cross-marked', 'delta'].includes(String(b.beat.scene.mode || '')));
+  const events = {
+    durationMs: tl.durationMs,
+    chapters: tl.chapters || [],
+    cutTimes: tl.cutTimes || [],
+    dataDingTimes: tl.dataDingTimes || [],
+    crossingMs: crossingBeat ? crossingBeat.startMs + 1200 : null,
+    sceneTypes: (tl.beats || []).map((b) => ({ t: b.startMs, type: b.beat?.scene?.type, key: b.beat?.scene?.sceneKey })),
+  };
+  fs.writeFileSync(path.join(BUILD, 'audio-events.json'), JSON.stringify(events, null, 1));
+}
+
 if (PLAN_ONLY) {
   const missing = placements.filter((p) => !(AUDIO_DIR && (fs.existsSync(path.join(AUDIO_DIR, p.key + '.mp3')) || fs.existsSync(path.join(AUDIO_DIR, p.key + '.wav')))));
   console.log(`plan-only: ${placements.length} lines (${missing.length} missing audio files) → ${path.join(BUILD, 'voice-placement.json')}`);
@@ -101,6 +120,7 @@ if (PLAN_ONLY) {
 const FPS = 30;
 console.log(`timeline (${CUT} cut): ${(tl.durationMs / 60000).toFixed(1)} min · ${tl.beats.length} beats · ${tl.totalFrames} frames`);
 fs.writeFileSync(path.join(BUILD, 'timeline-meta.json'), JSON.stringify({ totalFrames: tl.totalFrames, cut: CUT }));
+
 
 // 4) A2 — chunked, resumable render: each chunk is an independent
 //    render-chunk.mjs process (bgra pipe per A1); chunks are concatenated

@@ -1315,9 +1315,15 @@ export function drawFrame(
   // engine's computed-but-never-shipped film grain joins the finish at a
   // whisper register — the paper finally has a surface. Statement-type
   // scenes (bigText, quoteCard) stay clean: the type owns the frame.
+  // A-3 (premium review — THE SIGNATURE TEXTURE NEVER SHIPS): the grain ran
+  // at 0.07 — under the transcode noise floor (the review measured the
+  // flat-field texture stddev < 0.6). The register rises to 0.16: ~2 real
+  // luminance levels survive the platform re-encode as paper material,
+  // still far under the haze of the pre-audit 0.5. Statement scenes keep
+  // their clean-type rule.
   lightVignette(ctx, W, H, [0, 1, 4, 5, 6, 7].includes(beat.chapter) ? 0.22 : 0.42);
   if (beat.beat.scene.type !== 'bigText' && beat.beat.scene.type !== 'quoteCard') {
-    drawGrain(ctx, W, H, 0.07, t);
+    drawGrain(ctx, W, H, 0.16, t);
   }
   drawCaptions(ctx, W, H, t, tl.captionLines, {
     mode: opts.captions,
@@ -1376,14 +1382,9 @@ export function drawFrame(
   // (pill + fixed furniture + frame edges — guard v2, PANEL-10)
   if (collisionGuard.enabled) collectViolations();
 
-  // D3 MARKET-STANDARD FIX (review report D3 [P2] — SUB-PERCEPTUAL
-  // DECORATION): the grain overlay is CUT. Three cycling tiles measured at
-  // one to two luminance levels — under the codec's noise floor by the
-  // engine's own audits, invisible after the transcode, costing per-frame
-  // time and adding a faint haze to every plate. The furniture whitelist
-  // rule ("delete what cannot clear the 320 gate, do not fade it")
-  // finally applied to this layer. The vignette below carries the frame's
-  // finishing weight alone.
+  // D3 MARKET-STANDARD FIX (review report D3 [P2]) was applied at the
+  // vignette stage (grain now ships at a measured-visible 0.16 there — see
+  // the A-3 note below); this stage no longer draws a second grain layer.
 
   // global fades: from white at start, to white at end
   // P1-8 (report §12.8): the cold-open white fade 600ms → 180ms. The 600ms

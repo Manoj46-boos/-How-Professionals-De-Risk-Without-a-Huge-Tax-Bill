@@ -140,7 +140,14 @@ export function buildCutTimeline({ buildDir, cut, audioDir = null }) {
         // million") beside charts printing "$3.7M". The numerify pass
         // applies here, exactly as buildTimeline does it.
         captionLines.push({ start: s.startMs, end: s.startMs + s.audioDurMs, words: numerifyCaption(s.words).map((w) => ({ t: s.startMs + w.t, d: w.d, w: w.w })) });
-        voiceTimed.push({ key: s.lineId, startMs: s.startMs, durMs: s.audioDurMs });
+        // U1 (premium review — THE SILENT-MASTER JOIN): voiceTimed keys MUST
+        // match placement keys. Sentences carry lineId "c-b-s" while
+        // placements are keyed "s-c-b-s" — the unprefixed join matched 0 of
+        // 168 lines, every startMs stayed null, mix-audio found "no voice
+        // files" and the shipped Kaggle master was VIDEO-ONLY. Prefix here;
+        // the full-cut branch below keys by lineId too and is prefixed the
+        // same way at its join.
+        voiceTimed.push({ key: 's-' + s.lineId, startMs: s.startMs, durMs: s.audioDurMs });
       }
     }
     const cutTimes = [];
@@ -164,7 +171,20 @@ export function buildCutTimeline({ buildDir, cut, audioDir = null }) {
       if (cutIds && !cutIds.has(ch.id)) return;
       const cb = newBeats.filter((b) => b.chapter === ci);
       if (!cb.length) return;
-      keptChapters.push({ index: ci, title: ch.title, startMs: cb[0].startMs, endMs: cb[cb.length - 1].endMs });
+      // Q-3 (premium review — NON-CONTIGUOUS CHAPTER IDS): the cut kept the
+      // SCRIPT chapter numbers (0, 1, 5, 8) — the shipped metadata read as
+      // gaps in the film's own structure. The cut's chapters now carry a
+      // CONTIGUOUS index (0..N-1) for consumers (bed moods, exports) plus
+      // the scriptIndex for anything that needs the source register; beat
+      // styling keeps beat.chapter (the script register) untouched, so the
+      // per-chapter tone/family system is unaffected.
+      keptChapters.push({
+        index: keptChapters.length,
+        scriptIndex: ci,
+        title: ch.title,
+        startMs: cb[0].startMs,
+        endMs: cb[cb.length - 1].endMs,
+      });
     });
 
     const durMs = cur + 400;
@@ -190,8 +210,9 @@ export function buildCutTimeline({ buildDir, cut, audioDir = null }) {
     }
   } else {
     // full cut: derive placements from the timeline's own sentence segments
+    // (U1 join rule: placement keys are "s-<lineId>" — same prefix as above)
     const byKey = new Map();
-    for (const b of tl.beats) for (const s of b.sentences) byKey.set(s.lineId, { startMs: s.startMs, durMs: s.audioDurMs });
+    for (const b of tl.beats) for (const s of b.sentences) byKey.set('s-' + s.lineId, { startMs: s.startMs, durMs: s.audioDurMs });
     for (const p of placements) { const t = byKey.get(p.key); if (t) { p.startMs = t.startMs; p.durMs = t.durMs; } }
   }
 

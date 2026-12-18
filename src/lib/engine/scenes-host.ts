@@ -785,15 +785,6 @@ export function hostSceneV2(g: SceneCtx): void {
   // (two full 40px lines at colW) governs; cutAtWord survives only as the
   // last-resort closer at a word boundary. Benchmark: a serif column never
   // shows a sentence whose completion is withheld (Part 3 U9).
-  const sub = (g.s.sub as string) ??
-    (voSentences[1] ? cutAtWord(voSentences[1], 240)
-    // single-sentence beats: the rest is mid-sentence BY CONSTRUCTION — it
-    // renders only when it reads as a start (capital/numeral head, ≥12
-    // chars); otherwise the headline stands alone (the derive-or-omit law).
-    : (pull.rest && pull.rest.length >= 12 && /^[A-Z0-9$"\u2018\u201c]/.test(pull.rest.trim())
-       ? cutAtWord(pull.rest, 240)
-    : ''));
-
   // kicker chip — derived or omitted (S3)
   // UPGRADE U6 (duplicate-copy guard): a kicker that restates the headline
   // or the sub (≥70% token overlap, same rule srcCite uses) stands down —
@@ -801,9 +792,28 @@ export function hostSceneV2(g: SceneCtx): void {
   const kickRaw = (g.s.kicker as string) ?? '';
   const tokSet = (v: string): Set<string> =>
     new Set(v.toLowerCase().split(/[^a-z0-9]+/).filter((w) => w.length > 3));
-  const kickTok = tokSet(kickRaw);
   const headTok = tokSet(lines.join(' '));
-  const subTok = tokSet(sub || '');
+  const subRaw = (g.s.sub as string) ??
+    (voSentences[1] ? cutAtWord(voSentences[1], 240)
+    // single-sentence beats: the rest is mid-sentence BY CONSTRUCTION — it
+    // renders only when it reads as a start (capital/numeral head, ≥12
+    // chars); otherwise the headline stands alone (the derive-or-omit law).
+    : (pull.rest && pull.rest.length >= 12 && /^[A-Z0-9$"\u2018\u201c]/.test(pull.rest.trim())
+       ? cutAtWord(pull.rest, 240)
+    : ''));
+  // G-1 (premium review — THE SUB THAT RESTATES THE HEADLINE): the derived
+  // sub had no duplicate law — on c1-jam the headline "The tax is the price
+  // of the exit —" sat above the VO-derived sub "It means the tax is the
+  // price of the exit…" (the same sentence twice on one frame; the
+  // pay-pair evidence frame). The kicker's ≥70% overlap rule now governs
+  // the sub too: a sub that restates the headline stands down and the
+  // sentence renders once, in the serif.
+  const subTok = tokSet(subRaw || '');
+  const subDup =
+    subTok.size > 0 &&
+    ([...subTok].filter((w) => headTok.has(w)).length / subTok.size) >= 0.7;
+  const sub = subDup ? '' : subRaw;
+  const kickTok = tokSet(kickRaw);
   const kickDup =
     kickTok.size > 0 &&
     (([...kickTok].filter((w) => headTok.has(w)).length / kickTok.size) >= 0.7 ||

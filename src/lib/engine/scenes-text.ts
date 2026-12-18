@@ -72,6 +72,20 @@ export function bigTextScene(g: SceneCtx): void {
     const shake = microShake(t, 340, HERO.shakePx);
     if (shake.dx !== 0 || shake.dy !== 0) ctx.translate(shake.dx, shake.dy);
   }
+  // D-2/T-1 (premium review — THE 13-SECOND DEAD HOLD): the statement
+  // slammed once and then held a still frame for up to 13 s (co-truth,
+  // 0:51-1:04; measured visual-change p90 6.0 s against the 3-5 s
+  // convention). The whole statement frame now rides a slow 2% camera
+  // push over the beat — the slam keeps its land, and the hold gains a
+  // continuous, measurable drift instead of grain-only motion (the
+  // report's U3 sub-motion for statement beats; the shot no longer dies
+  // after the underline's first sweep).
+  {
+    const push = 1 + 0.02 * clamp01(t / 12000);
+    ctx.translate(W / 2, H / 2);
+    ctx.scale(push, push);
+    ctx.translate(-W / 2, -H / 2);
+  }
   const lines = (s.lines as string[]) || [];
   // PHASE-0 VISUAL AUDIT (Fix 1 — CAPTION NO LONGER REPEATS THE STATEMENT):
   // the karaoke pill used to print the same words the serif block had just
@@ -734,7 +748,7 @@ export function quoteCardScene(g: SceneCtx): void {
   // beats declare their on-screen lines; drawCaptions stands down for any
   // window whose words are already on screen in the serif.
   declareOnScreenHeadline(lines.join(' '));
-  const ap = clamp01(t / 700);
+  const ap = clamp01(t / 380); // T-2/U8 (premium review): composed by ~0.4s
   // the pull-quote plane's fixed furniture (fixed = the host's contact
   // target stays put no matter how many rows the quote wraps to)
   // U8a (audit report — THREE IDENTICAL QUOTE CARDS): the collar chapter
@@ -759,7 +773,7 @@ export function quoteCardScene(g: SceneCtx): void {
     // while the cut punch decays — at cut+250ms the sampled frame was a bare
     // paper room (verified 474.6s). The band now exists at full value by
     // 200ms, so the shot the viewer lands on is already composed.
-    const bp = clamp01((t - 20) / 200);
+    const bp = clamp01((t - 20) / 120);
     if (bp > 0) {
       ctx.save();
       ctx.globalAlpha = ap * 0.42 * easeOutCubic(bp);
@@ -770,7 +784,7 @@ export function quoteCardScene(g: SceneCtx): void {
   }
   // the eyebrow: a 44px gold dash + the kicker in small-caps register
   {
-    const kp = clamp01((t - 120) / 500);
+    const kp = clamp01((t - 80) / 360);
     if (kp > 0) {
       ctx.save();
       ctx.globalAlpha = ap * kp;
@@ -803,7 +817,7 @@ export function quoteCardScene(g: SceneCtx): void {
   // composition's anchor, pulled INTO the block (left of the bar, behind
   // the first rows) instead of floating in the old top quarter
   {
-    const gp = clamp01((t - 200) / 700);
+    const gp = clamp01((t - 120) / 500);
     if (gp > 0) {
       ctx.save();
       // UPGRADE D-17b (cosmetic set): the 360px ghost quotation mark printed
@@ -844,7 +858,7 @@ export function quoteCardScene(g: SceneCtx): void {
   // full height just as the last line lands (the reveal reads as ONE pen)
   const ruleEnd = qY0 + Math.max(0, rows - 1) * leading + 48;
   {
-    const rp = clamp01((t - 60) / 900);
+    const rp = clamp01((t - 60) / 600);
     if (rp > 0) {
       const e = easeOutCubic(rp);
       ctx.save();
@@ -861,7 +875,7 @@ export function quoteCardScene(g: SceneCtx): void {
   lines.forEach((ln, i) => {
     // VFX-REVIEW F-14 FIX: per-line stagger 420ms -> 200ms — the quote is
     // fully legible ~0.9s after the cut instead of ~1.7s (3-line quotes).
-    const lp = clamp01((t - 350 - i * 200) / 650);
+    const lp = clamp01((t - 160 - i * 120) / 340);
     if (lp <= 0) return;
     ctx.globalAlpha = ap * easeOutCubic(lp);
     wrapped[i].forEach((wl) => {
@@ -879,7 +893,7 @@ export function quoteCardScene(g: SceneCtx): void {
   const lastBaseline = qY0 + Math.max(0, rows - 1) * leading + (lines.length - 1) * 14;
   const footY = Math.max(596, lastBaseline + 52);
   {
-    const fp = clamp01((t - 560) / 500);
+    const fp = clamp01((t - 380) / 380);
     if (fp > 0) {
       const e = easeOutCubic(fp);
       ctx.save();
@@ -893,7 +907,7 @@ export function quoteCardScene(g: SceneCtx): void {
       // the icon stamp — the asterisk/shield glyph inside a thin ring,
       // pinned at the eyebrow row's RIGHT end (the footnote-marker
       // position; the first pass clipped the quote's last row)
-      const ip = clamp01((t - 620) / 400);
+      const ip = clamp01((t - 440) / 300);
       if (ip > 0) {
         ctx.globalAlpha = ap * ip;
         const ix = blockR - 44;
@@ -949,7 +963,7 @@ export function quoteCardScene(g: SceneCtx): void {
   // per the film's own delete-what-cannot-clear-the-gate doctrine the
   // redundant ghost mark is REMOVED, not re-positioned.
   // host reacting
-  const hp = clamp01((t - 800) / 600);
+  const hp = clamp01((t - 500) / 450);
   if (hp > 0) {
     const gesture = (s.hostGesture as string) || 'think';
     const pose = Stickman.poseAt(t, { gesture, speaking: false });

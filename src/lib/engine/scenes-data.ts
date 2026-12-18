@@ -463,8 +463,21 @@ export function hostSmall(
   if (scale <= 2.1 && pose.headTilt) {
     pose = { ...pose, headTilt: Math.max(-8, Math.min(8, pose.headTilt)) };
   }
+  // R-1 (premium review — THE LANDING SQUASH): the rig had NO deform layer,
+  // so every gesture landed at constant mass. When the contact solve lands
+  // (easeAt), the whole rig dips 4% of its height for ~220ms — the weight
+  // arrives with the hand (squash-and-stretch, the Disney principle the
+  // rigid rig could not express). Measurable: the figure's top edge drops
+  // ≥4% between the pre- and post-landing frames on any contact beat.
+  let drawScale = scale;
+  if (contact?.easeAt != null) {
+    const land = g.sceneT - (contact.easeAt ?? 0);
+    if (land >= 0 && land < 220) {
+      drawScale = scale * (1 - 0.04 * Math.sin((land / 220) * Math.PI));
+    }
+  }
   drawStickmanV2(
-    g.ctx, drawX, groundY2, scale, g.t,
+    g.ctx, drawX, groundY2, drawScale, g.t,
     {
       // P2-4 (audit Table 4 — depth with intent): the side hosts now
       // ENTER WITH THE WHIP — alpha ramps from t=160 (was 500), so the

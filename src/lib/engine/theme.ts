@@ -1031,14 +1031,19 @@ export function drawRoomRail(
         // register lifts to readable chrome: 0.20 plate, 0.62 ink text —
         // the tape reads as a deliberate ticker, not residue. Benchmark:
         // persistent furniture is either legible or gone (Part 2 S-09).
-        ctx.fillStyle = rgba(col, 0.20);
+        // A-2 (premium review — THE PALE CHIPS): 0.20 fill / 0.62 ink on
+        // cream measured ~1.9:1 — the film's claim chips were invisible at
+        // feed scale. The plate and ink lift so the chip's text clears the
+        // 3:1 UI contrast bar (WCAG 1.4.11 non-text / readability at the
+        // 320-px gate) while staying chrome, not content.
+        ctx.fillStyle = rgba(col, 0.32);
         roundRect(ctx, tx, fy - 20, cw, 48, 10);
         ctx.fill();
-        ctx.strokeStyle = rgba(PALETTE.ink, 0.20);
+        ctx.strokeStyle = rgba(PALETTE.ink, 0.30);
         ctx.lineWidth = 2.5;
         roundRect(ctx, tx, fy - 20, cw, 48, 10);
         ctx.stroke();
-        ctx.fillStyle = rgba(PALETTE.ink, 0.62);
+        ctx.fillStyle = rgba(PALETTE.ink, 0.88);
         ctx.textAlign = 'center';
         ctx.fillText(label, tx + cw / 2, fy + 14);
         tx += cw + gap;

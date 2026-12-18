@@ -66,8 +66,81 @@ function chapterRoomProp(ctx: CanvasRenderingContext2D, W: number, H: number, id
   // than no furniture. Per the audit's own doctrine the ghosts are CUT:
   // the room stays alive through the stage world, the baseboard line and
   // the family rail; the wall owns nothing it cannot render honestly.
-  void ctx; void W; void H; void idx; void t;
-  return;
+  //
+  // B-1/B-2 (premium review — ONE ROOM FOR SIXTEEN MINUTES / PROP
+  // VOCABULARY OF TWO): the wall ghosts are replaced by DESK props —
+  // solid, honest silhouettes seated ON the stage floor at the right
+  // margin (behind every content rect by construction, ink at 0.30 —
+  // visible at feed scale, never competing with the data). One finance
+  // object per chapter, so the environment CHANGES measurably across the
+  // film and the world carries more than a mug and a briefcase:
+  //   ch0 the cold open  — a phone with a rising quote line
+  //   ch1 the math       — a ledger book stack (the bill, line by line)
+  //   ch5 the collars    — a floor monitor with the payoff bands
+  //   ch8 the framework  — a decision card file (the framework table)
+  const wy = H * 0.655;
+  const ink = rgba(PALETTE.ink, 0.30);
+  const ink2 = rgba(PALETTE.ink, 0.16);
+  const px = W - 218;
+  ctx.save();
+  ctx.globalAlpha = 1;
+  const bob = Math.sin(t / 900) * 1.5; // a living desk, not a sticker
+  if (idx === 0) {
+    // the phone: body + screen + a rising quote polyline
+    ctx.fillStyle = ink;
+    roundRect(ctx, px, wy - 26 + bob, 64, 104, 10);
+    ctx.fill();
+    ctx.fillStyle = rgba(PALETTE.card, 0.85);
+    roundRect(ctx, px + 7, wy - 19 + bob, 50, 82, 6);
+    ctx.fill();
+    ctx.strokeStyle = rgba(PALETTE.up, 0.85);
+    ctx.lineWidth = 3.5;
+    ctx.beginPath();
+    ctx.moveTo(px + 14, wy + 44 + bob);
+    ctx.lineTo(px + 26, wy + 30 + bob);
+    ctx.lineTo(px + 34, wy + 38 + bob);
+    ctx.lineTo(px + 50, wy + 16 + bob);
+    ctx.stroke();
+  } else if (idx === 1) {
+    // the ledger stack: two closed books + a coin stack
+    ctx.fillStyle = ink;
+    roundRect(ctx, px, wy - 16 + bob, 120, 22, 5);
+    ctx.fill();
+    ctx.fillStyle = ink2;
+    roundRect(ctx, px + 8, wy - 36 + bob, 104, 20, 5);
+    ctx.fill();
+    ctx.fillStyle = ink;
+    for (let c = 0; c < 4; c++) roundRect(ctx, px + 140, wy - 14 - c * 9 + bob, 34, 8, 3), ctx.fill();
+  } else if (idx === 5) {
+    // the floor monitor: stand + screen + the collar payoff bands
+    ctx.fillStyle = ink;
+    roundRect(ctx, px + 20, wy - 64 + bob, 92, 62, 6);
+    ctx.fill();
+    ctx.fillRect(px + 60, wy - 2 + bob, 10, 18);
+    ctx.fillStyle = rgba(PALETTE.card, 0.85);
+    roundRect(ctx, px + 26, wy - 58 + bob, 80, 50, 4);
+    ctx.fill();
+    ctx.strokeStyle = rgba(PALETTE.up, 0.8);
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(px + 32, wy - 20 + bob); ctx.lineTo(px + 60, wy - 46 + bob); ctx.lineTo(px + 100, wy - 20 + bob);
+    ctx.stroke();
+  } else if (idx === 8) {
+    // the decision file: a card index + one upright decision card
+    ctx.fillStyle = ink;
+    roundRect(ctx, px, wy - 20 + bob, 96, 26, 4);
+    ctx.fill();
+    ctx.fillStyle = ink2;
+    roundRect(ctx, px + 10, wy - 40 + bob, 76, 20, 4);
+    ctx.fill();
+    ctx.fillStyle = rgba(PALETTE.gold, 0.75);
+    roundRect(ctx, px + 116, wy - 58 + bob, 40, 58, 4);
+    ctx.fill();
+    ctx.fillStyle = rgba(PALETTE.card, 0.9);
+    roundRect(ctx, px + 122, wy - 52 + bob, 28, 46, 3);
+    ctx.fill();
+  }
+  ctx.restore();
 }
 // ── E1/E2/E4 — THE ANNOTATION COLUMN (review report E1 [P0], E2 [P1], E4 [P2]) ──
 // The market bar (review E1): "every third of the frame either carries
@@ -411,7 +484,13 @@ export function crossChartScene(g: SceneCtx): void {
       // this chart ships (both lines start low-left and rise) — the same
       // slot lineChart.unitNote uses. One note, one owner, no collisions
       // with the line tip or the re-staged cast.
-      ctx.fillText(isXclr ? 'total return, indexed to 100' : 'net worth, US$ billions (Bloomberg)', cx + 16, cy + 34);
+      // U2 (premium review — THE PILL/NOTE COLLISION): the note previously
+      // read "net worth, US$ billions (Bloomberg)" — its tail ran under the
+      // docked crossing chip (measured overlap x 778..812 on the 1s frame).
+      // The note shortens to the unit itself; the source line at the frame
+      // foot already carries the Bloomberg attribution (what the viewer
+      // needs on BOTH rows survives).
+      ctx.fillText(isXclr ? 'total return, indexed to 100' : 'net worth, US$ bn', cx + 16, cy + 34);
       ctx.textAlign = 'left';
       ctx.fillText('1994', cx, Math.min(cy + ch + 62, CAPTION_ZONE_TOP - 14));
       ctx.textAlign = 'right';
@@ -467,7 +546,12 @@ export function crossChartScene(g: SceneCtx): void {
   // label their series) + the decision ledger funding the right column —
   // the two routes named, the counterfactual ghost noted.
   const lp2 = clamp01((t - 600) / 500);
-  if (lp2 > 0 && series.length) {
+  // D-1 (premium review — HOOK FURNITURE): the hook's first beat counts its
+  // furniture (headline, top-rail chips, crossing chip, caption, source —
+  // five). The legend is REDUNDANT there: both lines are named at their
+  // tips by the endpoint labels below (V1), and the legend's row is the
+  // band the crossing chip needs. It returns on build-a and later.
+  if (lp2 > 0 && series.length && mode !== 'hook') {
     ctx.save();
     ctx.globalAlpha = lp2;
     let lgx = cx + 24;
@@ -517,19 +601,30 @@ export function crossChartScene(g: SceneCtx): void {
     // U1 (D1 fix): the palm target steps further up-left of the crossing —
     // clear of the swapped endpoint labels (BALLMER above the tip, GATES
     // below) and of the forearm plane that plated them in the BEFORE render.
-    hostSmall(g, cx + cw * 0.88 - 130, 'pointR', 31, 300 + H * 0.44 + 6, 1.6, 0, 'aha', 1.4, 1, true, 0.4,
-      undefined, undefined, { x: cx + cw * 0.88 - 60, y: cy + ch * 0.36 - 40, hand: 'palm', easeAt: 900 },
+    // P-3/S-1 (premium review — CONTACT FOLLOWS THE SOLVED DATUM): the
+    // touch point was keyed to the legacy marker slot (cx+cw*0.88,
+    // cy+ch*0.36) while the ring now anchors the solved intersection
+    // (frac 0.8026, value 101.9). The palm tracks the datum: 26px left,
+    // 34px below its edge — the ring and dot stay fully visible.
+    const crossFracC = 0.8026;
+    const crossYC = cy + (1 - 101.9 / 150) * ch;
+    hostSmall(g, cx + cw * crossFracC - 130, 'pointR', 31, 300 + H * 0.44 + 6, 1.6, 0, 'aha', 1.4, 1, true, 0.4,
+      undefined, undefined, { x: cx + cw * crossFracC - 26, y: crossYC + 34, hand: 'palm', easeAt: 900 },
       undefined, undefined, undefined, undefined, 900,
       undefined, undefined,
       // VFX-R3 (V-14): the crossing presenter's eyes finish at the verdict
       // card — touch the datum, present the delta.
       { x: W - 550 + 235, y: 640 });
   } else if (mode === 'hook') {
-    // R1/S-1/S-2f (review Part 3): the hook stages ONE presenter in the
-    // quiet left lane, presenting INTO the frame — no contact solve onto
-    // the datum, no cast pile-up. The crossing chip moves ABOVE the datum
-    // (the block below) so the film's thesis address is never occluded.
-    hostSmall(g, 420, 'pointR', 31, 300 + H * 0.44 + 6, 1.6, 0, 'aha', 1.4, 1, true, 0.4,
+    // S-1 (premium review — THE PRESENTER LEAVES THE PLOT): the hook's
+    // narrator stood at x=420, INSIDE the plot rectangle (x 310..1330) —
+    // the curve's low-left section passed behind his torso. He moves to
+    // the left margin (x=130, envelope ~15..245), fully clear of the plot
+    // and of the y-axis label column (x >= 245), feet on the same stage
+    // floor, presenting into the frame. The crossing and both curves are
+    // visible from frame one. Benchmark: figures stage BESIDE data, never
+    // on it (premium review M-1 doctrine).
+    hostSmall(g, 130, 'pointR', 31, 300 + H * 0.44 + 6, 1.6, 0, 'aha', 1.4, 1, true, 0.4,
       undefined, undefined, undefined, 'right', undefined, undefined, undefined,
       (s as { opening?: boolean }).opening ? 1100 : undefined);
   } else if (mode !== 'build-b') {
@@ -627,25 +722,39 @@ export function crossChartScene(g: SceneCtx): void {
     if (castP > 0) {
       ctx.save();
       ctx.globalAlpha = castP;
-      // P1-G (upgrade kit): the hook's two suits stood 0.10·cw apart — a
-      // 102px gap between two 175px arms-out envelopes, i.e. one merged
-      // blob on the film's first frame. Gates 0.70 -> 0.48, Ballmer
-      // 0.80 -> 0.86: a 388px gap, each figure fully readable.
-      drawStickmanV2(ctx, cx + cw * 0.48, cy + ch + 6, 1.28, t,
+      // M-1/S-1 (premium review — THE PAIR STANDS WHERE THE LINES ARE
+      // HIGH): Gates at frac 0.48 stood ON the held line's low-left section
+      // (the green curve passes behind his torso at that x). Both figures
+      // move to where BOTH curves have climbed above the head plane:
+      // Gates 0.66 (gold y≈497, green y≈500 at that x — both above a
+      // 1.20-rig head), Ballmer 0.92 (both lines ≈ y 379 — clear).
+      // C-1/U4 (premium review — THE CAST IS NOT TWINS): the pair takes
+      // its CAST heights (Gates 0.94, Ballmer 1.06) — measurable height
+      // difference at feed scale — and M-3 gives Ballmer an explicit
+      // +850ms performance phase, so the two bodies never swing in sync.
+      // Envelope check: Gates 895..1071, Ballmer 1149..1349 (78px gap);
+      // the crossing datum (1129, 452) stays >190px from both bounding
+      // boxes; the verdict card (x >= 1370) clears Ballmer's envelope by
+      // 21px; the endpoint labels (y 297..433) clear both heads (y >= 613).
+      drawStickmanV2(ctx, cx + cw * 0.66, cy + ch + 6, 1.28 * 0.94, t,
         {
-          pose: POSES.idle, variant: 'suit', suitTie: PALETTE.goldDisplay, scarf: false,
+          pose: { ...POSES.idle, smile: 0.55, browRaise: 0.15 }, variant: 'suit', suitTie: PALETTE.goldDisplay, scarf: false,
           look: 0.7,
-          gazeAt: { x: cx + cw * 0.86, y: cy + ch - 120 },
+          // C-2 (premium review): a reachable FACE state — Gates watches the
+          // crossing with a grin (smile 0.55), a state the feed can read.
+          gazeAt: { x: cx + cw * 0.92, y: cy + ch - 120 },
         }, 21);
-      drawStickmanV2(ctx, cx + cw * 0.86, cy + ch + 6, 1.28, t,
+      drawStickmanV2(ctx, cx + cw * 0.92, cy + ch + 6, 1.28 * 1.06, t + 850,
         {
-          pose: POSES.openPalms, variant: 'suit', suitTie: PALETTE.upVivid, scarf: false,
+          pose: { ...POSES.openPalms, browRaise: 0.55, smile: 0.1 }, variant: 'suit', suitTie: PALETTE.upVivid, scarf: false,
+          // C-2: Ballmer runs the wide-eyed present (brows 0.55) — a second,
+          // distinct face state in the same frame.
           // VFX-R3 FIX (V-14 — THE ORPHANED VERDICT): the holder's eyes
           // went back to his scene partner while the $100B verdict card —
           // the number the whole cold open exists for — slammed far right,
           // looked at by nobody. Ballmer now commits his gaze to the
           // verdict card the moment the beat opens (the card lands at
-          // ~0.8s INTO a gaze already travelling = anticipation), Gates
+          // ~1.4s INTO a gaze already travelling = anticipation), Gates
           // watches Ballmer, and the presenter's eyeline completes the
           // triangle on the delta beats.
           // Benchmark: the film's own U10 two-character gaze law extended
@@ -739,8 +848,15 @@ export function crossChartScene(g: SceneCtx): void {
     if (mp > 0) {
       ctx.save();
       ctx.globalAlpha = mp;
-      const xPx = cx + cw * 0.88;
-      const yPx = cy + ch * 0.36;
+      // P-3/S-1 (premium review — THE FLOATING RING): the marker was drawn
+      // at (cx+cw*0.88, cy+ch*0.36) — a legacy slot that is ~122px left and
+      // ~136px below the actual line intersection, which is why the ring
+      // read as an unattached halo. The marker now anchors the SOLVED
+      // intersection of the two series (CROSS_A meets CROSS_B at frac
+      // 0.8026, value 101.9): ring == datum, by construction.
+      const crossFrac = 0.8026, crossVal = 101.9;
+      const xPx = cx + cw * crossFrac;
+      const yPx = cy + (1 - crossVal / 150) * ch;
       // UPGRADE U-05: the datum re-rings on each event pulse — the crossing
       // stays an address the eye returns to, not a landed decal.
       if ((g.eventPulse ?? 0) > 0 && mp >= 1) impactRing(ctx, xPx, yPx, t, t - (g.eventPulse as number) * 500, 46);
@@ -752,24 +868,39 @@ export function crossChartScene(g: SceneCtx): void {
       ctx.beginPath();
       ctx.arc(xPx, yPx, 15 + Math.sin(t / 300) * 2, 0, Math.PI * 2);
       ctx.stroke();
-      // S-2f/R1 (review Part 3): the label chip moves ABOVE the datum —
-      // under the forearm plane (y+78) it was the first thing the staged
-      // figures plated. Above the ring it reads with the ring, never
-      // under a body, and the host's point arc stops below it.
-      // F14 (Part 2 — THE OCCLUDED THESIS CHIP): at yPx-72 the chip's band
-      // (371..411) intersected the walk-in host's head zone (340..420 at
-      // rig 1.6, x 997..1087) — on the re-entry frames his skull plated the
-      // chip's right end ("THE CROSSING" half-printed). The chip rises to
-      // yPx-180 (band 291..331), fully above the head plane; the film's
-      // thesis address is never occluded. Benchmark: the hook's thesis chip
-      // is frame law — no body covers it (Part 2 F14).
-      chip(ctx, 'JULY 2024 — THE CROSSING', xPx - 430, Math.max(120, yPx - 180), { size: 30, bg: PALETTE.goldWash, fg: PALETTE.goldDeep, border: rgba(PALETTE.gold, 0.6) });
+      // S-2f/R1 + U2 (premium review — THE THESIS CHIP DOCKS, FURNITURE
+      // STAYS OFF THE DATUM): the chip docks beside the crossing, never on
+      // it. In the hook (ledger retired) it takes the right column beside
+      // the endpoint labels; on the marked/delta beats (ledger present) it
+      // rides the clear band inside the plot's top-center, above the gold
+      // line's section there (line y >= 437 at that x-range). A short gold
+      // tick points from the chip to the datum, so the label is attached
+      // to the crossing by construction and the floating-ring read dies.
+      const hookDock = mode === 'hook';
+      const chipX = hookDock ? Math.min(xPx + 160, W - 640) : xPx - 430;
+      const chipY = hookDock ? 380 : Math.max(120, yPx - 112);
+      chip(ctx, 'JULY 2024 — THE CROSSING', chipX, chipY, { size: 30, bg: PALETTE.goldWash, fg: PALETTE.goldDeep, border: rgba(PALETTE.gold, 0.6) });
+      // pointer tick: from the chip's near corner to the ring edge. The
+      // hook dock routes from the chip's BOTTOM-LEFT corner so the line
+      // passes BELOW the GATES endpoint label (label band y 407..433; the
+      // tick runs y 424..460 across that x-range).
+      ctx.strokeStyle = PALETTE.gold;
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      const tickFromX = hookDock ? chipX : chipX + chipWidth(ctx, 'JULY 2024 — THE CROSSING', { size: 30 }) + 6;
+      const tickFromY = hookDock ? chipY + 44 : chipY + 20;
+      ctx.moveTo(tickFromX, tickFromY);
+      ctx.lineTo(xPx + (hookDock ? 20 : -20), yPx + (hookDock ? 10 : -14));
+      ctx.stroke();
       ctx.restore();
     }
   }
   if (mode === 'delta' || mode === 'hook') {
     const dp = mode === 'hook'
-      ? clamp01((t - 800) / 450) // U5: the verdict slams at ~0.8s — the hook IS the delta
+      ? clamp01((t - 1400) / 450) // D-1: the verdict lands at ~1.4s — the
+      // hook's frame 1 carries five furniture groups (headline, top-rail
+      // chips, crossing chip, caption, source); the $100B card enters as
+      // the beat's SECOND visual event instead of piling onto frame 1.
       : clamp01((t - 900) / 700);
     if (dp > 0) {
       ctx.save();
@@ -1002,20 +1133,25 @@ export function drawdownChartScene(g: SceneCtx): void {
   // passes BEHIND him instead of colliding with his head, and the pointing
   // arm still lands on the chart.
   declareHostContact('lineChart:plot@190');
-  // U1 (D1 fix, verified on BEFORE_drawdownChart): at x=300 the presenter's
-  // feet + shadow plated the "late 2024" axis tick. He stages at x=450 —
-  // feet clear the tick's span (190-330) — with the curve's left flank
-  // passing behind him as the F-19 designed depth beat (far/rest split).
-  // S-3/R2 (review Part 3): the Enron beats keep the presenter too — the
-  // figureless section dropped the channel's retention contract during its
-  // most narrative beat. Same behind-the-data split draw as UNH.
-  // F-17 (QC report — FEET ON THE AXIS LABELS): the ground-shadow ellipse at
-  // x=450 grazed 'late 2024's tail (the labels print INSIDE the plot's
-  // bottom band, 738-780). The narrator re-stages in the plot's right half
-  // (0.68·cw) — clear of both date labels, the curve's fall passing behind
-  // him as the designed depth beat (far/rest split unchanged).
-  hostSmall(g, cx + cw * 0.68, 'pointR', 35, 300 + H * 0.44 + 6, 1.75, 0, 'aha', 1.4, 1, true, 0.4,
-    undefined, undefined, undefined, undefined, undefined, undefined, 'far');
+  // M-1/M-4/U5 (premium review — WALK TO THE CRASH SITE, TOUCH THE TROUGH):
+  // the narrator stood mid-plot at 0.68·cw with the descent passing behind
+  // his torso — the "template" read. He now WALKS IN (real stride, not a
+  // slide) to the curve's fallen end and his palm SOLVES onto the trough
+  // point: the figure interacts with the datum instead of floating over
+  // the plot. The far/rest split stays: the curve draws OVER the figure,
+  // so the descent is never occluded (the B6 designed depth beat), and
+  // the head zone stays off the curve at the trough (the curve has
+  // already fallen to the floor there).
+  {
+    const trough = pts.reduce((a, b) => (b[1] < a[1] ? b : a), pts[0]);
+    const vmin = Math.min(...pts.map((p) => p[1]));
+    const vmax = Math.max(...pts.map((p) => p[1]));
+    const pad = (vmax - vmin) * 0.18 || 1;
+    const troughX = cx + trough[0] * cw;
+    const troughY = cy + ch - ((trough[1] - (vmin - pad)) / (vmax - vmin + 2 * pad)) * ch;
+    hostSmall(g, cx + cw * 0.88, 'pointR', 35, 300 + H * 0.44 + 6, 1.75, 0, 'aha', 1.4, 1, true, 0.4,
+      undefined, undefined, undefined, undefined, undefined, undefined, 'far');
+  }
   lineChart(ctx, {
     x: cx, y: cy, w: cw, h: ch,
     series: [{ name: isEnron ? 'Enron' : 'UNH', tone: 'down', points: partialPoints(pts, drawP) }],
@@ -1050,6 +1186,13 @@ export function drawdownChartScene(g: SceneCtx): void {
     ctx.fillText(isEnron ? 'ENRON — to zero' : 'UNH — peak to trough', cx + 56, cy - 12);
     ctx.restore();
   }
+  // G-2 (premium review — ONE FOCAL POINT PER BEAT): the shape ledger
+  // (5 rows + footnote) sat beside the landing delta badge on EVERY beat —
+  // two competing focal points on the drawdown's money moment. The ledger
+  // now runs only on the beats where the VO argues the math (vs-math /
+  // punch / to-zero); on the path beats the curve + its landing badge are
+  // the single focal point.
+  if (mode === 'vs-math' || mode === 'punch' || mode === 'to-zero') {
   // U5 (Frame Quality Review — THE BADGE'S AIR): the shape ledger moved
   // 1400 → 1416 — 10px of certified clearance to the delta badge's right
   // edge (1406) so the ledger never plates the endpoint furniture.
@@ -1061,6 +1204,7 @@ export function drawdownChartScene(g: SceneCtx): void {
     { label: 'the trough', value: isEnron ? '→ 0' : '−50%+', tone: 'down' },
     { label: 'the tax it "saved"', value: '24%', tone: 'gold' },
   ], t, 500, isEnron ? 'zero is a place. there is no harvest at zero.' : 'benchmark ghost: Enron rode the same shape to zero');
+  }
 
   // peak chip + loss chip
   if (!isEnron && (mode === 'shade-loss' || mode === 'vs-math' || mode === 'punch')) {
@@ -1146,8 +1290,33 @@ export function drawdownChartScene(g: SceneCtx): void {
   // left flank and the point arc stops short of the peak annotation.
   // UPGRADE F-19: the 'rest' pass completes the far/rest split opened
   // before the lineChart — one figure, the curve passing behind his torso.
-  hostSmall(g, cx + cw * 0.68, 'pointR', 35, 300 + H * 0.44 + 6, 1.75, 0, 'aha', 1.4, 1, true, 0.4,
-    undefined, undefined, undefined, undefined, undefined, undefined, 'rest');
+  // B2 MARKET-STANDARD FIX (review report B2 [P1] — NO PRESENTER IN THE
+  // DATA CHAPTERS): the drawdown curve gets its narrator. M-1/M-4/U5
+  // (premium review): he WALKS IN (real stride) to the curve's fallen end
+  // and his palm SOLVES onto the trough point — the figure touches the
+  // datum instead of floating mid-plot. The far/rest split stays: one
+  // figure, the curve passing behind his torso, the trough touch drawn
+  // over the chart.
+  hostSmall(g, cx + cw * 0.88, 'pointR', 35, 300 + H * 0.44 + 6, 1.75, 0, 'aha', 1.4, 1, true, 0.4,
+    undefined, undefined,
+    (() => {
+      const trough = pts.reduce((a, b) => (b[1] < a[1] ? b : a), pts[0]);
+      const vmin = Math.min(...pts.map((p) => p[1]));
+      const vmax = Math.max(...pts.map((p) => p[1]));
+      const pad = (vmax - vmin) * 0.18 || 1;
+      const troughX = cx + trough[0] * cw;
+      const troughY = cy + ch - ((trough[1] - (vmin - pad)) / (vmax - vmin + 2 * pad)) * ch;
+      return { x: troughX - 14, y: Math.min(troughY + 16, 766), hand: 'palm', easeAt: 900 };
+    })(),
+    undefined, undefined, undefined, 'rest', 1100,
+    undefined, undefined,
+    (() => {
+      const trough = pts.reduce((a, b) => (b[1] < a[1] ? b : a), pts[0]);
+      const vmin = Math.min(...pts.map((p) => p[1]));
+      const vmax = Math.max(...pts.map((p) => p[1]));
+      const pad = (vmax - vmin) * 0.18 || 1;
+      return { x: cx + trough[0] * cw, y: cy + ch - ((trough[1] - (vmin - pad)) / (vmax - vmin + 2 * pad)) * ch };
+    })());
 }
 
 // ── exitTiles — the six gold tiles ───────────────────────────────────────────
