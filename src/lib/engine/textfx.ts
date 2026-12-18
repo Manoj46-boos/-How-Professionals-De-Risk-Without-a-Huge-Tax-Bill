@@ -95,9 +95,20 @@ export function drawCaptions(
   // word-salad). Benchmark: broadcast captioning keeps captions on the
   // screen between sentences; YouTube auto-captions never blank mid-block.
   if (!active) {
+    // F-9 / U3 (premium visual review — THE CAPTIONLESS HOLD): the hold
+    // window was a flat 450ms after speech end — on beats where the next
+    // line starts late (the estimator's gap vs real TTS speed), the band
+    // sat EMPTY for 1.5-2s of an otherwise alive scene (verified at
+    // t≈23.6-25.3s of the rendered first cut). When the next line is far
+    // (gap >= 1200ms) the finished line now holds up to 900ms — the band
+    // stays dark only inside the last 300ms before the next line, and
+    // short inter-sentence pauses keep the shipped 450ms.
     for (let i = 0; i < lines.length; i++) {
       const l = lines[i];
-      if (l.end <= tMs && tMs - l.end < 450 && tMs < (lines[i + 1]?.start ?? Infinity)) { active = l; activeIdx = i; break; }
+      const nextStart = lines[i + 1]?.start ?? Infinity;
+      const gap = nextStart - l.end;
+      const holdMs = gap >= 1200 ? 900 : 450;
+      if (l.end <= tMs && tMs - l.end < holdMs && tMs < nextStart) { active = l; activeIdx = i; break; }
     }
     if (!active) return;
   }

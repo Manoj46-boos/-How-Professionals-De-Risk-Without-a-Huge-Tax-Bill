@@ -573,7 +573,10 @@ export function hostSceneV2(g: SceneCtx): void {
   // line alternates with it: two changed elements per window (pose + gaze),
   // the report's novelty benchmark.
   const rpR = Number(g.s.reprise ?? 0);
-  const REPRISE_REGISTERS = [POSES.present, POSES.pointR, POSES.think, POSES.wave];
+  // F-16 (premium visual review — FOUR IDENTICAL REPRISES): the rotation
+  // grows to six registers (openPalms + leanIn join) so chapter exits no
+  // longer repeat the same four bodies.
+  const REPRISE_REGISTERS = [POSES.present, POSES.pointR, POSES.think, POSES.wave, POSES.openPalms, POSES.leanIn];
   const rpLook = rpR > 0 && rpR % 2 === 0 ? 0.35 : 0.8;
   const nodP = g.speaking ? nodPulse(g.beatT, g.wordTimes) : 0;
   const talk = g.speaking ? talkAt(g.beatT, g.wordTimes) : 0;
@@ -681,9 +684,11 @@ export function hostSceneV2(g: SceneCtx): void {
     : undefined;
   if (chipContact || tileContact) hx += 64;
   const rEnv = reactionAt(g.s.sceneKey, t, g.d);
-  const regExpr = (g.s.expression === 'focus' || g.s.expression === 'shock')
-    ? (g.s.expression as 'focus' | 'shock')
-    : rEnv > 0.15 ? ('shock' as const) : undefined;
+  // F-12 / U1: explicit beat register > reaction window > the register
+  // classified from the active caption words (six registers now — the
+  // 40-minute host gets wry/warm/concern/deadpan faces for free).
+  const regExpr = (g.s.expression as import('./expressions-v3').Reg | undefined)
+    ?? (rEnv > 0.15 ? ('shock' as const) : g.sentenceRegister);
   // U13 (review report U13 — THE CONTACT TARGET IS A CHIP): on number beats
   // the near hand parks ON the kicker chip — the chip is the DESIGNED touch
   // surface, so its rows are declared to the guard (the same grammar the

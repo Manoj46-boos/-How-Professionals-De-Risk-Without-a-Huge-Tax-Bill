@@ -1052,6 +1052,15 @@ export async function renderMix(input: MixInput): Promise<AudioBuffer> {
     }
     return '';
   };
+  // F-35 / U5 (premium visual review — THE WHOOSH TRACK): the studio path
+  // fired a whoosh on EVERY cut (~86 in the first cut); by minute four the
+  // same band-passed noise reads as a hiss track. The shipped Kaggle mix
+  // already caps SFX density (8s rule in mix-audio.mjs); the studio path
+  // gets the same budget: same-type low-velocity whooshes (< 0.6 gain)
+  // are skipped when another fired inside 8s, and chapter/type-change
+  // whooshes always fire. Benchmark: parity with the shipped master's
+  // event budget.
+  let lastFiredWhoosh = -1e9;
   for (const cut of tl.cutTimes) {
     let vel = 0.48;
     // a CHAPTER cut is the scene-group start that lands at the END of a
@@ -1072,7 +1081,12 @@ export async function renderMix(input: MixInput): Promise<AudioBuffer> {
       }
       if (prevType && typeAtCut(cut) !== prevType) vel = 0.72;
     }
-    addWhoosh(L, R, cut / 1000, bgmVolume, vel);
+    // F-35: the density budget — skip same-type whooshes (vel < 0.6) that
+    // land within 8s of a fired one; the velocity curve stays untouched.
+    if (vel >= 0.6 || cut - lastFiredWhoosh >= 8000) {
+      addWhoosh(L, R, cut / 1000, bgmVolume, vel);
+      lastFiredWhoosh = cut;
+    }
   }
   for (const d of tl.dataDingTimes) {
     addDing(L, R, d / 1000, bgmVolume);

@@ -146,6 +146,10 @@ let sfxWav = null;
     ding: mk('ding', 'sine=f=1318:d=0.32,afade=t=out:st=0.05:d=0.27,volume=0.8'),
     stamp: mk('stamp', 'sine=f=85:d=0.2,afade=t=out:st=0.04:d=0.16[a];anoisesrc=colour=white:d=0.03:a=0.5[b];[a][b]amix=inputs=2:duration=shortest,volume=1.3'),
     riser: mk('riser', 'sine=f=330:d=1.2,vibrato=f=6:d=0.6,afade=t=in:st=0:d=1.0,afade=t=out:st=1.05:d=0.15[a];anoisesrc=colour=pink:d=1.2:a=0.35,afade=t=in:st=0:d=1.05[b];[a][b]amix=inputs=2:duration=shortest,volume=0.9'),
+    // F-37 / U5: the verdict sting — the ledger motif's first two steps
+    // (D5 -> F#5) as soft sine plucks, 380ms total. The hero numbers get
+    // their own sound instead of the generic ding.
+    sting: mk('sting', 'sine=f=587:d=0.22,afade=t=in:st=0:d=0.012,afade=t=out:st=0.16:d=0.06,volume=0.85[n1];sine=f=740:d=0.26,adelay=190:all=1,afade=t=in:st=0.19:d=0.012,afade=t=out:st=0.35:d=0.07,volume=0.8[n2];[n1][n2]amix=inputs=2:duration=longest:normalize=0,apad=whole_dur=0.42,volume=0.9'),
   };
   const sfxEvents = [];
   if (events) {
@@ -155,7 +159,12 @@ let sfxWav = null;
       if (t - lastTick < 8000) return; // density cap — a tick per beat would chatter
       lastTick = t; sfxEvents.push({ t, f: sfx.tick, g: 0.55 });
     });
-    (events.dataDingTimes || []).forEach((t) => sfxEvents.push({ t, f: sfx.ding, g: 0.6 }));
+    // F-37: verdict beats fire the motif sting; the generic ding within
+    // 400ms of a verdict is dropped so the hero number never double-hits.
+    const verdicts = (events.verdictMs || []);
+    const nearVerdict = (t) => verdicts.some((v) => Math.abs(v - t) < 400);
+    (events.dataDingTimes || []).forEach((t) => { if (!nearVerdict(t)) sfxEvents.push({ t, f: sfx.ding, g: 0.6 }); });
+    verdicts.forEach((t) => sfxEvents.push({ t, f: sfx.sting, g: 0.85 }));
     if (events.crossingMs != null) sfxEvents.push({ t: events.crossingMs, f: sfx.riser, g: 0.75 });
   }
   if (sfxEvents.length) {

@@ -14,6 +14,7 @@ import { Timeline, beatAt } from './timeline';
 import { SceneCtx, SceneDrawer, REACTIONS, reactionAt, resetHeadlineDedup } from './scene-context';
 import { collisionGuard, collisionGuard as guardRef, resetGuard, setGuardOverlay, setGuardCamera, collectViolations, setReactionLive } from './collision';
 import { AMP, HERO } from './perception';
+import { expressionForLine } from './expressions-v3';
 // PHASE 1 (100-Judge audit Table 6): per-frame registry resets for the
 // scale law + the prop ledger (the harness asserts them per evidence frame).
 import { resetFigureRegistry } from './scale-law';
@@ -154,7 +155,13 @@ function computeGroups(tl: Timeline): Group[] {
   // exactly the reframe/reset machinery the camera grammar, exits,
   // bokeh/particle phase and reaction clock already run on at every
   // group start. Deterministic: a pure function of the timeline.
-  const SCENE_CAP_MS = 12000;
+  // F-3 (premium visual review — THE 12S SINGLE-FRAMING WINDOW): a
+  // sceneKey run could hold one composition for 12 seconds; the retention
+  // research (visual change every 2-5s, AIR 2025 medians) puts the
+  // swipe-away cliff well inside that. The cap drops to 8s — long VO runs
+  // re-frame sooner (the drawer's own entrance clocks re-run on the
+  // re-split, a drawn change), and total runtime is untouched (VO-driven).
+  const SCENE_CAP_MS = 8000;
   // pass 1 — build the run of consecutive beats sharing a sceneKey,
   // collecting all sentence seams as candidate boundaries.
   let i = 0;
@@ -882,7 +889,11 @@ export function drawFrame(
   // P1-6 (report §12.6): the active sentence, film-wide. The last sentence
   // that has started by t (held through the breath gap after it ends — the
   // pose holds too, then springs into the next sentence's gesture).
-  const flat = sentencesFor(tl);
+    // F-12 / U1: classify the register from the active caption words — the
+  // same window the viseme estimator consumes, so the face rides the words
+  // the viewer is reading. Deterministic per line.
+  const sentenceRegister = expressionForLine(wordTexts.join(' '));
+const flat = sentencesFor(tl);
   let sIdx = -1;
   for (let i = 0; i < flat.length; i++) {
     if (flat[i].startMs <= t) sIdx = i;
@@ -936,6 +947,7 @@ export function drawFrame(
     wordTexts,
     gWordTimes,
     sentenceId: activeSent?.lineId,
+    sentenceRegister,
     prevSentenceId: prevSent?.lineId,
     sentenceT: activeSent !== null ? t - activeSent.startMs : undefined,
     sentenceDurMs: activeSent ? activeSent.endMs - activeSent.startMs : undefined,

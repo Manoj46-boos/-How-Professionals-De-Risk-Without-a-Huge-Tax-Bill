@@ -58,15 +58,12 @@ const RESOLUTIONS = [
   { id: '720p', label: '720p — Lite (slower laptops)', w: 1280, h: 720 },
 ];
 
-// AUDIT-2 / §10.3 (report Phase 2): 60 fps is the DEFAULT — the current
-// premium standard, materially kinder to YouTube's transcode for motion
-// (3px strokes at 30fps get punished; at 60 they survive). The engine is
-// pure-function per frame, so this is a parameter, not a rewrite; the
-// render budget roughly doubles in frame count (overnight on the 8GB Dell,
-// or drop to 720p60 which the platform treats well for this class).
+// F-33 (fps split-brain): the Kaggle master ships at 30 fps — the studio
+// default must match, so what the creator previews is what viewers get.
+// 60/24 remain selectable options; the engine is pure-function per frame.
 const FPS_OPTIONS = [
-  { id: '60', label: '60 fps — premium (recommended)' },
-  { id: '30', label: '30 fps — standard (faster render)' },
+  { id: '30', label: '30 fps — shipped master default' },
+  { id: '60', label: '60 fps — premium (slower, laptop render only)' },
   { id: '24', label: '24 fps — cinematic' },
 ];
 

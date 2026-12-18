@@ -28,6 +28,9 @@ import { PALETTE, rgba, roundRect, hexLerp } from './theme';
 import { clamp, clamp01, hash01, easeOutCubic, smooth1 } from './easing';
 import { registerRect, auditArmLength } from './collision';
 import * as keepout from './keepout';
+import { registerFigureRect } from './keepout';
+import { drawHandV3 } from './hands-v3';
+import { REG_CHANNELS, type Reg } from './expressions-v3';
 import { camState, drawIngot } from './effects';
 import { AMP, INK } from './perception';
 // PHASE 3 COMPOSITION (Visual Audit — Composition & value): subject
@@ -995,70 +998,15 @@ export function handGlyph(
     s = Math.max(s, gestureCap * 1.3);
   }
   if (mode === 'fist' || mode === 'count1' || mode === 'count2' || mode === 'count3') {
-    const n = mode === 'fist' ? 0 : Number(mode.slice(5));
-    // A2 (100-JUDGE PANEL REPORT): ONE filled path — the fist mass and the
-    // N extended fingers are subpaths of a single beginPath/fill (nonzero
-    // winding), rooted INSIDE the mass so the union silhouette is one hand
-    // (the old per-stroke tapers read as disconnected splat legs).
-    // PHASE-5 FIX (D-09 — THE LEMON HANDS): the fillStyle was set INSIDE
-    // the save/translate/rotate block and the fill() ran AFTER restore() —
-    // restore pops fillStyle back to whatever the caller last filled with
-    // (the #A8851B rolled sleeve, the scarf's gold, gold numerals), so
-    // every fist at a contact/point call site rendered in that leftover
-    // gold: the panel's "cast hands read as blobs/lemon at 1080p". The
-    // fill now happens AFTER restore with col set explicitly — hands are
-    // ink, the documented PHASE-1 language.
-    ctx.save();
-    ctx.translate(x + Math.sin(a) * s * 0.1, y + Math.cos(a) * s * 0.1);
-    ctx.rotate(a);
-    ctx.beginPath();
-    // PHASE-1 VISUAL AUDIT (Fix 1 — THE PRE-INKED GRIP): the capsule ran
-    // the FULL hand (-0.4s..+0.4s) with two unioned scallops — a mitten
-    // with lumps. The mass now stops at the palm (+0.14s) and the FOUR
-    // fingers wrap as SEPARATE rounded bars rooted in it, real gaps
-    // between them: the drawn-character grip the report prescribes
-    // ("pre-inked glyphs drawn with finger breaks"), reading at close-up;
-    // below rig 1.25 the plain mass silhouette holds (feed).
-    roundRect(ctx, -s * 0.36, -s * 0.29, s * 0.48, s * 0.6, s * 0.22);
-    // HANDS RE-SPEC (Frame Quality Review rig table — THE GATE MOVES TO
-    // 1.4): between 1.25 and 1.4 the knuckle bars are sub-readable mush
-    // (2.3px at 1.5 was already the audit's evidence) — the capped mitten
-    // holds that band, and the finger breaks engage only where they can
-    // actually read (hero rigs 1.4+). The mass cap (<= 1.25x wrist) is
-    // unchanged; the floor drop below keeps the cap binding at hero rigs.
-    // U3 (visual audit Part 3 — SMOOTH REGISTERS): the finger-break detail
-    // fades in over the 1.35-1.45 band instead of popping at 1.4.
-    const fingerK = smooth1(rigScale, 1.35, 1.45);
-    if (fingerK > 0) {
-      ctx.globalAlpha *= fingerK;
-      for (const fy of [-0.32, -0.115, 0.09, 0.295]) {
-        rrSub(ctx, s * 0.05, fy * s, s * 0.46, Math.max(s * 0.13, 5), s * 0.055);
-      }
-    }
-    ctx.restore();
-    // the N extended fingers — PHASE-1: roots buried DEEP in the fist mass
-    // (0.30s → 0.14s along the axis, base width 0.30s → 0.34s) so the
-    // fingers leave the mass as one webbed bundle — never as separate
-    // splinters; the ±0.34 rad splay still breathes with the re-grip clock
-    for (let f = 0; f < n; f++) {
-      const off = (f - (n - 1) / 2) * 0.34 * grip;
-      const fa = a + off;
-      const bx = x + Math.sin(a) * s * 0.14, by = y + Math.cos(a) * s * 0.14;
-      const ex = x + Math.sin(fa) * s * 1.04, ey = y + Math.cos(fa) * s * 1.04;
-      const px2 = Math.sin(fa + Math.PI / 2), py2 = Math.cos(fa + Math.PI / 2);
-      const w0 = s * 0.34, w1 = s * 0.15, dx = Math.sin(fa), dy = Math.cos(fa);
-      ctx.moveTo(bx - px2 * w0 / 2, by - py2 * w0 / 2);
-      ctx.lineTo(ex - px2 * w1 / 2, ey - py2 * w1 / 2);
-      ctx.quadraticCurveTo(ex + dx * w1 * 0.7, ey + dy * w1 * 0.7, ex + px2 * w1 / 2, ey + py2 * w1 / 2);
-      ctx.lineTo(bx + px2 * w0 / 2, by + py2 * w0 / 2);
-      ctx.closePath();
-    }
-    ctx.fillStyle = col; // AFTER restore — the fix that un-lemons the hand
-    ctx.fill();
-    // the thumb bar across the fist — the closed-hand read
-    taper(ctx, x + Math.sin(a) * s * 0.06, y + Math.cos(a) * s * 0.06,
-      x + Math.sin(a + 1.15) * s * 0.52, y + Math.cos(a + 1.15) * s * 0.52,
-      s * 0.28, s * 0.15, col);
+    // F-11 / U1 (premium visual review — THE PADDLE FIST): the old glyph was
+    // ONE capsule with the knuckle bars drawn INSIDE the mass in the same
+    // ink — invisible against the fill, so every closed hand read as a
+    // paddle at 1080p and 320px. drawHandV3 draws palm + leading-edge
+    // knuckle arcs (or separate count capsules with real gaps) + a thumb
+    // bar, all explicit-ink fills — safe on the composed scene canvas and
+    // inside the rig's certified hand-mass band (scale from the wrist).
+    const k = wristW * (rigScale >= 1.8 ? 0.65 : 0.75);
+    drawHandV3(ctx, x, y, a, k, mode, col);
     return;
   }
   // ── PHASE-1 — THE POINT GLYPH (100-judge report §11 Phase 1) ──
@@ -1593,6 +1541,13 @@ export function groundShadowV2(
  * v3: `talk` (0..1 mouth openness envelope, panel P0-4) — pass
  * `g.speaking ? talkAt(g.beatT, g.wordTimes) : 0` at host call sites.
  */
+// F-38 / U6 (premium visual review — THE INVISIBLE CAST): the v2 rig never
+// registered its figure envelope (only the v1 scenes-data host did), so the
+// runtime registries saw one figure when three were on stage — the
+// figure-staging gate could not see the trio tangle. Every drawStickmanV2
+// call now registers its own envelope (host/suit/prof alike; 'far'/'rest'
+// split phases register the same envelope under a phase tag so the gate
+// dedupes by position).
 export function drawStickmanV2(
   ctx: CanvasRenderingContext2D,
   cx0: number,
@@ -1753,7 +1708,10 @@ export function drawStickmanV2(
      *  surprise is a spice, not a base). 'shock' = the existing jaw
      *  multiplier + full surprise channel. Scenes call it on the draw
      *  options; the neutral below is the default resting face. */
-    expression?: 'focus' | 'shock';
+    /** F-12 / U1 (premium visual review): six registers — the two shipped
+     *  ones plus wry / warm / concern / deadpan (channel recipes in
+     *  expressions-v3.ts; director auto-classifies from the caption words). */
+    expression?: 'focus' | 'shock' | 'wry' | 'warm' | 'concern' | 'deadpan';
     /** P1-1 (100-judge audit, Table 3 — HEAD REDESIGN): 'classic' = the
      *  shipped cream head + 14px outline (the "ninja-hood" read);
      *  'thin' = the same head, outline 14 → 9.5px (a drawn line, not a
@@ -1955,6 +1913,7 @@ export function drawStickmanV2(
     cx += camState.dx * pAmt;
     groundY += camState.dy * pAmt;
   }
+
   // ── U3 (Part 3 upgrade — EDGE CLAMP, fixes the half-off-frame host) ─────
   // A scene that stages the figure at x=90 while the camera whips left
   // printed the presenter HALF OFF-FRAME on the film's biggest number
@@ -1970,6 +1929,15 @@ export function drawStickmanV2(
     if (cx < minX) cx = minX;
     else if (cx > maxX) cx = maxX;
   }
+  // F-38 / U6 (premium visual review — THE INVISIBLE CAST): register the
+  // figure envelope for EVERY draw — the old registration lived in the
+  // contact-verb scope, so only contact-bearing figures (the host) existed
+  // in the runtime registry and the figure-staging gate saw one figure
+  // where three stood. Split 'far'/'rest' phases register a phase tag so
+  // the gate can dedupe one figure's two passes.
+  registerFigureRect(cx - 66 * scale, groundY - 252 * scale, 132 * scale, 266 * scale,
+    `${r.variant ?? 'host'}@${Math.round(cx)}${r.phase && r.phase !== 'all' ? ':' + r.phase : ''}`);
+
   // ── P2 (100-judge audit §13 — KILL THE RUBBER ARM) ──────────────────────
   // When a scene asks the near hand for a target beyond the figure's natural
   // arm span, the old solve straightened the arm toward it (the rubber read
@@ -2049,6 +2017,7 @@ export function drawStickmanV2(
           rootX, rootY, tx, ty);
       }
     }
+
     void pdy;
   }
   // v9 (report P0-1 / D-02): register the figure's feet + ground-shadow
@@ -2280,7 +2249,10 @@ export function drawStickmanV2(
   // the head tilt clamps at ±10°, the shoulder drop at ±6 units — and
   // when a contact verb plants the near hand, the FAR arm relaxes toward
   // its rest channel (0.65 blend) so one arm acts at a time.
-  const budgetLean = Math.max(-12, Math.min(12, (pose0.lean ?? 0) + glanceDir * 1.5 * glanceK));
+  // F-15 (premium visual review — THE STIFFNESS CEILING): the lean budget
+  // widens ±12° -> ±16° (headYaw ±14° -> ±17° below) so the host can lean
+  // INTO a point; the collision/keepout laws still bound the envelope.
+  const budgetLean = Math.max(-16, Math.min(16, (pose0.lean ?? 0) + glanceDir * 1.5 * glanceK));
   const pose: import('./stickman').Pose = {
     ...pose0,
     lAU: pose0.lAU - counter * AMP.shoulderCounterDeg,
@@ -2629,9 +2601,9 @@ export function drawStickmanV2(
     // them here deformed the Ik chain start; the sweep caught it at
     // payoff-floor-early ratio 1.166). The deferral is inherent: the
     // contact owns the drawn near arm every frame.
-    if (Math.abs(pose.lean) > 12) pose.lean = Math.sign(pose.lean) * 12;
-    if (pose.headYaw !== undefined && Math.abs(pose.headYaw) > 14) {
-      pose.headYaw = Math.sign(pose.headYaw) * 14;
+    if (Math.abs(pose.lean) > 16) pose.lean = Math.sign(pose.lean) * 16; // F-15
+    if (pose.headYaw !== undefined && Math.abs(pose.headYaw) > 17) {
+      pose.headYaw = Math.sign(pose.headYaw) * 17; // F-15
     }
   }
     // brand (the knot draws at all scales — see the gold knot block).
@@ -4101,7 +4073,12 @@ export function drawStickmanV2(
   // clean list: the skull's fill, contour and features draw at the exact
   // geometry — hand-drawn life where there is motion (the body ink keeps
   // its boil), stability where the viewer reads identity (the face).
-  const hb = { dx: 0, dy: 0 };
+  // F-22 (premium visual review — THE BOIL SEAM): the head group was fully
+  // exempt from boil — a crisp vector face pasted on jittering ink at 1080p.
+  // A slow ±0.55px drift (0.9/0.7 Hz — not the body's 10Hz shimmer an
+  // earlier audit convicted) joins the head to the hand-drawn material
+  // without re-introducing the thumbnail double-edge.
+  const hb = { dx: Math.sin(t * 0.9 + 1.3) * 0.55, dy: Math.cos(t * 0.7) * 0.45 };
   const headTex = 1;
   ctx.beginPath();
   ctx.ellipse(hb.dx, -1 + hb.dy, 38, 44, 0, 0, Math.PI * 2);
@@ -4314,18 +4291,31 @@ export function drawStickmanV2(
   //             working face the host holds between reactions;
   //   'shock' — the full surprise channel + the jaw gasp.
   const reg = r.expression;
+  // F-12 / U1: the register consumes one channel recipe (REG_CHANNELS) —
+  // four new registers join the two shipped ones; brow/mouth deltas ride
+  // regBrowRaiseK / regBrowAngleK / regSmileK onto the pose scalars.
+  const rc = REG_CHANNELS[reg as Reg] ?? null;
   let surprise = clamp01((pose.browRaise - 0.55) / 0.45);
   let concerned = clamp01((pose.browAngle - 8) / 12);
   let regSquint = 0;
   let regPupil = 1;
-  if (reg === 'focus') {
-    surprise = 0;
-    concerned = 0;
-    regSquint = 0.14;
-    regPupil = 1.12;
-  } else if (reg === 'shock') {
-    surprise = 1;
-    concerned = 0;
+  let regSmileK = 0;
+  let regEyeL = 1;
+  let regEyeR = 1;
+  let regBrowRaiseK = 0;
+  let regBrowAngleK = 0;
+  if (rc) {
+    // the derived eye channels are register-owned (the shipped focus/shock
+    // semantics preserved exactly); concern adds on top of the pose channel.
+    surprise = rc.surprise;
+    concerned = reg === 'focus' ? 0 : Math.max(concerned, rc.concerned);
+    regSquint = rc.regSquint;
+    regPupil = rc.regPupil;
+    regSmileK = rc.smileK;
+    regEyeL = rc.eyeL;
+    regEyeR = rc.eyeR;
+    regBrowRaiseK = rc.browRaiseK;
+    regBrowAngleK = rc.browAngleK;
   }
   const squint = clamp01((0.35 - pose.browRaise) / 0.35) * clamp01(pose.smile) * 0.45;
   const lid = Math.max(concerned * 0.5, squint, regSquint);
@@ -4340,8 +4330,8 @@ export function drawStickmanV2(
   // emotions that change SHAPES survive the phone gate. And P1-1
   // 'becker': white dot eyes on the solid ink head — the sclera swap
   // never fires (no interior clutter; the tilt + scale carry it).
-  const eyeSL = pose.eyeL ?? 1;
-  const eyeSR = pose.eyeR ?? 1;
+  const eyeSL = (pose.eyeL ?? 1) * regEyeL;
+  const eyeSR = (pose.eyeR ?? 1) * regEyeR;
   // AUDIT-ROUND-2 (fix 9 — FACE FLOOR AT SCALE): the dot eyes at the
   // standard host rig scale (2.05) were 5.4 rig units — ~11px radius at
   // 1080p, under 2px at the 320px feed gate ("the smile/eyes collapse
@@ -4555,8 +4545,8 @@ export function drawStickmanV2(
     // harder the brows/lids act, so the FACE performs at every staging.
     // Hero rigs are untouched (boost 1.0 at scale*faceScale >= 1.4).
     const exprBoost = clamp(1.4 / Math.max(scale * (r.faceScale ?? 1), 0.8), 1, 1.9);
-    const bRaise = pose.browRaise * AMP.browTravelPx * (feedFace ? 0.7 : 1) * exprBoost; // U29: one register lower at feed
-    const bAng = pose.browAngle * D2R;
+    const bRaise = (pose.browRaise + regBrowRaiseK) * AMP.browTravelPx * (feedFace ? 0.7 : 1) * exprBoost; // U29: one register lower at feed; F-12: register delta rides the pose scalar
+    const bAng = (pose.browAngle + regBrowAngleK) * D2R;
     const x0 = dir * (8 + eyeDX), x1 = dir * (24 + eyeDX);
     // B4 RE-SPEC (Visual Quality Audit §3.1 — BROWS RIDE THE GLASSES): the
     // rest line sits ON the lens rim (gap ≤ 3 units) instead of 5 units of
@@ -4725,7 +4715,7 @@ export function drawStickmanV2(
     const mouthTalk = (r.talk ?? 0) > 0.18
       ? (r.talk ?? 0)
       : (surprise > 0.55 ? Math.max(0.55, surprise) : (r.talk ?? 0)); // A1: the between-words floor drops 0.86 → 0.55 — the mouth rests in the small-open register, never the round-O
-    drawMouthV2(ctx, eyeDX, pose.smile, mouthTalk, jaw2x, becker ? faceInk : PALETTE.ink, scale > 1.5, vm, feedFace ? 12 / scale : 0, lensR * 1.9, MOUTH_Y); // A6: the mouth caps at the glasses span — one feature per register. D9: the side-host band takes the 12px mouth floor. U1: the mouth draws at the chin-distance anchor
+    drawMouthV2(ctx, eyeDX, clamp01(pose.smile + regSmileK), mouthTalk, jaw2x, becker ? faceInk : PALETTE.ink, scale > 1.5, vm, feedFace ? 12 / scale : 0, lensR * 1.9, MOUTH_Y); // A6: the mouth caps at the glasses span — one feature per register. D9: the side-host band takes the 12px mouth floor. U1: the mouth draws at the chin-distance anchor
   }
   // cheek warmth — very subtle (P1-1 'becker': skipped — no interior clutter)
   // 100-JUDGE PANEL REPORT (fix A4): cheek warmth 0.16 → 0.09 — the plush

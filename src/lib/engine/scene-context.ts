@@ -46,6 +46,10 @@ export interface SceneCtx {
    *  its manifest line id, the previous sentence's id, and ms since it began.
    *  poseAt keys the talk cycle to SENTENCES, not the wall clock. */
   sentenceId?: string;
+  /** F-12 / U1: the expression register classified from the active
+   *  caption words (expressions-v3.expressionForLine) — scenes fall back
+   *  to it when the beat names no explicit register. */
+  sentenceRegister: 'focus' | 'shock' | 'wry' | 'warm' | 'concern' | 'deadpan';
   prevSentenceId?: string;
   sentenceT?: number;
   /** P2 U14: the active sentence's total duration — the long-hold

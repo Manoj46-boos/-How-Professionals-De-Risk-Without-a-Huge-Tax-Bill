@@ -32,7 +32,7 @@
  */
 import path from 'node:path';
 import fs from 'node:fs';
-import { spawnSync, execSync } from 'node:child_process';
+import { spawnSync, execSync, execFileSync } from 'node:child_process';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 
@@ -100,11 +100,18 @@ fs.writeFileSync(path.join(BUILD, 'voice-placement.json'), JSON.stringify(placem
 {
   const crossingBeat = tl.beats.find((b) => b.beat?.scene?.type === 'crossChart'
     && ['hook', 'cross-marked', 'delta'].includes(String(b.beat.scene.mode || '')));
+  // F-37 / U5 (premium visual review — THE HERO NUMBER GETS ITS OWN SOUND):
+  // the verdict beats ($100B crossing verdict, $3.7M count-up) landed on the
+  // same generic ding as any bar chart. Their times ship separately so the
+  // mixer can fire the two-note LEDGER-MOTIF sting instead of the ding.
+  const verdictBeats = (tl.beats || []).filter((b) => b.beat?.scene?.type === 'statCards'
+    || (b.beat?.scene?.type === 'crossChart' && ['hook', 'delta'].includes(String(b.beat.scene.mode || ''))));
   const events = {
     durationMs: tl.durationMs,
     chapters: tl.chapters || [],
     cutTimes: tl.cutTimes || [],
     dataDingTimes: tl.dataDingTimes || [],
+    verdictMs: verdictBeats.map((b) => b.startMs + 1200),
     crossingMs: crossingBeat ? crossingBeat.startMs + 1200 : null,
     sceneTypes: (tl.beats || []).map((b) => ({ t: b.startMs, type: b.beat?.scene?.type, key: b.beat?.scene?.sceneKey })),
   };
@@ -133,7 +140,16 @@ const t0 = Date.now();
 for (let c0 = 0; c0 < totalFrames; c0 += CHUNK_FRAMES) {
   const c1 = Math.min(totalFrames, c0 + CHUNK_FRAMES);
   const part = path.join(tmp, `part-${String(c0).padStart(7, '0')}.mp4`);
-  if (fs.existsSync(part) && fs.statSync(part).size > 4096) continue; // resume: finished chunk
+  // F-31: a part mp4 alone is NOT proof of completion — a killed process can
+  // leave a >4KB partial file that then poisons the lossless concat. The
+  // parent writes a .done marker only after render-chunk exits 0; resume
+  // skips a chunk only when BOTH the part and its marker exist.
+  const doneMarker = part + '.done';
+  if (fs.existsSync(part) && fs.existsSync(doneMarker) && fs.statSync(part).size > 4096) continue; // resume: finished chunk
+  if (fs.existsSync(part) && !fs.existsSync(doneMarker)) {
+    console.log(`chunk ${c0}-${c1}: stale partial (${fs.statSync(part).size}B, no .done) — re-rendering`);
+    fs.rmSync(part, { force: true });
+  }
   const r = spawnSync('node', [path.join(REPO, 'scripts', 'render-chunk.mjs'),
     '--from', String(c0), '--to', String(c1), '--out', part, '--cut', CUT,
     ...(AUDIO_DIR ? ['--audio-dir', AUDIO_DIR] : []),
@@ -143,6 +159,7 @@ for (let c0 = 0; c0 < totalFrames; c0 += CHUNK_FRAMES) {
     console.error(`chunk ${c0}-${c1} failed (exit ${r.status}); re-run the same command to resume.`);
     process.exit(r.status ?? 1);
   }
+  fs.writeFileSync(doneMarker, `${c0}-${c1} ok ${fs.statSync(part).size}B\n`);
 }
 console.log(`chunks done in ${((Date.now() - t0) / 60000).toFixed(1)} min — concatenating`);
 const list = path.join(tmp, 'concat.txt');
@@ -155,23 +172,41 @@ console.log(`done: ${OUT} in ${((Date.now() - t0) / 60000).toFixed(1)} min (${to
 // (and optional bed) whenever an audio dir is provided; otherwise stop short
 // of pretending the file is upload-ready.
 if (AUDIO_DIR) {
-  const haveVoice = placements.some((p) => fs.existsSync(path.join(AUDIO_DIR, p.key + '.mp3')) || fs.existsSync(path.join(AUDIO_DIR, p.key + '.wav')));
-  if (haveVoice) {
-    execFileSync('node', [path.join(REPO, 'scripts', 'mix-audio.mjs'),
-      '--video', OUT, '--audio-dir', AUDIO_DIR,
-      '--placements', path.join(BUILD, 'voice-placement.json'),
-      '--out', OUT.replace(/\.mp4$/, '-final.mp4')], { stdio: 'inherit', cwd: REPO });
-    console.log(`next: hf upload <repo-id> ${OUT.replace(/\.mp4$/, '-final.mp4')} film.mp4`);
-  } else {
-    console.warn('WARNING: --audio-dir given but contains no <key>.mp3 files.');
-    console.warn('Run: node scripts/make-voice.mjs --placements ' + path.join(BUILD, 'voice-placement.json') + ' --out ' + AUDIO_DIR);
-    console.warn(`The master at ${OUT} is VIDEO-ONLY.`);
+  const hasVoice = (p) => fs.existsSync(path.join(AUDIO_DIR, p.key + '.mp3')) || fs.existsSync(path.join(AUDIO_DIR, p.key + '.wav'));
+  // F-40: TTS lines can fail transiently (network). The pipeline retries the
+  // synthesis pass once in-line before refusing — a Kaggle session must not
+  // burn hours of rendering and then die at mix time for a 30s retry.
+  let missing = placements.filter((p) => !hasVoice(p));
+  if (missing.length) {
+    console.log(`voice: ${missing.length}/${placements.length} lines missing — retrying synthesis once (make-voice)...`);
+    const retry = spawnSync('node', [path.join(REPO, 'scripts', 'make-voice.mjs'),
+      '--placements', path.join(BUILD, 'voice-placement.json'), '--out', AUDIO_DIR],
+      { stdio: 'inherit', cwd: REPO });
+    missing = placements.filter((p) => !hasVoice(p));
+    if (retry.status !== 0 && missing.length) {
+      console.error(`voice retry exited ${retry.status} with ${missing.length} lines still missing.`);
+    }
   }
+  if (missing.length) {
+    console.error(`FATAL: ${missing.length}/${placements.length} voice lines have no TTS file after retry: ${missing.slice(0, 6).map((p) => p.key).join(', ')}…`);
+    console.error('Refusing to continue — an incomplete master would ship silent gaps. Re-run this command.');
+    process.exit(1);
+  }
+  execFileSync('node', [path.join(REPO, 'scripts', 'mix-audio.mjs'),
+    '--video', OUT, '--audio-dir', AUDIO_DIR,
+    '--placements', path.join(BUILD, 'voice-placement.json'),
+    '--out', OUT.replace(/\.mp4$/, '-final.mp4')], { stdio: 'inherit', cwd: REPO });
+  console.log(`next: hf upload <repo-id> ${OUT.replace(/\.mp4$/, '-final.mp4')} film.mp4`);
 } else {
-  console.warn('WARNING: headless master is VIDEO-ONLY (no audio). For the upload master:');
+  // F-32: the no-audio timeline is built on the estimator; the shipped master
+  // (built with real TTS durations) runs LONGER. Name both numbers so QA on a
+  // video-only master never measures a different film than ships.
+  console.warn(`WARNING: headless master is VIDEO-ONLY and built on the ESTIMATOR timeline (${(tl.durationMs / 60000).toFixed(1)} min for the ${CUT} cut).`);
+  console.warn('The shipped master is built on REAL TTS durations and runs LONGER — QA measured on this file is not QA of the upload.');
+  console.warn('For the upload master:');
   console.warn('  node scripts/render-kaggle.mjs --cut first --plan-only');
   console.warn('  node scripts/make-voice.mjs --placements .render-check-build/voice-placement.json --out audio');
-  console.warn(`  node scripts/render-kaggle.mjs --cut first --audio-dir audio --out film.mp4`);
+  console.warn('  node scripts/render-kaggle.mjs --cut first --audio-dir audio --out film.mp4');
 }
 
 // ── U7 (audit report — THE CAPTION-BAND LAW, MECHANICAL): --gate sweeps the

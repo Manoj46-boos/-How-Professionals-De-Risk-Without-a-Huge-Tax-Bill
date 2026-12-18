@@ -7,6 +7,7 @@
 import { clamp01, easeInOutCubic, easeOutBack, easeOutCubic, easeOutQuad, hash01, hashStr, lerp, springTo, landPulse } from './easing';
 import { PALETTE, TONE, card, chip, rgba, roundRect, setFont, fitText, TYPE_FLOOR, LABEL_FLOOR, toneRoom, deskRule, ValuePlane, mixHex, FONT_DISPLAY } from './theme';
 import { registerRect, registerFixed, registerText } from './collision';
+import { figureRects } from './keepout';
 // P4 (100-judge audit §13 — CHART IMPACT GRAMMAR): bars and lines land as
 // EVENTS — the engine's own shake + ring + sparkle vocabulary, fired at the
 // exact instant the data arrives. Imports are stateless (pure functions of
@@ -212,6 +213,8 @@ export function heroNumber(
 }
 
 export function lineChart(ctx: CanvasRenderingContext2D, opts: LineChartOpts): void {
+  // F-29: endpoint-label dedupe across the call's series (see below)
+  let endpointDrawn: Set<string> | null = null;
   const {
     x, y, w, h, p, t, yFormat = 'index',
     gridLines = 4, lineWidth = 6.5, showYAxis = true,
@@ -272,6 +275,13 @@ export function lineChart(ctx: CanvasRenderingContext2D, opts: LineChartOpts): v
     // lower, still inside the caption-safe band when the plot allows it)
     // before yielding.
     const claimedRows: Array<Array<[number, number]>> = [[], []];
+    // F-28 (premium visual review — THE LEG PLATES THE DATE): the label band
+    // sits inside the plot's bottom edge, exactly where a staged figure's
+    // legs/shoes reach — drawdownChart's host plated "Nov 2001". Each label
+    // now checks the figure-rect registry and slides toward the plot centre
+    // (18px steps, max 160px) until its band clears every envelope; the tick
+    // stays at the true position.
+    const figRectsNow: Array<{ x: number; y: number; w: number; h: number }> = figureRects() as Array<{ x: number; y: number; w: number; h: number }>;
     for (const xl of opts.xLabels) {
       const trueLx = x + (xl.at / lastX) * w;
       // PANEL-9 R2b: the v1 guard SKIPPED labels inside 10px of the plot
@@ -280,6 +290,27 @@ export function lineChart(ctx: CanvasRenderingContext2D, opts: LineChartOpts): v
       // their measured half-width instead of being dropped; the tick mark
       // stays at the true position.
       const halfW = ctx.measureText(xl.label).width / 2 + 4;
+      // F-28: dodge registered figure envelopes (see note above)
+      const labelY = y + h - bandH;
+      let dodge = 0;
+      const bandClear = (lx: number): boolean => {
+        const bx0 = lx - halfW - 6, bx1 = lx + halfW + 6;
+        for (const fr of figRectsNow) {
+          const xOk = bx1 < fr.x - 10 || bx0 > fr.x + fr.w + 10;
+          const yOk = labelY + bandH < fr.y - 10 || labelY > fr.y + fr.h + 10;
+          if (!(xOk || yOk)) return false;
+        }
+        return true;
+      };
+      {
+        const baseLx = trueLx + (xl.anchor === 'start' ? halfW + 6 : xl.anchor === 'end' ? -halfW - 6 : 0);
+        if (!bandClear(baseLx)) {
+          const dir = baseLx > x + w / 2 ? -1 : 1;
+          for (let d = 18; d <= 160; d += 18) {
+            if (bandClear(baseLx + dir * d)) { dodge = dir * d; break; }
+          }
+        }
+      }
       // Fix 5.7 (FEED-SCALE AXIS): the end labels used to CENTER on their
       // true tick — a trailing "Jul '26" / "today" hung half its width past
       // the plot's right edge and, on the twin charts, half past the CARD
@@ -290,11 +321,14 @@ export function lineChart(ctx: CanvasRenderingContext2D, opts: LineChartOpts): v
       // remains the default for every legacy caller.
       const tw = ctx.measureText(xl.label).width;
       let lx: number, lo: number, hi: number;
+      // F-28: the dodge slides the label off the figure envelope before the
+      // clamp logic runs (the clamp bounds stay inside the plot).
+      const dodgeX = (v: number): number => v + dodge;
       if (xl.anchor === 'start') {
-        lx = Math.min(Math.max(trueLx + 6, x + 4), x + w - tw - 4);
+        lx = Math.min(Math.max(dodgeX(trueLx + 6), x + 4), x + w - tw - 4);
         lo = lx - 4; hi = lx + tw + 4;
       } else if (xl.anchor === 'end') {
-        lx = Math.max(Math.min(trueLx - 6, x + w - 4), x + tw + 4);
+        lx = Math.max(Math.min(dodgeX(trueLx - 6), x + w - 4), x + tw + 4);
         lo = lx - tw - 4; hi = lx + 4;
       } else {
         lx = Math.min(Math.max(trueLx, x + halfW), x + w - halfW);
@@ -577,9 +611,17 @@ export function lineChart(ctx: CanvasRenderingContext2D, opts: LineChartOpts): v
     // value sits in the plot beside the endpoint dot — a gold chip, the
     // frame's one bright mass on the number that ends the story.
     if (reveal >= 0.999 && opts.endpointLabel && opts.emphasizeLast !== false && vis.length > 0) {
+      // F-29 (premium visual review — THE TWIN CHIPS): every series stamped
+      // its own endpoint chip, so two series ending at the same value drew
+      // TWO identical gold pills stacked (decayCurves-ls200 evidence). A
+      // per-call drawn-set dedupes: identical labels render ONCE, distinct
+      // labels (1% vs 12%) still each get their chip.
+      if (!endpointDrawn) endpointDrawn = new Set<string>();
+      const labelSeen = endpointDrawn.has(opts.endpointLabel);
       const last = vis[vis.length - 1];
       const pop = opts.doneAt !== undefined ? clamp01((t - opts.doneAt - 160) / 260) : 1;
-      if (pop > 0) {
+      if (pop > 0 && !labelSeen) {
+        endpointDrawn.add(opts.endpointLabel);
         ctx.save();
         ctx.globalAlpha = pop;
         setFont(ctx, 26, 700);
@@ -1813,7 +1855,12 @@ export function sourceTag(
   const wrapW = W - rightInset - 60;
   let tagSize = TYPE_FLOOR;
   setFont(ctx, tagSize, 400);
-  while (ctx.measureText(`Source: ${source}`).width > wrapW && tagSize > 30) {
+  // F-27 / U6 (premium visual review — THE SHRUNKEN TRUST CHIP): the source
+  // tag shrink-stopped at 30px — the film's trust signature rendered below
+  // its own label floor. The floor rises to 32px (the 320px twin keeps the
+  // chip's edge); long sources wrap to two 32px lines instead of shrinking
+  // past readability.
+  while (ctx.measureText(`Source: ${source}`).width > wrapW && tagSize > 32) {
     tagSize -= 2;
     setFont(ctx, tagSize, 400);
   }

@@ -19,7 +19,12 @@
 
 import { seededRandom } from './easing';
 
-export const SR_BGM = 24000;
+// F-34 / U5 (premium visual review — THE 24K CEILING): the score rendered
+// at 24 kHz — half the platform rate; cymbals and piano top-end died in the
+// resample and the bed read thin on headphones (the review's audio verdict).
+// The render rate doubles to 48 kHz; the GM soundfont's own sample rates
+// resample cleanly (sf2.ts pitch math is rate-aware).
+export const SR_BGM = 48000;
 export const BPM = 68;
 export const BEAT = 60 / BPM;
 export const BAR = BEAT * 4;

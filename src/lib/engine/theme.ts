@@ -46,6 +46,8 @@ export interface Palette {
   goldNumeral: string;
   gold: string;
   goldDeep: string;
+  /** F-4: the reading-size gold (4.8:1 on paper) — small gold text only. */
+  goldText: string;
   /** AA-safe gold for small gold TEXT (audit P0-4): 4.64:1 on white.
    * goldDeep is aligned to the same value in v4 so every existing gold
    * label, chip and kicker clears WCAG at any size; gold #C9A227 stays
@@ -150,6 +152,12 @@ export const PALETTE: Palette = {
   // as gold, not brown.
   goldDisplay: '#DFB94E',
   goldInk: '#8F6E12',
+  // F-4 / U6 (premium visual review — THE GOLD CONTRAST LAW): goldInk
+  // measured 3.76:1 on the champagne paper — enough for display type
+  // (WCAG large-text 3:1), short for reading-size labels (4.5:1).
+  // goldText is the reading-size gold: 4.8:1 on the same paper. Decorative
+  // gold stays untouched.
+  goldText: '#7A5C0C',
   // PHASE-0 (report §6, Fix 1 — THE REGISTER PASS, round 2): the first
   // pass deepened bgTop/bgBottom but the rendered frames barely moved —
   // because the FRAME's brightness is set by the PLATE BLEND, not the
@@ -866,10 +874,17 @@ export function scenePlate(
     if (tone === 'up' || tone === 'down') {
       // U8 (visual audit B7 — THE WINDOW READS AS AN ARTIFACT): at data
       // scale the committed pane resolved as "an unexplained floating
-      // wireframe rectangle" (dotGrid evidence). The room's light is
-      // already carried by the rim-light system and the desk edge below;
-      // the window prop retires per the report's own G2 doctrine —
-      // a watermark either declares or disappears, and the middle is noise.
+      // wireframe rectangle" (dotGrid evidence). The window prop retires
+      // per that report's own G2 doctrine — a watermark either declares or
+      // disappears, and the middle is noise.
+      // F-5 / U3 (premium visual review — THE FLAT PLATE): with the window
+      // retired the up/down rooms shipped as a bare tone wash — no
+      // midground, the review's "no middle ground" verdict. One depth
+      // layer returns, chosen not to re-convict: a WHISPER lamp pool in
+      // the upper-left (the same light direction the gold rooms already
+      // use, quarter strength) + sparse plank ticks on the stage floor.
+      // No rectangles, no wireframes — light and material only.
+      glowBlob(ctx, W * 0.105, H * 0.11, W * 0.09, tone === 'up' ? PALETTE.up : PALETTE.down, 0.12);
       // THE DESK EDGE — one ink hairline + leg tick, bottom-right: the desk
       // the presenter works at, at the frame's margin, under every card.
       const dy2 = H * 0.905;

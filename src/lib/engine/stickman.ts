@@ -150,9 +150,14 @@ export const POSES: Record<string, Pose> = {
   // rides the NEAR arm on an up-right diagonal (118/135): the counted
   // fingers are visible IN FRONT of the torso, the gesture aims at the
   // headline column it counts, and the hand stays ~80px clear of the head.
-  count1: { ...base(), rAU: 118, rAL: 135, headTilt: -2, rHand: 'count1' },
-  count2: { ...base(), rAU: 118, rAL: 135, headTilt: -2, rHand: 'count2' },
-  count3: { ...base(), rAU: 118, rAL: 135, headTilt: -2, smile: 0.4, rHand: 'count3' },
+  // F-17 (premium visual review — THE COUNT TRIPLCATE): the three counts
+  // shipped identical joint angles — the same pose with a different hand
+  // tick. Each count now owns its own arm arc (up-and-out as the count
+  // climbs) + its own head tilt, so counting reads as a progressing
+  // gesture, not one pose re-labeled.
+  count1: { ...base(), rAU: 114, rAL: 131, headTilt: -2, rHand: 'count1' },
+  count2: { ...base(), rAU: 121, rAL: 139, headTilt: -1, rHand: 'count2' },
+  count3: { ...base(), rAU: 128, rAL: 147, headTilt: -3, smile: 0.4, rHand: 'count3' },
   // PHASE-1 VISUAL AUDIT (report Phase 1 — poses re-keyed AS SILHOUETTES;
   // frame evidence BEFORE_fix3-poses_climb): the old key had BOTH arms
   // overhead (lAU -104 / rAU 134) — the silhouette read as a cheer, not
@@ -483,15 +488,22 @@ export class Stickman {
         // a vocabulary list: every sentence picks a distinct HAND, not
         // just a distinct arm angle — "hands stop being mitts in every
         // non-hero frame".
+        // F-20 (premium visual review — THE SEVEN-POSE METRONOME): the
+        // vocabulary doubles (7 -> 12 entries) and every chapter rotates the
+        // list start, so the same sentence-hash lands DIFFERENT gestures in
+        // different chapters — the arms stop repeating on the chapter clock.
+        // All names exist in POSES (openPalms/shrug/think/count3/talkC).
         const list = opts.pointBias === 'right'
-          ? ['talkA', 'pointR', 'present', 'count2', 'pointR', 'talkB', 'count1']
+          ? ['talkA', 'pointR', 'present', 'count2', 'pointR', 'talkB', 'count1', 'openPalms', 'present', 'talkC', 'count3', 'think']
           : opts.pointBias === 'left'
-            ? ['talkB', 'pointL', 'present', 'count2', 'pointL', 'talkA', 'count1']
-            : ['talkA', 'talkB', 'present', 'count2', 'pointR', 'count3', 'talkC'];
+            ? ['talkB', 'pointL', 'present', 'count2', 'pointL', 'talkA', 'count1', 'openPalms', 'shrug', 'talkC', 'count3', 'think']
+            : ['talkA', 'talkB', 'present', 'count2', 'pointR', 'count3', 'talkC', 'openPalms', 'think', 'shrug', 'present', 'count1'];
+        // chapter rotation: sentenceIds are 's-<chapter>-<beat>-<sent>'
+        const chOff = Number((opts.sentenceId ?? '').match(/^s-(\d+)/)?.[1] ?? 0) * 3;
         const pick = (id: string): Pose =>
           opts.pin && POSES[gesture]
             ? POSES[gesture]
-            : POSES[list[Math.min(list.length - 1, Math.floor(hashStr(id) * list.length))]];
+            : POSES[list[(Math.floor(hashStr(id) * list.length) + chOff) % list.length]];
         // D2 MARKET-STANDARD FIX (review report D2 [P1] — NO ANTICIPATION
         // VISIBLE): the hash pick could land the SAME pose for consecutive
         // sentences (talkA -> talkA) — the spring then blends pose → SAME

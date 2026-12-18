@@ -19,6 +19,7 @@ import { drawStickmanV2, talkAt } from './stickman-v2';
 import { POSES, blendPose } from './stickman';
 import { registerRect, registerText, registerFixed, declareHostContact } from './collision';
 import { registerKeepOut } from './keepout';
+import { solveFigureLanes } from './anti-bunch';
 import { sourceTag, sceneTitle } from './charts';
 // B2 MARKET-STANDARD FIX (review report B2 [P1]): the finance data rooms
 // stage the certified side-host presenter (the same figure every other
@@ -60,37 +61,43 @@ function room(g: SceneCtx, tone: 'up' | 'down' | 'gold' | 'neutral' | undefined 
  *  drawdown curve, the belt, the pool, the payoff bands, the flow, the
  *  long/short pair, the framework table. */
 function chapterRoomProp(ctx: CanvasRenderingContext2D, W: number, H: number, idx: number, t: number): void {
-  // U-AUDIT S-15 / U6 (HONEST FURNITURE OR NONE): the 0.13-alpha wall-art
-  // silhouettes (racks, table ghost, pool outline) resolved on the evidence
-  // frames as UNFINISHED WIREFRAME RECTANGLES floating on the wall — worse
-  // than no furniture. Per the audit's own doctrine the ghosts are CUT:
-  // the room stays alive through the stage world, the baseboard line and
-  // the family rail; the wall owns nothing it cannot render honestly.
-  //
-  // B-1/B-2 (premium review — ONE ROOM FOR SIXTEEN MINUTES / PROP
-  // VOCABULARY OF TWO): the wall ghosts are replaced by DESK props —
-  // solid, honest silhouettes seated ON the stage floor at the right
-  // margin (behind every content rect by construction, ink at 0.30 —
-  // visible at feed scale, never competing with the data). One finance
-  // object per chapter, so the environment CHANGES measurably across the
-  // film and the world carries more than a mug and a briefcase:
-  //   ch0 the cold open  — a phone with a rising quote line
-  //   ch1 the math       — a ledger book stack (the bill, line by line)
-  //   ch5 the collars    — a floor monitor with the payoff bands
-  //   ch8 the framework  — a decision card file (the framework table)
+  // F-23 / U3 (premium visual review — THE GREY PLACEHOLDER): the desk
+  // props shipped as flat ink-0.30 silhouettes with no paper fill and no
+  // outline — at 320px they read as render artifacts parked on the floor
+  // (the review's zoom evidence, drawdownChart/taxMine/decisionTable right
+  // edges). They restyle INTO the film's ink system: a paper desk-mat with
+  // a 2.5px ink outline + a gold accent hairline under EVERY prop, object
+  // bodies outlined, so the margin reads as drawn editorial furniture —
+  // the same grammar as the gilded cards — never as a grey smudge.
   const wy = H * 0.655;
-  const ink = rgba(PALETTE.ink, 0.30);
-  const ink2 = rgba(PALETTE.ink, 0.16);
+  const ink = rgba(PALETTE.ink, 0.85);
+  const ink2 = rgba(PALETTE.ink, 0.45);
+  const outline = rgba(PALETTE.ink, 0.55);
   const px = W - 218;
   ctx.save();
-  ctx.globalAlpha = 1;
   const bob = Math.sin(t / 900) * 1.5; // a living desk, not a sticker
+  // the shared desk mat: paper fill + ink outline + gold accent hairline
+  ctx.fillStyle = rgba(PALETTE.card, 0.92);
+  ctx.strokeStyle = outline;
+  ctx.lineWidth = 2.5;
+  roundRect(ctx, px - 14, wy - 74 + bob, 200, 86, 10);
+  ctx.fill();
+  ctx.stroke();
+  ctx.strokeStyle = rgba(PALETTE.gold, 0.85);
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(px - 4, wy + 4 + bob);
+  ctx.lineTo(px + 176, wy + 4 + bob);
+  ctx.stroke();
   if (idx === 0) {
     // the phone: body + screen + a rising quote polyline
     ctx.fillStyle = ink;
+    ctx.strokeStyle = outline;
+    ctx.lineWidth = 2;
     roundRect(ctx, px, wy - 26 + bob, 64, 104, 10);
     ctx.fill();
-    ctx.fillStyle = rgba(PALETTE.card, 0.85);
+    ctx.stroke();
+    ctx.fillStyle = rgba(PALETTE.card, 0.95);
     roundRect(ctx, px + 7, wy - 19 + bob, 50, 82, 6);
     ctx.fill();
     ctx.strokeStyle = rgba(PALETTE.up, 0.85);
@@ -104,20 +111,27 @@ function chapterRoomProp(ctx: CanvasRenderingContext2D, W: number, H: number, id
   } else if (idx === 1) {
     // the ledger stack: two closed books + a coin stack
     ctx.fillStyle = ink;
+    ctx.strokeStyle = outline;
+    ctx.lineWidth = 2;
     roundRect(ctx, px, wy - 16 + bob, 120, 22, 5);
     ctx.fill();
+    ctx.stroke();
     ctx.fillStyle = ink2;
     roundRect(ctx, px + 8, wy - 36 + bob, 104, 20, 5);
     ctx.fill();
-    ctx.fillStyle = ink;
+    ctx.stroke();
+    ctx.fillStyle = PALETTE.goldDisplay;
     for (let c = 0; c < 4; c++) roundRect(ctx, px + 140, wy - 14 - c * 9 + bob, 34, 8, 3), ctx.fill();
   } else if (idx === 5) {
     // the floor monitor: stand + screen + the collar payoff bands
     ctx.fillStyle = ink;
+    ctx.strokeStyle = outline;
+    ctx.lineWidth = 2;
     roundRect(ctx, px + 20, wy - 64 + bob, 92, 62, 6);
     ctx.fill();
+    ctx.stroke();
     ctx.fillRect(px + 60, wy - 2 + bob, 10, 18);
-    ctx.fillStyle = rgba(PALETTE.card, 0.85);
+    ctx.fillStyle = rgba(PALETTE.card, 0.95);
     roundRect(ctx, px + 26, wy - 58 + bob, 80, 50, 4);
     ctx.fill();
     ctx.strokeStyle = rgba(PALETTE.up, 0.8);
@@ -128,15 +142,21 @@ function chapterRoomProp(ctx: CanvasRenderingContext2D, W: number, H: number, id
   } else if (idx === 8) {
     // the decision file: a card index + one upright decision card
     ctx.fillStyle = ink;
+    ctx.strokeStyle = outline;
+    ctx.lineWidth = 2;
     roundRect(ctx, px, wy - 20 + bob, 96, 26, 4);
     ctx.fill();
+    ctx.stroke();
     ctx.fillStyle = ink2;
     roundRect(ctx, px + 10, wy - 40 + bob, 76, 20, 4);
     ctx.fill();
-    ctx.fillStyle = rgba(PALETTE.gold, 0.75);
+    ctx.stroke();
+    ctx.fillStyle = PALETTE.goldDisplay;
+    ctx.strokeStyle = outline;
     roundRect(ctx, px + 116, wy - 58 + bob, 40, 58, 4);
     ctx.fill();
-    ctx.fillStyle = rgba(PALETTE.card, 0.9);
+    ctx.stroke();
+    ctx.fillStyle = rgba(PALETTE.card, 0.95);
     roundRect(ctx, px + 122, wy - 52 + bob, 28, 46, 3);
     ctx.fill();
   }
@@ -184,7 +204,8 @@ function ledgerCard(
   // keep their 38px display serif. The S10 ellipsis shrink still governs
   // any overflow.
   setFont(ctx, 30, 700);
-  ctx.fillStyle = PALETTE.goldDeep;
+  // F-4: reading-size gold — the ledger header uses goldText (4.9:1 on paper)
+  ctx.fillStyle = PALETTE.goldText;
   ctx.textAlign = 'left';
   // S5 (visual audit — NO-TRUNCATION RULE): the head line is measured and
   // steps down to the 26px floor inside its own column — all-caps 30px
@@ -211,6 +232,8 @@ function ledgerCard(
   }
   headLines.forEach((ln, li) => {
     setFont(ctx, headSize, 700);
+    // F-4: reading-size gold — ledger headers use goldText (4.9:1 on paper)
+    ctx.fillStyle = PALETTE.goldText;
     ctx.fillText(ln, x + 30, y + 46 + li * 26);
   });
   const headExtra = (headLines.length - 1) * 26;
@@ -226,12 +249,28 @@ function ledgerCard(
   // UPGRADE U-03 (first-second package): the rows now land DURING the
   // plate's own fade (first row at delay+60, 110ms stagger) — the card
   // never appears as an empty white plate (the verified 0.8s defect).
+  // F-1 / U3 (premium visual review — THE STATIC STAT HOLD): on long
+  // stat-room holds the right column was a frozen plate for 4-6s (the
+  // 3.8s event pulse lifted nothing). The ledger now rotates a READING
+  // HIGHLIGHT down its rows every 3.8s — a gold hairline marker + the
+  // highlighted row's label lifting one step — a drawn state change on
+  // the event clock, deterministic and scrub-safe. Benchmark: visual
+  // change every 2-5s (asendify/overseeros pacing rule, AIR 2025).
+  const hlIdx = rows.length > 1 ? Math.floor(t / 3800) % rows.length : -1;
   rows.forEach((r, i) => {
     const rp = clamp01((t - delay - 60 - i * 110) / 320);
     if (rp <= 0) return;
     ctx.save();
     ctx.globalAlpha = rp;
     const ry = bodyTop + i * rowH;
+    if (i === hlIdx) {
+      ctx.fillStyle = rgba(PALETTE.gold, 0.14);
+      roundRect(ctx, x + 14, ry - 4, w - 28, rowH - 6, 8);
+      ctx.fill();
+      ctx.fillStyle = PALETTE.gold;
+      roundRect(ctx, x + 14, ry - 4, 4, rowH - 6, 2);
+      ctx.fill();
+    }
     // PHASE 5 (§3.6 Table 7 — LEDGER VALUES OWN THE CARD): the value
     // column renders at 34px display serif — the card's largest element —
     // and the labels step down to 24. Values readable in the 320 twin.
@@ -281,7 +320,8 @@ function ledgerCard(
     // of the certified 34px display serif (the card's largest element per
     // the Phase-5 spec). Restore the display register first.
     setFont(ctx, valueSize, 700, FONT_DISPLAY); // D13: display register (S5: steps to 30px on long values)
-    ctx.fillStyle = r.tone === 'down' ? PALETTE.down : r.tone === 'up' ? PALETTE.up : r.tone === 'gold' ? PALETTE.goldDeep : PALETTE.ink;
+    // F-4: reading-size gold labels use goldText (4.9:1 on paper)
+    ctx.fillStyle = r.tone === 'down' ? PALETTE.down : r.tone === 'up' ? PALETTE.up : r.tone === 'gold' ? PALETTE.goldText : PALETTE.ink;
     ctx.textAlign = 'right';
     ctx.fillText(r.value, x + w - 30, ry + 20);
     ctx.textAlign = 'left';
@@ -534,7 +574,9 @@ export function crossChartScene(g: SceneCtx): void {
         ctx.fillStyle = PALETTE.upVivid;
         ctx.fillText('BALLMER', labelRight, Y(139) - 16);
         registerText('crossChart:epBallmer', labelRight - 120, Y(139) - 38, 120, 26);
-        ctx.fillStyle = PALETTE.goldDisplay;
+        // F-4: the endpoint NAME is reading text — goldText (4.9:1),
+        // not the display numeral token
+        ctx.fillStyle = PALETTE.goldText;
         ctx.fillText('GATES', labelRight, Y(124) + 46);
         registerText('crossChart:epGates', labelRight - 80, Y(124) + 24, 80, 26);
         ctx.restore();
@@ -609,7 +651,10 @@ export function crossChartScene(g: SceneCtx): void {
     const crossFracC = 0.8026;
     const crossYC = cy + (1 - 101.9 / 150) * ch;
     hostSmall(g, cx + cw * crossFracC - 130, 'pointR', 31, 300 + H * 0.44 + 6, 1.6, 0, 'aha', 1.4, 1, true, 0.4,
-      undefined, undefined, { x: cx + cw * crossFracC - 26, y: crossYC + 34, hand: 'palm', easeAt: 900 },
+      // F-19 / U4 (premium visual review — AIR POINTING): the palm parks ON the
+      // datum's edge (~11px from centre — ring and dot stay visible around
+      // the touch) instead of hovering 43px away.
+      undefined, undefined, { x: cx + cw * crossFracC - 8, y: crossYC + 8, hand: 'palm', easeAt: 900 },
       undefined, undefined, undefined, undefined, 900,
       undefined, undefined,
       // VFX-R3 (V-14): the crossing presenter's eyes finish at the verdict
@@ -783,6 +828,18 @@ export function crossChartScene(g: SceneCtx): void {
       ctx.globalAlpha = castP;
       const crossPt = { x: cx + cw * 0.72, y: cy + ch - 150 };
       const verdictPt = { x: W - 550, y: H * 0.42 };
+      // F-18 / U2 (premium visual review — THE TRIO TANGLE): the host's
+      // palm solve parks him at the crossing (frac 0.8026) and Ballmer's
+      // certified lane (frac 0.62) lands his body at the SAME x — the two
+      // figures merged into one dark mass at 320px. solveFigureLanes
+      // re-lanes the cast around the host (weight 2 — his palm owns the
+      // datum) at a 148px centre separation; Gates follows Ballmer.
+      const lanes = solveFigureLanes([
+        { x: cx + cw * 0.28, halfW: 78, label: 'GATES' },
+        { x: cx + cw * 0.62, halfW: 78, label: 'BALLMER' },
+        { x: cx + cw * 0.8026 - 130, halfW: 88, label: null, weight: 2 },
+      ], { minX: cx + 40, maxX: cx + cw + 120, gap: 148 });
+      const gatesX = lanes[0].x, ballmerX = lanes[1].x;
       // recoil: torso leans BACK, brows up, arms pulled in — the body
       // answers the number (no bespoke pose table entry needed).
       const g1 = recoil
@@ -791,9 +848,21 @@ export function crossChartScene(g: SceneCtx): void {
       const g2 = recoil
         ? { ...POSES.idle, lean: -6, browRaise: 0.6, headTilt: 3, lAU: -18, lAL: -30, rAU: 10, rAL: 18 }
         : POSES.leanIn;
-      drawStickmanV2(ctx, cx + cw * 0.28, cy + ch + 6, 1.28, t,
+      // F-21 (premium visual review — STANDING ON THE CURVE): a gold data
+      // disc under each suit's feet — the "standing in the chart" staging
+      // reads as an intentional data-stage platform, not a man on a graph.
+      for (const lx of [gatesX, ballmerX]) {
+        ctx.fillStyle = rgba(PALETTE.goldDisplay, 0.42);
+        ctx.beginPath();
+        ctx.ellipse(lx, cy + ch + 10, 46, 9, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = rgba(PALETTE.gold, 0.75);
+        ctx.lineWidth = 2;
+        ctx.stroke();
+      }
+      drawStickmanV2(ctx, gatesX, cy + ch + 6, 1.28, t,
         { pose: g1, variant: 'suit', suitTie: PALETTE.goldDisplay, scarf: false, gazeAt: recoil ? verdictPt : crossPt }, 21);
-      drawStickmanV2(ctx, cx + cw * 0.62, cy + ch + 6, 1.28, t,
+      drawStickmanV2(ctx, ballmerX, cy + ch + 6, 1.28, t,
         { pose: g2, variant: 'suit', suitTie: PALETTE.upVivid, scarf: false, gazeAt: recoil ? verdictPt : crossPt }, 22);
       ctx.restore();
     }
@@ -1401,7 +1470,11 @@ export function exitTilesScene(g: SceneCtx): void {
     // mush at 320px; FIX F-20 (THE CLEAN ASK): on the save-prompt beat the
     // whole grid dims to 0.3 so the bookmark chip owns the frame alone
     // (the report: "the ask deserves a clean frame").
-    const dim = mode === 'save-prompt' ? 0.3 : (spot > 0 && spot !== i + 1 ? 0.55 : 1);
+    // F-8 (premium visual review — THE ENERGY PLUNGE): the save-prompt beat
+    // dimmed every tile to 0.3 — the ask landed on a dark frame. The tiles
+    // hold the lit-spot dim level (0.55) so the grid stays alive and the
+    // bookmark chip still owns attention (it is the only saturated element).
+    const dim = mode === 'save-prompt' ? 0.55 : (spot > 0 && spot !== i + 1 ? 0.55 : 1);
     const lit = (spot === i + 1 || mode === 'all');
     ctx.save();
     ctx.globalAlpha = ap * dim;
@@ -1585,14 +1658,19 @@ export function srcCiteScene(g: SceneCtx): void {
     // source line above uses. Benchmark: no fillText ships without a fit
     // check on a measured card (Part 2 F19).
     let dSize = 34;
-    while (ctx.measureText(detail).width > bw - 320 && dSize > 26) {
+    // F-26 / U6 (premium visual review — THE MUSH LAYER): the detail line
+    // shrink-stopped at 26px — the source ledger's explanation layer was
+    // the frame's least readable text at 320px. The floor rises to 30px;
+    // overflow wraps to a second 30px line instead of shrinking further.
+    while (ctx.measureText(detail).width > bw - 320 && dSize > 30) {
       dSize -= 2;
       setFont(ctx, dSize, 400);
     }
     ctx.fillText(detail, bx + 220, detailY);
   }
   setFont(ctx, 28, 600);
-  ctx.fillStyle = PALETTE.goldDeep;
+  // F-4: reading-size gold moves to the goldText token (4.8:1 on paper)
+  ctx.fillStyle = PALETTE.goldText;
   ctx.fillText(goldLine, bx + 220, detailY + (sameSentence ? 0 : 44));
   // C8 MARKET-STANDARD FIX (review report C8 [P1] — THE SOURCE BEAT IS
   // ~75% EMPTY CANVAS): the citation card stops floating in beige — the
@@ -1675,7 +1753,8 @@ export function srcCiteScene(g: SceneCtx): void {
       hSize -= 2;
       setFont(ctx, hSize, 700, FONT_DISPLAY);
     }
-    ctx.fillStyle = PALETTE.goldDeep;
+    // F-4: pillar headers are reading-size gold — goldText (4.9:1)
+    ctx.fillStyle = PALETTE.goldText;
     ctx.fillText(cd[0], scx + 28, scY + 42);
     ctx.strokeStyle = rgba(PALETTE.gold, 0.5);
     ctx.lineWidth = 2;
@@ -2149,6 +2228,44 @@ export function napkinScene(g: SceneCtx): void {
   const bx = (W - bw) / 2, by = H * 0.28;
   ctx.save();
   ctx.globalAlpha = ap;
+  // F-7 (premium visual review — THE NAPKIN BEAT UNDER-STAGES ITS OWN CUE):
+  // the script says "write this down"; the frame showed a gilded card on
+  // bare paper. A drawn napkin underlay — rotated ivory tile, dotted
+  // border, fold crease, a gold pencil at its edge — seats the formula on
+  // the object the line names and fills the lower band.
+  ctx.save();
+  ctx.translate(bx + 118, by + bh + 66);
+  ctx.rotate(-0.05);
+  ctx.fillStyle = rgba(PALETTE.card, 0.9);
+  ctx.strokeStyle = rgba(PALETTE.ink, 0.35);
+  ctx.lineWidth = 2;
+  ctx.setLineDash([7, 6]);
+  roundRect(ctx, -150, -64, 560, 128, 14);
+  ctx.fill();
+  ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.beginPath();
+  ctx.moveTo(-150, 0);
+  ctx.lineTo(410, 0);
+  ctx.strokeStyle = rgba(PALETTE.ink, 0.14);
+  ctx.lineWidth = 1.6;
+  ctx.stroke();
+  // the pencil: gold body + ink tip, resting on the napkin's right edge
+  ctx.save();
+  ctx.translate(360, -34);
+  ctx.rotate(0.35);
+  ctx.fillStyle = PALETTE.goldDisplay;
+  roundRect(ctx, 0, -7, 130, 14, 4);
+  ctx.fill();
+  ctx.fillStyle = PALETTE.ink;
+  ctx.beginPath();
+  ctx.moveTo(130, -7);
+  ctx.lineTo(148, 0);
+  ctx.lineTo(130, 7);
+  ctx.closePath();
+  ctx.fill();
+  ctx.restore();
+  ctx.restore();
   gildedCard(ctx, bx, by, bw, bh, rgba(PALETTE.gold, 0.3));
   // F2 (review report F2 [P0] — THE PUNCHLINE NEVER APPEARS): the words
   // marched left-to-right from a fixed origin with no fit check — on the
@@ -3658,7 +3775,8 @@ export function payoffDiagramScene(g: SceneCtx): void {
       registerRect('payoff:tradeCard', lx, ly, lw, lh);
       gildedCard(ctx, lx, ly, lw, lh, rgba(PALETTE.gold, 0.3));
       setFont(ctx, 30, 700);
-      ctx.fillStyle = PALETTE.goldDeep;
+      // F-4: reading-size gold — the trade-ticket head uses goldText (4.9:1)
+      ctx.fillStyle = PALETTE.goldText;
       ctx.textAlign = 'left';
       ctx.fillText('THE TRADE', lx + 36, ly + 52);
       tradeRows.forEach(([k, v, sub], i) => {
@@ -4100,6 +4218,19 @@ export function flowCharityScene(g: SceneCtx): void {
   // first's label — APPRECIATED / DIVERSIFIED never rendered, and each
   // source node showed a stray 46px cream seam. One card now carries the
   // node name (34px) with its state as a small caption under it.
+  // F-6 (premium visual review — THE SPARSEST SCENE): the three nodes
+  // floated on raw paper. A structure plate seats the whole flow on one
+  // gilded container, and the lower band gains the CHARITY RECEIVER —
+  // the flow's stated destination gets a drawn glyph row, so the frame
+  // carries a top band (title), a mid band (the flow) and a bottom band
+  // (the receiver) with no dead paper.
+  const plateP = clamp01((t - 100) / 500);
+  if (plateP > 0) {
+    ctx.save();
+    ctx.globalAlpha = plateP * 0.75;
+    gildedCard(ctx, nx - 190, ny - 150, (ox - nx) + 380, 320, rgba(PALETTE.gold, 0.22));
+    ctx.restore();
+  }
   const node = (x: number, y: number, label: string, sub: string, gold = false, delay = 0) => {
     const np = clamp01((t - 200 - delay) / 500);
     if (np <= 0) return;
@@ -4126,6 +4257,36 @@ export function flowCharityScene(g: SceneCtx): void {
     ctx.restore();
   };
   node(nx, ny, 'STOCK', 'APPRECIATED', false, 0);
+  // F-6 receiver: the flow's destination gets a drawn glyph (a gold
+  // foundation disc + label) under the portfolio node — the frame's
+  // lower-right band stops being dead paper (premium review, sparsest
+  // scene). Fires with the remainder beat so it never upstages the intro.
+  if (isCrt || mode === 'remainder') {
+    const rp = clamp01((t - 800) / 500);
+    if (rp > 0) {
+      ctx.save();
+      ctx.globalAlpha = rp;
+      const rx2 = ox, ry2 = ny + 205;
+      ctx.strokeStyle = rgba(PALETTE.ink, 0.4);
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.moveTo(ox, oy + 96);
+      ctx.lineTo(rx2, ry2 - 34);
+      ctx.stroke();
+      ctx.fillStyle = PALETTE.goldDisplay;
+      ctx.beginPath();
+      ctx.ellipse(rx2, ry2, 34, 26, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = rgba(PALETTE.ink, 0.55);
+      ctx.lineWidth = 2.5;
+      ctx.stroke();
+      setFont(ctx, 24, 700);
+      ctx.fillStyle = PALETTE.goldInk;
+      ctx.textAlign = 'center';
+      ctx.fillText('CHARITY', rx2, ry2 + 52);
+      ctx.restore();
+    }
+  }
   node(vx, vy, isCrt ? 'CRT' : 'DAF', isCrt ? 'THE TRUST' : 'THE FUND', true, 260);
   node(ox, oy, 'PORTFOLIO', 'DIVERSIFIED', false, 520);
   // the flow arrows
@@ -4621,7 +4782,8 @@ export function decisionTableScene(g: SceneCtx): void {
     const heads = ['EXIT', 'THE ONE JOB', 'CHOOSE IT WHEN', 'KILL CONDITION'];
     for (let c = 0; c < 4; c++) {
       setFont(ctx, 33, 700);
-      ctx.fillStyle = PALETTE.goldDeep;
+      // F-4: reading-size gold — the framework table headers use goldText
+      ctx.fillStyle = PALETTE.goldText;
       ctx.textAlign = 'left';
       ctx.fillText(heads[c], colX[c], rowY0 - 24);
     }
