@@ -1378,7 +1378,27 @@ export function commentPromptScene(g: SceneCtx): void {
   // stays visible between the bubble rows.
   // independent-review fix: the anchor steps right one slot — at W*0.80 the
   // body plated the centered sub-line's tail ("balance sheet?").
-  drawStickmanV2(ctx, W * 0.865, H * 0.635, 1.25, t, { pose, alpha: clamp01(t / 700), look: -0.5, parallax: true }, 36);
+  // D3 (premium review — THE CTA IS STAGED): the end CTA was the film's
+  // emptiest frame — a ~100px figure floating on bare paper. The host now
+  // rides the certified side-host band (rig 1.7), stands ON a floor
+  // hairline with a contact shadow (the film's room grammar), and one
+  // gold rule anchors the question block above him — the last thing a
+  // finisher sees is a staged scene, not an afterthought.
+  // Benchmark: report D3 + role-8 rubric "every scene has a setting, props
+  // and depth; no empty or flat backgrounds".
+  ctx.save();
+  ctx.strokeStyle = rgba(PALETTE.shadow, 0.13);
+  ctx.lineWidth = 2.5;
+  ctx.beginPath();
+  ctx.moveTo(0, H * 0.635 + 118);
+  ctx.lineTo(W, H * 0.635 + 118);
+  ctx.stroke();
+  ctx.fillStyle = rgba(PALETTE.shadow, 0.10);
+  ctx.beginPath();
+  ctx.ellipse(W * 0.865, H * 0.635 + 116, 92, 12, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+  drawStickmanV2(ctx, W * 0.865, H * 0.635, 1.7, t, { pose, alpha: clamp01(t / 700), look: -0.5, parallax: true }, 36);
   comments.forEach((c, i) => {
     const bp = clamp01((t - 600 - i * 500) / 800);
     if (bp <= 0) return;

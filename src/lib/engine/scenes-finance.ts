@@ -17,6 +17,7 @@ import { SceneCtx, reactionAt } from './scene-context';
 import { lineChart, lineChartYBounds, wrapText, SeriesSpec, heroNumber } from './charts';
 import { drawStickmanV2, talkAt } from './stickman-v2';
 import { POSES, blendPose } from './stickman';
+import { gestureIndex } from './motion-budget';
 import { registerRect, registerText, registerFixed, declareHostContact } from './collision';
 import { registerKeepOut } from './keepout';
 import { solveFigureLanes } from './anti-bunch';
@@ -52,7 +53,21 @@ function room(g: SceneCtx, tone: 'up' | 'down' | 'gold' | 'neutral' | undefined 
   ctx.stroke();
   ctx.restore();
   // the chapter's owned object — wall art on the background plane
-  chapterRoomProp(g.ctx, g.W, g.H, g.chapterIdx ?? 0, g.t);
+  // REVIEW-FIX Q1 (THE BARE MAT): chapterRoomProp only draws a real prop
+  // for chapterIdx 0 (phone), 1 (ledger stack) and 5 (floor monitor).
+  // Every other chapter rendered the empty 200×86 desk-mat plate — the
+  // recurring "empty white box" on the right edge of ~10 shipped scenes.
+  // Map every chapter to a designed variant until bespoke per-chapter
+  // props land (Part 3 U3): no scene ships a bare mat again.
+  const matIdx = g.chapterIdx ?? 0;
+  // H3 (premium review): 0 phone (cold open), 1 ledger (data), 2 ingot
+  // stack (10b5-1), 3 phone, 4 ledger, 5 monitor (collar), 6 collar bands
+  // (collar/CRT), 7 long/short pair (130/30), 8 decision file. Every
+  // chapter owns a designed object; none ships a bare mat.
+  const roomPropIdx = [0, 1, 2, 3, 4, 5, 6, 7, 8].includes(matIdx)
+    ? [0, 1, 2, 0, 1, 5, 6, 7, 8][matIdx]
+    : 1;
+  chapterRoomProp(g.ctx, g.W, g.H, roomPropIdx, g.t);
 }
 
 /** C6 RE-SPEC — the chapter's OWN silhouette as background wall art
@@ -100,13 +115,18 @@ function chapterRoomProp(ctx: CanvasRenderingContext2D, W: number, H: number, id
     ctx.fillStyle = rgba(PALETTE.card, 0.95);
     roundRect(ctx, px + 7, wy - 19 + bob, 50, 82, 6);
     ctx.fill();
-    ctx.strokeStyle = rgba(PALETTE.up, 0.85);
-    ctx.lineWidth = 3.5;
+    // H2 (premium review — PROPS MUST BE READABLE OR ABSENT): the quote
+    // polyline ran at ~40x28px with a 3.5px stroke — illegible mush at
+    // 1080p and invisible on a phone. The polyline now fills the screen at
+    // 2x scale with a 4px stroke; a prop that exists to say "this works on
+    // your phone" has to actually read (report Part 3 U8).
+    ctx.strokeStyle = rgba(PALETTE.up, 0.9);
+    ctx.lineWidth = 4;
     ctx.beginPath();
-    ctx.moveTo(px + 14, wy + 44 + bob);
-    ctx.lineTo(px + 26, wy + 30 + bob);
-    ctx.lineTo(px + 34, wy + 38 + bob);
-    ctx.lineTo(px + 50, wy + 16 + bob);
+    ctx.moveTo(px + 13, wy + 50 + bob);
+    ctx.lineTo(px + 26, wy + 34 + bob);
+    ctx.lineTo(px + 36, wy + 44 + bob);
+    ctx.lineTo(px + 56, wy + 6 + bob);
     ctx.stroke();
   } else if (idx === 1) {
     // the ledger stack: two closed books + a coin stack
@@ -158,6 +178,59 @@ function chapterRoomProp(ctx: CanvasRenderingContext2D, W: number, H: number, id
     ctx.stroke();
     ctx.fillStyle = rgba(PALETTE.card, 0.95);
     roundRect(ctx, px + 122, wy - 52 + bob, 28, 46, 3);
+    ctx.fill();
+  } else if (idx === 2) {
+    // H3 (premium review — PER-CHAPTER SET IDENTITY): chapter 2 (10b5-1)
+    // owns a struck-gold INGOT stack on its desk mat — the chapter's own
+    // metal (the INGOT brand mark), never a borrowed prop.
+    ctx.fillStyle = PALETTE.goldDisplay;
+    ctx.strokeStyle = outline;
+    ctx.lineWidth = 2;
+    for (let c = 0; c < 3; c++) {
+      roundRect(ctx, px + 6 + c * 14, wy - 16 - c * 12 + bob, 56 - c * 10, 12, 3);
+      ctx.fill();
+      ctx.stroke();
+    }
+    ctx.fillStyle = ink2;
+    roundRect(ctx, px + 6, wy - 6 + bob, 64, 8, 3);
+    ctx.fill();
+  } else if (idx === 6) {
+    // H3: chapter 6 (collars / CRT) owns mini COLLAR PAYOFF BANDS — the
+    // ceiling/floor pair the chapter teaches, drawn on the desk monitor.
+    ctx.fillStyle = ink;
+    ctx.strokeStyle = outline;
+    ctx.lineWidth = 2;
+    roundRect(ctx, px + 20, wy - 64 + bob, 92, 62, 6);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillRect(px + 60, wy - 2 + bob, 10, 18);
+    ctx.fillStyle = rgba(PALETTE.card, 0.95);
+    roundRect(ctx, px + 26, wy - 58 + bob, 80, 50, 4);
+    ctx.fill();
+    ctx.fillStyle = rgba(PALETTE.gold, 0.35);
+    ctx.fillRect(px + 30, wy - 56 + bob, 72, 16);
+    ctx.fillStyle = rgba(PALETTE.up, 0.35);
+    ctx.fillRect(px + 30, wy - 20 + bob, 72, 14);
+    ctx.strokeStyle = rgba(PALETTE.up, 0.9);
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(px + 32, wy - 18 + bob); ctx.lineTo(px + 62, wy - 34 + bob); ctx.lineTo(px + 100, wy - 24 + bob);
+    ctx.stroke();
+  } else if (idx === 7) {
+    // H3: chapter 7 (130/30 long-short) owns the LONG/SHORT pair — a teal
+    // long bar and a dusty-red short bar, the chapter's core image.
+    ctx.fillStyle = rgba(PALETTE.up, 0.85);
+    ctx.strokeStyle = outline;
+    ctx.lineWidth = 2;
+    roundRect(ctx, px + 6, wy - 44 + bob, 26, 44, 4);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = rgba(PALETTE.down, 0.7);
+    roundRect(ctx, px + 42, wy - 26 + bob, 26, 26, 4);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = ink2;
+    roundRect(ctx, px + 6, wy - 6 + bob, 62, 6, 3);
     ctx.fill();
   }
   ctx.restore();
@@ -806,6 +879,18 @@ export function crossChartScene(g: SceneCtx): void {
           // to the figure-and-number staging the report names.
           gazeAt: { x: W - 550 + 235, y: 640 },
         }, 22);
+      // E2 (premium review — NAMED CAST): foot-level name chips for the
+      // first 2s a cast figure appears — the film's core story is two named
+      // men making opposite choices; unlabeled look-alike figures made the
+      // viewer track who is who. Benchmark: report Part 3 U5 cast rule.
+      const nameA = Math.max(castP * (1 - clamp01((t - 2000) / 500)), 0);
+      if (nameA > 0) {
+        ctx.save();
+        ctx.globalAlpha = nameA;
+        chip(ctx, 'GATES', cx + cw * 0.66 - 44, cy + ch + 26, { size: 26, bg: rgba(PALETTE.goldDisplay, 0.16), fg: PALETTE.goldDeep, border: rgba(PALETTE.gold, 0.55) });
+        chip(ctx, 'BALLMER', cx + cw * 0.92 - 54, cy + ch + 26, { size: 26, bg: rgba(PALETTE.up, 0.14), fg: PALETTE.up, border: rgba(PALETTE.up, 0.5) });
+        ctx.restore();
+      }
       ctx.restore();
     }
   }
@@ -851,19 +936,42 @@ export function crossChartScene(g: SceneCtx): void {
       // F-21 (premium visual review — STANDING ON THE CURVE): a gold data
       // disc under each suit's feet — the "standing in the chart" staging
       // reads as an intentional data-stage platform, not a man on a graph.
-      for (const lx of [gatesX, ballmerX]) {
+      // J2 (premium review — THE PUSH KEEPS THE METAPHOR): the camera push
+      // used to drop both figures from their curves to the plot floor — the
+      // film's best staging was on screen for <2s. Each suit now anchors to
+      // HIS OWN line's y at his lane x (feet on the wealth he represents),
+      // so the push intensifies the metaphor instead of flattening it.
+      // Benchmark: report Part 3 U6 standOnCurve; the chart's fixedY scale.
+      const yOn = (pts: [number, number][], fracX: number) => {
+        let best = pts[0];
+        for (const p of pts) if (Math.abs(p[0] - fracX) < Math.abs(best[0] - fracX)) best = p;
+        return cy + (1 - best[1] / 150) * ch;
+      };
+      const gatesFootY = yOn(CROSS_A, (gatesX - cx) / cw);
+      const ballmerFootY = yOn(CROSS_B, (ballmerX - cx) / cw);
+      for (const [lx, fy] of [[gatesX, gatesFootY], [ballmerX, ballmerFootY]] as const) {
         ctx.fillStyle = rgba(PALETTE.goldDisplay, 0.42);
         ctx.beginPath();
-        ctx.ellipse(lx, cy + ch + 10, 46, 9, 0, 0, Math.PI * 2);
+        ctx.ellipse(lx, fy + 10, 46, 9, 0, 0, Math.PI * 2);
         ctx.fill();
         ctx.strokeStyle = rgba(PALETTE.gold, 0.75);
         ctx.lineWidth = 2;
         ctx.stroke();
       }
-      drawStickmanV2(ctx, gatesX, cy + ch + 6, 1.28, t,
+      drawStickmanV2(ctx, gatesX, gatesFootY + 6, 1.28, t,
         { pose: g1, variant: 'suit', suitTie: PALETTE.goldDisplay, scarf: false, gazeAt: recoil ? verdictPt : crossPt }, 21);
-      drawStickmanV2(ctx, ballmerX, cy + ch + 6, 1.28, t,
+      drawStickmanV2(ctx, ballmerX, ballmerFootY + 6, 1.28, t,
         { pose: g2, variant: 'suit', suitTie: PALETTE.upVivid, scarf: false, gazeAt: recoil ? verdictPt : crossPt }, 22);
+      // E2 (premium review — NAMED CAST): foot-level chips on the marked/
+      // delta staging too, fading after the first 2s of the beat.
+      const nameB = Math.max(castP * (1 - clamp01((t - 2000) / 500)), 0);
+      if (nameB > 0) {
+        ctx.save();
+        ctx.globalAlpha = nameB;
+        chip(ctx, 'GATES', gatesX - 44, cy + ch + 26, { size: 26, bg: rgba(PALETTE.goldDisplay, 0.16), fg: PALETTE.goldDeep, border: rgba(PALETTE.gold, 0.55) });
+        chip(ctx, 'BALLMER', ballmerX - 54, cy + ch + 26, { size: 26, bg: rgba(PALETTE.up, 0.14), fg: PALETTE.up, border: rgba(PALETTE.up, 0.5) });
+        ctx.restore();
+      }
       ctx.restore();
     }
   }
@@ -902,7 +1010,7 @@ export function crossChartScene(g: SceneCtx): void {
     if (cp > 0) {
       ctx.save();
       ctx.globalAlpha = cp;
-      const bx = cx + cw * 0.72, by = cy - 52; // F: the HELD chip drops 12px off the title band's underline
+      const bx = cx + cw * 0.78, by = cy - 84; // I1 (premium review): the HELD chip lifts 32px clear of the BALLMER endpoint label and shifts right off the label's column — no stacked chips at the crossing cluster (overlap-gate rule: min 10px separation).
       // UPGRADE U-05 (event cadence): the thesis chip PUNCHES with the
       // director's event pulse — the hold advances every ~3.8s.
       const evC = g.eventPulse ?? 0;
@@ -2139,6 +2247,14 @@ export function taxStackScene(g: SceneCtx): void {
     ctx.save();
     ctx.globalAlpha = tp;
     ctx.translate(sx.dx, sx.dy);
+    // G3 (premium review — ANTICIPATION + FOLLOW-THROUGH ON REVEALS): the
+    // verdict plate lands with an overshoot-settle arc (easeOutBack 0.94 →
+    // 1.05 → 1.0 over 900ms) instead of a linear fade — the card arrives
+    // as a physical object, the film's cheapest prestige cue.
+    const os = 0.94 + 0.11 * easeOutBack(clamp01(t / 900)) - 0.05 * clamp01((t - 900) / 350);
+    ctx.translate(W / 2, H * 0.515 + 100);
+    ctx.scale(os, os);
+    ctx.translate(-W / 2, -(H * 0.515 + 100));
     const cwid = 760;
     gildedCard(ctx, W / 2 - cwid / 2, H * 0.515, cwid, 200, rgba(PALETTE.gold, 0.45));
     // R2 (visual audit — THE COUNT-UP LANDS ON TIME): the verdict numeral
@@ -2182,10 +2298,22 @@ export function taxStackScene(g: SceneCtx): void {
     // leaning off the forearm (the ledger resolves the prop).
     // P0-2 (upgrade report): the contact pulls 20px left so the held card
     // clears the bill's rounded corner (the BEFORE render grazed it).
-    // R2 pose beats: the gesture alternates present/pointR on a 4s clock —
-    // a visible body change mid-hold (pace gate events at 4/8/12/16s).
+    // U1 (premium review — MOTION BUDGET): the pose clock runs at 2.5s (the
+    // report's benchmark: a visible change every 2.5-3s; the old 4s clock
+    // left a 6s sample window with one visible event and a frozen host).
+    // Three poses rotate (present → pointR → count1) so no pair of adjacent
+    // windows shows the same silhouette.
+    // G1 (premium review — REACTION ON THE HERO NUMBER): when the row's
+    // dollar translation counts in (beatT 6.0s on the long row-1 beat,
+    // 2.5s on the short beats), the host MUST respond — pose overrides to
+    // 'heroPoint' aimed down the bill for the ±450ms react window
+    // (gestureIndex), so the film's biggest money figure never lands on a
+    // motionless presenter.
+    const dollarT = (g.d || 0) > 9000 ? 6000 : 2500;
+    const gi = gestureIndex(g.beatT, 3, dollarT);
+    const basePose = ['present', 'pointR', 'count1'][Math.floor(g.beatT / 2500) % 3];
     hostSmall(g, hostXInFrame(92, 1.85),
-      Math.floor(g.beatT / 4000) % 2 ? 'pointR' : 'present', 33, g.H * 0.66, 1.85, 0, 'aha', 1.4, 1, true, 0.4,
+      gi.react ? 'heroPoint' : basePose, 33, g.H * 0.66, 1.85, 0, gi.react ? 'shock' : 'aha', 1.4, 1, true, 0.4,
       undefined, undefined, { x: 190, y: 470, hand: 'palm' }, undefined, undefined,
       resolveProp('taxStack', 'holdCard', true) ? 'holdCard' : undefined);
   } else {
@@ -3280,7 +3408,19 @@ export function poolFundScene(g: SceneCtx): void {
       if (yp > 0) {
         ctx.save();
         ctx.globalAlpha = yp;
-        chip(ctx, 'YOUR STOCK', x + 48, y - 44, { size: 26, bg: PALETTE.white, fg: PALETTE.up, border: rgba(PALETTE.up, 0.5) });
+        // I1b (premium review — THE BURIED CHIP): the white chip printed
+        // mid-cloud — dots pressed in on every side and the label read as
+        // part of the swarm. A 2px gold leader now ties the ring to the
+        // chip and the chip docks beyond the cloud's edge, so the name
+        // owns clear paper (overlap-gate rule: no text inside a data mass).
+        const chipX = x + 66, chipY = y - 64;
+        ctx.strokeStyle = rgba(PALETTE.gold, 0.85);
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.moveTo(x + 34, y - 26);
+        ctx.lineTo(chipX + 6, chipY + 30);
+        ctx.stroke();
+        chip(ctx, 'YOUR STOCK', chipX, chipY, { size: 26, bg: PALETTE.white, fg: PALETTE.up, border: rgba(PALETTE.up, 0.5) });
         ctx.restore();
       }
     }
@@ -4165,12 +4305,39 @@ export function taxMineScene(g: SceneCtx): void {
     // the mine glyph — a small oxblood diamond on every card
     ctx.fillStyle = active ? PALETTE.down : rgba(PALETTE.down, 0.4);
     ctx.beginPath();
-    ctx.moveTo(hx2 + hzW - 40, hzY + 30);
-    ctx.lineTo(hx2 + hzW - 24, hzY + 52);
-    ctx.lineTo(hx2 + hzW - 40, hzY + 74);
-    ctx.lineTo(hx2 + hzW - 56, hzY + 52);
-    ctx.closePath();
+    // C2 (premium review — STAGE THE METAPHOR): the flat diamond read as a
+    // bullet-point icon; the scene is titled "minefield" and must show
+    // mines. Each hazard card carries a spiked mine disc; the ACTIVE mine
+    // is armed — a gold glint plus a pulse ring on the event clock — so the
+    // metaphor behaves on screen, not just in the title.
+    // Benchmark: storyboard check "every scene explains its idea through a
+    // clear visual metaphor" (premium review role 3).
+    const mgx = hx2 + hzW - 40, mgy = hzY + 52;
+    ctx.strokeStyle = active ? PALETTE.down : rgba(PALETTE.down, 0.4);
+    ctx.fillStyle = active ? PALETTE.down : rgba(PALETTE.down, 0.4);
+    ctx.lineWidth = 3;
+    ctx.lineCap = 'round';
+    for (let s8 = 0; s8 < 8; s8++) {
+      const an = (Math.PI * 2 * s8) / 8 + Math.PI / 8;
+      ctx.beginPath();
+      ctx.moveTo(mgx + Math.cos(an) * 12, mgy + Math.sin(an) * 12);
+      ctx.lineTo(mgx + Math.cos(an) * (18 + (active ? 2 : 0)), mgy + Math.sin(an) * (18 + (active ? 2 : 0)));
+      ctx.stroke();
+    }
+    ctx.beginPath();
+    ctx.arc(mgx, mgy, 13, 0, Math.PI * 2);
     ctx.fill();
+    ctx.fillStyle = active ? rgba(PALETTE.gold, 0.9) : rgba(PALETTE.gold, 0.45);
+    ctx.beginPath();
+    ctx.arc(mgx - 4, mgy - 4, 3.4, 0, Math.PI * 2);
+    ctx.fill();
+    if (active && (g.eventPulse ?? 0) > 0) {
+      ctx.strokeStyle = rgba(PALETTE.down, 0.75);
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.arc(mgx, mgy, 24 + 8 * (g.eventPulse as number), 0, Math.PI * 2);
+      ctx.stroke();
+    }
     ctx.restore();
   }
   // the narrator — S-2b FINAL (independent review): the left lane's
@@ -4999,8 +5166,16 @@ export function decisionTableScene(g: SceneCtx): void {
   // variant is geometrically impossible at rig 1.7 (the left lane is 134px
   // wide; the torso would plate every row disc), so the grip lands on the
   // RIGHT rule — same verb, legal staging.
+  // C3 (premium review — THE ARTIFACT IS STAGED, NOT PRINTED): the host
+  // walks you through the table — pose rotates on the 2.5s motion-budget
+  // clock and he LEANS INTO the table on each event pulse (the row-stamp
+  // moments), so the two-plus-minute table build has a presenter reacting
+  // to every row instead of a frozen grip.
   if (mode !== 'full' && mode !== 'row-6') {
-    hostSmall(g, g.W - 190, 'pointL', 36, g.H * 0.66, 1.7, 0, 'aha', 1.4, 1, true, 0.4,
+    const dtPose = (g.eventPulse ?? 0) > 0
+      ? 'leanIn'
+      : ['pointL', 'heroPresent', 'pointL', 'openPalms'][Math.floor(g.beatT / 2500) % 4];
+    hostSmall(g, g.W - 190, dtPose, 36, g.H * 0.66, 1.7, 0, 'aha', 1.4, 1, true, 0.4,
       undefined, undefined,
       // UPGRADE P7: contact 1580 → 1642 — the palm's ±26px envelope sat
       // INSIDE column 4's text block (cells to x≈1610) and plated "Needs

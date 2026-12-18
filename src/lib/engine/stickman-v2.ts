@@ -141,7 +141,14 @@ function armIk(
 ): { aU: number; aL: number } {
   const dx = tx - sx;
   const dy = ty - sy;
-  const d = Math.max(12, Math.min(lenU + lenL - 2, Math.hypot(dx, dy)));
+  // REVIEW-FIX R7 (rubber-hose read): a target beyond 88% of full reach
+  // used to clamp to lenU+lenL-2, which locks the arm dead straight — the
+  // elbow gate (sin 45°) then hides the bead and the limb reads as a
+  // rubber line. Cap the SOLVED distance at 88% instead: the hand still
+  // points along the target direction but the elbow keeps a visible bend.
+  const full = lenU + lenL;
+  const raw = Math.hypot(dx, dy);
+  const d = Math.max(12, Math.min(full - 2, Math.min(raw, full * 0.88)));
   const base = Math.atan2(dx, dy);
   const cosA = Math.max(-1, Math.min(1, (lenU * lenU + d * d - lenL * lenL) / (2 * lenU * d)));
   const A = Math.acos(cosA);
@@ -782,6 +789,12 @@ export function limb2(
   // pose carries a subtle knee mass instead of two parallel columns. Arms
   // keep the single strict gate — elbow beads on straight arms are the
   // lump defect all over again.
+  // F1 (premium review — THE VISIBLE ELBOW): the arm gate sat at sin40°
+  // (0.643), so a gesture arm bent at 30-40° — the common pointing arc —
+  // rendered as a rubber line with no hinge. The arm tier lowers to
+  // sin30° (0.5) at a slimmer 0.26× bead: gesture arms read articulated,
+  // while a truly straight arm (rawBend < 0.5) still stays bead-free.
+  // Benchmark: report Part 3 U4 "the elbow keeps a visible bend".
   if (rawBend > 0.643) {
     ctx.fillStyle = col;
     ctx.beginPath();
@@ -791,6 +804,11 @@ export function limb2(
     ctx.fillStyle = col;
     ctx.beginPath();
     ctx.arc(jx, jy, wJ * 0.2 * jointK, 0, Math.PI * 2);
+    ctx.fill();
+  } else if (jointK < 1.05 && rawBend > 0.5) {
+    ctx.fillStyle = col;
+    ctx.beginPath();
+    ctx.arc(jx, jy, wJ * 0.26 * jointK, 0, Math.PI * 2);
     ctx.fill();
   }
   // PHASE-1 VISUAL AUDIT (Fix 1 — the WRIST TAPER): the end disc was
@@ -1872,6 +1890,34 @@ export function drawStickmanV2(
   }
   const alpha = r.alpha ?? 1;
   if (alpha <= 0.001) return;
+  // B1/E1 (premium review — THE CAMERA-PANEL GRAMMAR): at hero scale
+  // (>= 2.2) the figure's head:body reads as a caricature unless the frame
+  // SAYS "close-up". Gold corner brackets + a soft edge vignette mark the
+  // shot, so the ratio change reads as cinematography, not inconsistency.
+  // Drawn BEFORE the figure, only in the 'all'/'rest' phases (the 'far'
+  // pass runs behind interposed objects and must not carry the panel).
+  // Benchmark: report Part 3 U5 (one signature character, shot grammar);
+  // role-5 rubric "identical in every scene".
+  if (scale >= 2.2 && r.phase !== 'far') {
+    const CW = ctx.canvas.width, CH = ctx.canvas.height;
+    const INSET = 26, L = 46;
+    ctx.save();
+    ctx.globalAlpha = Math.min(1, alpha * 0.85);
+    const grd = ctx.createRadialGradient(CW / 2, CH / 2, CH * 0.34, CW / 2, CH / 2, CH * 0.78);
+    grd.addColorStop(0, 'rgba(26,26,26,0)');
+    grd.addColorStop(1, 'rgba(26,26,26,0.30)');
+    ctx.fillStyle = grd;
+    ctx.fillRect(0, 0, CW, CH);
+    ctx.strokeStyle = 'rgba(201,168,76,0.62)';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(INSET, INSET + L); ctx.lineTo(INSET, INSET); ctx.lineTo(INSET + L, INSET);
+    ctx.moveTo(CW - INSET - L, INSET); ctx.lineTo(CW - INSET, INSET); ctx.lineTo(CW - INSET, INSET + L);
+    ctx.moveTo(CW - INSET, CH - INSET - L); ctx.lineTo(CW - INSET, CH - INSET); ctx.lineTo(CW - INSET - L, CH - INSET);
+    ctx.moveTo(INSET + L, CH - INSET); ctx.lineTo(INSET, CH - INSET); ctx.lineTo(INSET, CH - INSET - L);
+    ctx.stroke();
+    ctx.restore();
+  }
   // PHASE 3 (Composition & value): arm the drawn-bbox tracker — the joint
   // sites below touch it; a subject registers its frame-area occupancy at
   // the end of the draw.

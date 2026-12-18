@@ -88,7 +88,18 @@ const { buildTimeline } = require(path.join(BUILD, 'timeline.js'));
 //    meta exactly. Real VO durations (F-49) come from --audio-dir's
 //    durations.json; without them the deterministic estimator keeps the same
 //    beat structure and word-sync grammar.
-const AUDIO_DIR = arg('audio-dir', null);
+// K1 (premium review — NEVER SHIP A SILENT MASTER): audio defaults ON. The
+// voice cache dir 'audio' is the pipeline's standard location; a render
+// without --audio-dir is a QA render, not an upload master — the mux step
+// below now runs by default and the final file is verified to carry an
+// audio stream before the script reports success.
+// Benchmark: report Part 3 U3; the upload guard (encode-upload.sh) already
+// refuses silent masters — the render path stops producing them.
+const AUDIO_DIR = arg('audio-dir', 'audio');
+if (!AUDIO_DIR || !fs.existsSync(path.join(REPO, AUDIO_DIR))) {
+  console.error(`render-kaggle: --audio-dir "${AUDIO_DIR}" does not exist — run make-voice first (no silent masters ship).`);
+  process.exit(2);
+}
 const PLAN_ONLY = process.argv.includes('--plan-only');
 const { tl, placements } = buildCutTimeline({ buildDir: BUILD, cut: CUT, audioDir: AUDIO_DIR });
 fs.writeFileSync(path.join(BUILD, 'voice-placement.json'), JSON.stringify(placements, null, 1));
@@ -196,7 +207,18 @@ if (AUDIO_DIR) {
     '--video', OUT, '--audio-dir', AUDIO_DIR,
     '--placements', path.join(BUILD, 'voice-placement.json'),
     '--out', OUT.replace(/\.mp4$/, '-final.mp4')], { stdio: 'inherit', cwd: REPO });
-  console.log(`next: hf upload <repo-id> ${OUT.replace(/\.mp4$/, '-final.mp4')} film.mp4`);
+  // K1: verify the final master actually carries an audio stream — the mix
+  // step's success is not self-evident (ffprobe check, same rule the
+  // upload guard enforces).
+  const FINAL = OUT.replace(/\.mp4$/, '-final.mp4');
+  const nAudio = execFileSync('ffprobe', ['-v', 'error', '-select_streams', 'a',
+    '-show_entries', 'stream=index', '-of', 'csv=p=0', FINAL]).toString().trim().length;
+  if (!nAudio) {
+    console.error(`FATAL: ${FINAL} has NO audio stream after the mix — refusing to report success.`);
+    process.exit(3);
+  }
+  console.log(`audio verified on ${FINAL}`);
+  console.log(`next: hf upload <repo-id> ${FINAL} film.mp4`);
 } else {
   // F-32: the no-audio timeline is built on the estimator; the shipped master
   // (built with real TTS durations) runs LONGER. Name both numbers so QA on a

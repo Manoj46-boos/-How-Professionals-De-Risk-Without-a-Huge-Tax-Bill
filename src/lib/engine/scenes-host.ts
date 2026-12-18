@@ -991,18 +991,22 @@ export function hostSceneV2(g: SceneCtx): void {
     // without its "probabilistic").
     const colW2 = W - 96 - hx2;
     void colW2;
-    const maxSub = Math.max(1, Math.round((596 - (hairY + 72)) / 44));
-    // F33 (Part 2 — THE SUB THAT COMPLETES): a sub that needed a third line
-    // shipped its first line only, cut mid-quote ("...has told you "I"). The
-    // sub now FIT-SHRINKS (40 -> READING_FLOOR) until the whole sub fits the
-    // line budget; only a sub that still cannot fit closes at a word
-    // boundary with an ellipsis. Benchmark: a serif column never shows a
-    // sentence whose completion is withheld (Part 2 F33 / Part 3 U9).
-    while (subLines.length > maxSub && subFs > 26) {
+    // D4 (premium review — NEVER CUT A SENTENCE MID-THOUGHT): the fixed 44px
+    // line budget forced the ellipsis even when a third REDUCED line would
+    // fit above the K-panel (fy0 604). The budget is size-aware now: the
+    // sub fit-shrinks 40 -> 26 and the pitch shrinks with it, so "wrap to a
+    // third line at reduced size" is tried BEFORE any ellipsis; the
+    // word-boundary closer survives only as the last resort.
+    // Benchmark: report D4; a serif column never shows a sentence whose
+    // completion is withheld (Part 2 F33 / Part 3 U9).
+    const allowedH = 604 - (hairY + 72);
+    let subPitch = Math.round(subFs * 1.1);
+    while (subLines.length * subPitch > allowedH && subFs > 26) {
       subFs -= 2;
+      subPitch = Math.round(subFs * 1.1);
       subLines = sub.split('\n').flatMap((ln) => wrapText(ctx, ln, colW, subFs, 400));
     }
-    const subPitch = Math.round(subFs * 1.1);
+    const maxSub = Math.max(1, Math.floor(allowedH / subPitch));
     const shown = subLines.slice(0, maxSub);
     if (subLines.length > maxSub) {
       shown[maxSub - 1] = shown[maxSub - 1].replace(/[\s,;:.\u2014\u2013]*\S*$/, '') + '\u2026';

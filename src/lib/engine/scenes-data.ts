@@ -260,7 +260,14 @@ export function hostSmall(
   // strikes, the smears and the pose changes: the body answers the
   // sentence, never the clock. Pure f(t), scrub-safe.
   const clk = accentSlotClock(g.beatT, g.wordTimes, g.wordTexts, seed);
-  const idx = ((clk.slot % 4) + 4) % 4;
+  // U1 (premium review — THE 2.8s GESTURE CEILING): the accent clock only
+  // re-slots on content-word onsets — long stretches without them left the
+  // side host frozen on one pose for 6-8s (the review's seg-mid evidence).
+  // The slot index now also advances on a 2.8s clock, so a pose change
+  // happens at least every 2.8s whether or not the sentence carries
+  // content-word strikes. Benchmark: report Part 3 U1 / R1 "change the
+  // visual every few seconds".
+  const idx = (((clk.slot + Math.floor((g.beatT || 0) / 2800)) % 4) + 4) % 4;
   // P1-6 (report §12.6): the owner/worker pair keys off the sentence
   // grammar too — same ids, same word onsets, their own gesture cycle.
   const sentOpts = {

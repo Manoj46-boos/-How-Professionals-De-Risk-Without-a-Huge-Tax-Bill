@@ -11,6 +11,7 @@ import { drawGrain, lightVignette, bokehField, scalePunch, camState, guardCamSta
 import { drawParticles, emitterKindFor } from './particles';
 import { drawCaptions, drawChapterCard, drawChapterLabel, drawProgressBar, drawWatermark } from './textfx';
 import { Timeline, beatAt } from './timeline';
+import { registerEvent } from './motion-budget';
 import { SceneCtx, SceneDrawer, REACTIONS, reactionAt, resetHeadlineDedup } from './scene-context';
 import { collisionGuard, collisionGuard as guardRef, resetGuard, setGuardOverlay, setGuardCamera, collectViolations, setReactionLive } from './collision';
 import { AMP, HERO } from './perception';
@@ -937,6 +938,10 @@ const flat = sentencesFor(tl);
     // U6 (Frame Quality Review — MOTION CADENCE): the deterministic event
     // pulse every ~3.8s on groups >= 4s (seeded by group index so events
     // never metronome). Drawers wire one of their own events to it.
+    // U1 (premium review — MOTION BUDGET): every pulse and every group
+    // entry registers on the pacing ledger, so tools/pace-audit.mjs can
+    // assert the report's cadence contract (no window > 4s without a
+    // perceptible event) over the whole built timeline.
     eventPulse: eventDue(gt, groupDur, group.beatIdx),
     p: clamp01(gt / groupDur),
     beatP: clamp01(bt / beatDur),
@@ -1334,6 +1339,11 @@ const flat = sentencesFor(tl);
   // still far under the haze of the pre-audit 0.5. Statement scenes keep
   // their clean-type rule.
   lightVignette(ctx, W, H, [0, 1, 4, 5, 6, 7].includes(beat.chapter) ? 0.22 : 0.42);
+  // U1 (premium review — MOTION BUDGET LEDGER): each frame registers on the
+  // pacing ledger — the ~3.8s pulse as the frame's reveal event, caption
+  // ticks otherwise (captions are exempt from the gap rule). The pace-audit
+  // gate reads this ledger; nothing here changes what draws.
+  registerEvent(eventDue(gt, groupDur, group.beatIdx) > 0 ? 'reveal' : 'caption', tMs);
   if (beat.beat.scene.type !== 'bigText' && beat.beat.scene.type !== 'quoteCard') {
     drawGrain(ctx, W, H, 0.16, t);
   }
