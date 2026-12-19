@@ -54,6 +54,16 @@ export function buildCutTimeline({ buildDir, cut, audioDir = null }) {
   if (audioDir && fs.existsSync(path.join(audioDir, 'durations.json'))) {
     try { realDur = JSON.parse(fs.readFileSync(path.join(audioDir, 'durations.json'), 'utf8')); } catch { realDur = null; }
   }
+  // U7 (Visual Review Part 3 — WORD-TRUE KARAOKE): make-voice saves the Edge
+  // neural engine's real word boundaries to <audioDir>/word-times.json
+  // ({key: [{t, w}...]}), t in ms from the line start. When the token count
+  // matches the estimator's, captions ride the REAL speech times; any
+  // mismatch falls back to the proportional scale per line, so partial
+  // coverage degrades gracefully.
+  let realWords = null;
+  if (audioDir && fs.existsSync(path.join(audioDir, 'word-times.json'))) {
+    try { realWords = JSON.parse(fs.readFileSync(path.join(audioDir, 'word-times.json'), 'utf8')); } catch { realWords = null; }
+  }
 
   const manifest = { lines: {} };
   SCRIPT.forEach((chapter, ci) => {
@@ -64,8 +74,17 @@ export function buildCutTimeline({ buildDir, cut, audioDir = null }) {
         const est = estWords(text);
         let durMs = est.durMs;
         let words = est.words;
-        if (realDur && realDur[key] != null && est.durMs > 0) {
-          durMs = Math.round(realDur[key]);
+        const realLineDur = realDur && realDur[key] != null ? Math.round(realDur[key]) : null;
+        const rw = realWords && Array.isArray(realWords[key]) ? realWords[key] : null;
+        if (rw && rw.length === est.words.length && realLineDur != null) {
+          durMs = realLineDur;
+          words = est.words.map((w, i) => ({
+            t: Math.round(rw[i].t),
+            d: Math.max(40, Math.round((rw[i + 1] ? rw[i + 1].t : durMs * 0.98) - rw[i].t)),
+            w: w.w,
+          }));
+        } else if (realLineDur != null && est.durMs > 0) {
+          durMs = realLineDur;
           const f = durMs / est.durMs;
           words = est.words.map((w) => ({ t: Math.round(w.t * f), d: Math.max(40, Math.round(w.d * f)), w: w.w }));
         }
@@ -77,12 +96,20 @@ export function buildCutTimeline({ buildDir, cut, audioDir = null }) {
   let tl = buildTimeline(manifest, FPS);
 
   // voice placements (F-47): per-line file + absolute start + text for TTS
+  // U8 (Visual Review Part 3 — VOICE IDENTITY): placements carry the beat's
+  // voStyle so make-voice can map delivery per register (calm/urgent/reveal/
+  // quote) instead of one constant rate for all 187 lines.
   const placements = [];
   SCRIPT.forEach((chapter, ci) => {
     if (cutIds && !cutIds.has(chapter.id)) return;
     chapter.beats.forEach((beat, bi) => {
       const sents = splitSentences(beat.vo);
-      sents.forEach((text, si) => placements.push({ key: `s-${ci}-${bi}-${si}`, text }));
+      sents.forEach((text, si) => placements.push({
+        key: `s-${ci}-${bi}-${si}`,
+        text,
+        voStyle: beat.voStyle || 'neutral',
+        voice: beat.voice || null,
+      }));
     });
   });
 

@@ -96,13 +96,33 @@ const { buildTimeline } = require(path.join(BUILD, 'timeline.js'));
 // Benchmark: report Part 3 U3; the upload guard (encode-upload.sh) already
 // refuses silent masters — the render path stops producing them.
 const AUDIO_DIR = arg('audio-dir', 'audio');
-if (!AUDIO_DIR || !fs.existsSync(path.join(REPO, AUDIO_DIR))) {
+// Q3 FIX (Visual Review Part 2 — THE BOOTSTRAP DEAD END): the audio-dir gate
+// used to run BEFORE the --plan-only branch, so the documented first-run
+// sequence (plan-only → make-voice → render) failed on a clean checkout
+// before it could emit voice-placement.json. plan-only now runs without an
+// audio dir (the estimator timeline builds fine); the gate still stops any
+// render/mix that would ship a silent master.
+const PLAN_ONLY = process.argv.includes('--plan-only');
+const audioDirOk = !!AUDIO_DIR && fs.existsSync(path.join(REPO, AUDIO_DIR));
+if (PLAN_ONLY || audioDirOk) {
+  // fall through — plan-only needs no audio; a real render needs the gate below
+} else {
   console.error(`render-kaggle: --audio-dir "${AUDIO_DIR}" does not exist — run make-voice first (no silent masters ship).`);
   process.exit(2);
 }
-const PLAN_ONLY = process.argv.includes('--plan-only');
-const { tl, placements } = buildCutTimeline({ buildDir: BUILD, cut: CUT, audioDir: AUDIO_DIR });
+const { tl, placements } = buildCutTimeline({ buildDir: BUILD, cut: CUT, audioDir: audioDirOk ? AUDIO_DIR : null });
 fs.writeFileSync(path.join(BUILD, 'voice-placement.json'), JSON.stringify(placements, null, 1));
+
+// Q4 FIX (Visual Review Part 2 — ESTIMATOR NUMBERS SHIP AS FACTS): the
+// README/docs cite estimator timeline lengths; the shipped master runs on
+// REAL voiceover durations. Compute the drift here, log it, and warn above
+// 3% so chapter timestamps in the upload kit can never silently drift.
+{
+  const est = buildCutTimeline({ buildDir: BUILD, cut: CUT, audioDir: null });
+  const drift = Math.abs(est.tl.durationMs - tl.durationMs) / Math.max(1, est.tl.durationMs);
+  console.log(`duration drift estimator→real: ${(drift * 100).toFixed(2)}% (est ${(est.tl.durationMs / 60000).toFixed(2)} min, real ${(tl.durationMs / 60000).toFixed(2)} min)`);
+  if (drift > 0.03) console.warn(`WARNING: duration drift ${(drift * 100).toFixed(1)}% > 3% — update published runtimes/chapter timestamps.`);
+}
 
 // U1/U7 (premium review — THE SOUNDTRACK CLOCK): the mix step needs the same
 // event times the visuals use — chapter spans (per-chapter bed moods),

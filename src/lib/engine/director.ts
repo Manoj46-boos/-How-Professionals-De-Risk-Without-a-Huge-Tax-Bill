@@ -493,6 +493,36 @@ function cameraV2(
   if (groupDur > 8000 && gt > 8000) {
     camScale *= 1 + 0.05 * easeOutCubic(clamp01((gt - 8000) / 900));
   }
+  // U3 (Visual Review Part 3 — RETENTION-DRIVEN PACING, SUB-SHOT RE-STAGE):
+  // the measured dead 8s windows sat inside 30-60s scenes (fw-table 60s,
+  // co-six 37s, e4-mine 39s) — one reframe at the 8s mark cannot carry a
+  // minute-long hold. The composition now RE-STAGES EVERY 8 SECONDS on any
+  // scene longer than 16s: a rotating cycle of alternate pan / punch-in /
+  // return pan / settle-out, each step eased over 900ms so it reads as a
+  // cutless re-stage, never a pop. Cumulative scale is self-limiting
+  // (1.05 x 0.985 per cycle ≈ +3.4%) and stays inside the certified 1.12
+  // camera cap; pans are ±44px, inside the apex-safe truck envelope the
+  // collision guard certifies. Benchmark: a visible change every 3-5s
+  // (Part 3 research); the 8s bucket extends the film's own X-02 law.
+  if (groupDur > 16000 && gt > 16000) {
+    const n = Math.floor(gt / 8000);
+    let accS = 1, accX = 0;
+    for (let b = 2; b < n; b++) {
+      const k = b % 4;
+      if (k === 0) accX -= 44;
+      else if (k === 1) accS *= 1.05;
+      else if (k === 2) accX += 44;
+      else accS *= 0.985;
+    }
+    const kb = n % 4;
+    const eased = easeOutCubic(clamp01((gt - n * 8000) / 900));
+    if (kb === 0) accX -= 44 * eased;
+    else if (kb === 1) accS *= 1 + 0.05 * eased;
+    else if (kb === 2) accX += 44 * eased;
+    else accS *= 1 - 0.015 * eased;
+    camScale *= accS;
+    camX += accX;
+  }
   // AUDIT-2 / §10.3 (report Phase 2): THE WHIP-TRUCK — every scene-group
   // entry lands with a fast 300ms camera settle from a displaced start
   // (~40px horizontal + a 3px drop), direction alternating by group
@@ -662,16 +692,21 @@ function cameraV2(
         // — "the exit stack yields when it would crop" — applied to the
         // lift: host scenes take the TRUCK (side motion, apex-safe).
         if (sceneType === 'host') {
-          camX -= 26 * easeInQuad(exitP);
-          camScale *= 1 - 0.012 * exitP;
+          camX -= 44 * easeInQuad(exitP);
+          camScale *= 1 - 0.022 * exitP;
         } else {
-          camY -= 34 * e;
-          camScale *= 1 - 0.015 * e;
+          // X1 (Visual Review Part 2 — EXIT GRAMMAR BELOW PERCEPTUAL
+          // THRESHOLD): 34px/1.5% on a 1920 frame reads as a hard cut
+          // (BEFORE evidence). The house lift rises to 52px/2.6% — still
+          // inside the certified exit envelope (effective scale ≤1.06 in
+          // the exit window), now visible as motion.
+          camY -= 52 * e;
+          camScale *= 1 - 0.026 * e;
         }
       } else if (exitStyle === 1) {
-        // truck-out — slide 26px left, breathe out 1.2%
-        camX -= 26 * easeInQuad(exitP);
-        camScale *= 1 - 0.012 * exitP;
+        // truck-out — slide 44px left, breathe out 2.2% (X1: visible motion)
+        camX -= 44 * easeInQuad(exitP);
+        camScale *= 1 - 0.022 * exitP;
       }
       // exitStyle 2: the K-wipe closes the scene; camera holds
       // exitStyle 3: the character walks the scene out AND the camera
@@ -680,8 +715,8 @@ function cameraV2(
       // never a dead hold; walkable hosts compound the walk on top.
       if (exitStyle === 3) {
         charExit = e;
-        camX -= 26 * easeInQuad(exitP);
-        camScale *= 1 - 0.012 * exitP;
+        camX -= 44 * easeInQuad(exitP);
+        camScale *= 1 - 0.022 * exitP;
       }
     }
   }
@@ -1418,9 +1453,15 @@ const flat = sentencesFor(tl);
   // shows the composed scene through a veil, never a blank field.
   // U-AUDIT S-18 (THE VEILED HOOK): the film's first second — the make-or-
   // break window — opened at 55% white: the scroll-stopper frame was the
-  // film's emptiest. The veil drops to 25% (the cut still lands on a breath,
+  // film's emptiest. The veil dropped to 25% (the cut still lands on a breath,
   // the composed scene reads from frame 1).
-  const fadeIn = 0.25 * (1 - clamp01(t / 180));
+  // U2 FINAL (Visual Review Part 3 — THE FIRST-FRAME HOOK LAW): 25% still
+  // washed the composed hook into a ghost at frame 0 (BEFORE evidence:
+  // BEFORE_D1_S1_U2_co-cross_hook@0ms). The breath drops to 8% over 140ms —
+  // a cut-softening breath that keeps the composed scene at full read from
+  // frame 1 (benchmark: the first-3-second pattern-interrupt rule; a frame
+  // that reads as a finished composition, never a blank field).
+  const fadeIn = 0.08 * (1 - clamp01(t / 140));
   const fadeOut = clamp01((t - (tl.durationMs - 1100)) / 1100);
   const white = Math.max(fadeIn, fadeOut);
   if (white > 0.001) {

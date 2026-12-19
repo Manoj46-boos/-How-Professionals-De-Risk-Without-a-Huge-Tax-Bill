@@ -272,7 +272,10 @@ function drawMouthV2(
    *  the lower half of the egg shipped blank ivory on every close-up.
    *  The call site now passes the chin-distance anchor
    *  (eyeY + 0.55 * egg height), the classical caricature slot. */
-  anchorY = 15
+  anchorY = 15,
+  /** U5/C1 (feed-size identity boost): multiplier on the mouth's WIDTH
+   *  floors below rig 2.2 (the mark that vanishes first). 1 = untouched. */
+  wBoost = 1
 ): void {
   // 100-JUDGE REPORT (fix R1 — THE PERMANENT-ALARM GASP): the reaction
   // multiplier ran to 2.0 — at the shock close-up's faceScale the mouth
@@ -295,7 +298,8 @@ function drawMouthV2(
   // more step (17/10 -> 21/12 local) so the report's "wider mouth" clears
   // the twin (~5px of mouth at host rig, was ~4 and vanished with the
   // cavity fill).
-  const wFloor = Math.max(bigFace ? 21 : 12, feedFloor);
+  // U5/C1: the width floors ride the feed-size boost below rig 2.2.
+  const wFloor = Math.max(bigFace ? 21 : 12, feedFloor) * wBoost;
   // A6 RE-SPEC: the glasses-span cap binds above the floor — at hero and
   // thumbnail rigs the mouth narrows into its register under the lenses.
   const wCap = maxW > 0 ? Math.max(maxW, bigFace ? 17 : 10) : Infinity;
@@ -1629,6 +1633,14 @@ export function drawStickmanV2(
      * contact-dust motes at each foot-plant (P2-5). Pure function of t at
      * the call site (walkIn returns it) — scrub-safe. */
     walkPhase?: number;
+    /** M1 (walk-stop landing): the timestamp (same clock as t) when this
+     *  figure's walk ARRIVES — walkIn's eased distance settles (walking
+     *  flips false at p=0.995). walkIn's own key is phase, not time, and
+     *  the defined->undefined flip is not detectable in one frame, so the
+     *  scene derives the arrival ms and passes it here. Drives the torso+
+     *  head landing squash (0.94/1.06 for ~140ms, a 2% overshoot settle by
+     *  260ms) as a pure function of t - arrival — scrub-safe. */
+    walkArrival?: number;
     /** PANEL-12 / P2-1 (report §14.1): foreground parallax. When true the
      * figure rides a second transform moving at 1.25× the camera's dx/dy —
      * the presenter slides against his stage on every push/truck, which is
@@ -1715,6 +1727,11 @@ export function drawStickmanV2(
     suitTie?: string;
     /** U-AUDIT U6: widens the suit's tie kite (1.5 on the Cuban suit). */
     suitTieScale?: number;
+    /** C2 (cast silhouette marks): the decision-makers' hair register.
+     *  'bald' = the tufts retire for one subtle gold-shine crown arc;
+     *  'fullHair' = five bold tufts (larger than the default crest).
+     *  Undefined = the default single comma crest, byte-identical. */
+    castMark?: 'bald' | 'fullHair';
     /** BLUEPRINT Phase 2 (report §11): the reaction-beat jaw multiplier —
      *  the shock/wry/warm poses drive a 2x jaw opening on the twist so the
      *  gasp reads at 320px. Drive from the reaction envelope at the call
@@ -1942,6 +1959,23 @@ export function drawStickmanV2(
   // PANEL ACCEPTANCE (audit FIX 6): the launch stretch rides the same
   // transform stack (see the scale call below the squash).
   const stretch = Math.min(1, r.stretch ?? 0);
+  // M1 — LANDING SQUASH ON WALK STOP: the keyed walk ends at the scene-
+  // passed arrival timestamp (walkArrival), and the body ANSWERS the stop:
+  // a fast attack to full compress (~45ms), held ~140ms (scaleY 0.94 /
+  // scaleX 1.06 on the torso+head unit — applied at the neck anchor, the
+  // torso widths and the head transform below; the legs, anchored at the
+  // hips, never deform), then a 2% overshoot settle by 260ms. Closed-form
+  // envelope of (t - arrival) — scrub-safe, no state.
+  let landK = 0;
+  if (r.walkArrival !== undefined) {
+    const ldt = t - r.walkArrival;
+    if (ldt >= 0 && ldt <= 260) {
+      if (ldt < 45) landK = ldt / 45; // fast attack
+      else if (ldt < 140) landK = 1; // the compress dwell
+      else if (ldt < 205) { const v = (ldt - 140) / 65; landK = 1 + (-0.34 - 1) * (1 - Math.cos(Math.PI * v)) / 2; }
+      else { const v = (ldt - 205) / 55; landK = -0.34 + 0.34 * (1 - Math.cos(Math.PI * v)) / 2; }
+    }
+  }
   // BLUEPRINT Phase 2: the jaw multiplier reaches the mouth (the shock
   // reaction's 2x gasp).
   // U11: the 'shock' register drives the existing jaw multiplier — a scene
@@ -2357,7 +2391,11 @@ export function drawStickmanV2(
   const leanR2 = pose.lean * D2R + hipT * 0.5;
   const leanR = leanR2;
   const neckX = Math.sin(leanR2) * TORSO;
-  const neckY = (hipLY + hipRY) / 2 - Math.cos(leanR2) * TORSO;
+  let neckY = (hipLY + hipRY) / 2 - Math.cos(leanR2) * TORSO;
+  // M1: the torso+head unit compresses about the pelvis — the neck anchor
+  // drops 6% of the torso length at full landK (head, arms and scarf ride
+  // the anchor; the hips and legs stay planted — no leg deformation).
+  if (landK > 0.001) neckY += TORSO * 0.06 * landK;
 
   // ground (v2 layered shadow; P3-2 skew + P3-3 one-light offset inside)
   // AUDIT-ROUND-2 (fix 19): the shadow belongs to the FAR pass — it grounds
@@ -2620,6 +2658,17 @@ export function drawStickmanV2(
   // shoulder and draws BEFORE the torso — the body occludes the root, the
   // cloth reads as worn AROUND the neck, and the gold bib read dies. The
   // wave is damped 0.5x: a short tail flicks, it does not whip.
+  // R1 — SCARF SECONDARY MOTION: the knot + collar wrap further down is
+  // a static decal (no t term) — the collar never answers the body's
+  // clocks. One deterministic pendulum swing about the neck attachment:
+  // sin(t/480 + seed) at 4.5deg, amplitude x2.2 while the keyed walk owns
+  // the limbs (the stride's velocity term rides on top), clamped to the
+  // 10deg cloth limit — subtle, reads as cloth, not jelly. The tail's
+  // root (below) and the knot share the same angle, so the scarf reads
+  // as ONE tied cloth swinging at the neck.
+  const scarfSwing = Math.min(10 * D2R, Math.max(-10 * D2R,
+    4.5 * D2R * Math.sin(t / 480 + seed) * (r.walkPhase !== undefined ? 2.2 : 1)
+    + (r.walkPhase !== undefined ? Math.cos((r.walkPhase ?? 0) * Math.PI * 2) * 0.9 * D2R : 0)));
   if (r.scarf !== false && !prof && !suit) {
     const talkEnv0 = r.talk ?? 0;
     // PHASE-5 (report §11 Phase 5 — LET THE BODY ACT): the standing wave
@@ -2675,6 +2724,11 @@ export function drawStickmanV2(
     if (scarfK > 0) {
       ctx.save();
       ctx.globalAlpha *= scarfK;
+      // R1: the tail's root swings with the knot — rotate the tail about
+      // the neck attachment so knot and flick read as ONE tied cloth.
+      ctx.translate(neckX, neckY);
+      ctx.rotate(scarfSwing);
+      ctx.translate(-neckX, -neckY);
       scarfTail(ctx, neckX - 3, neckY + 12, wave0 * 0.5, r.panelDark ? scarfColFor(true) : (r.scarfTone ?? PALETTE.gold), r.panelDark ? '#D8CFA8' : '#A8851B',
         t, seed, r.walkPhase !== undefined ? 3.2 : 1, 1 + talkEnv0 * 1.4, Math.max(3.5, 4.5 / scale));
       ctx.restore();
@@ -2707,8 +2761,9 @@ export function drawStickmanV2(
     // the hip half-width rises 17.7 → 22 (0.85 of chest — a pelvis, not a
     // flare). The gold vest panel and its insets inherit the new widths
     // automatically. Chest and shoulders unchanged (26 / 22.4).
-    const wH = prof ? 20.6 : 22, wW = prof ? 15.3 : 18.5;
-    const wC = (prof ? 28.3 : 26) * chestBreathe, wS = (prof ? 23.6 : 22.4) * chestBreathe;
+    const landW = 1 + 0.06 * landK; // M1: the compress widens the torso 6%
+    const wH = (prof ? 20.6 : 22) * landW, wW = (prof ? 15.3 : 18.5) * landW;
+    const wC = (prof ? 28.3 : 26) * chestBreathe * landW, wS = (prof ? 23.6 : 22.4) * chestBreathe * landW;
     const rX = (h: number, w: number) => tdx * h + tnx * w;
     const rY = (h: number, w: number) => ty0 + tdy * h + tny * w;
     const lX = (h: number, w: number) => tdx * h - tnx * w;
@@ -2975,9 +3030,17 @@ export function drawStickmanV2(
     // knot returns to 11×7 (between the two previous registers) with the
     // ink seam kept: visible as a TIED SCARF at every rig, still smaller
     // than the chest-plate the original 13×8 drew.
+    // C3 — COSTUME MARK SIZE: the knot is the collar's garment mark; its
+    // rendered area grows ~2.1x (1.45x linear, same centre) so the tied-
+    // scarf read survives the feed. R1: the whole knot + wrap block swings
+    // with the tail — one rotation about the neck attachment.
+    ctx.save();
+    ctx.translate(neckX, neckY);
+    ctx.rotate(scarfSwing);
+    ctx.translate(-neckX, -neckY);
     ctx.fillStyle = PALETTE.gold;
     ctx.beginPath();
-    ctx.ellipse(neckX, neckY + 9, 11, 7, leanR * 0.6, 0, Math.PI * 2);
+    ctx.ellipse(neckX, neckY + 9, 16, 10.15, leanR * 0.6, 0, Math.PI * 2);
     ctx.fill();
     // v10 (panel CHAR-3): a goldDeep outline on the knot — at side-host
     // scale the solid knot read as "a stain"; the two-tone knot reads as
@@ -2991,19 +3054,23 @@ export function drawStickmanV2(
     ctx.strokeStyle = scale < 1.6 ? PALETTE.ink : PALETTE.goldDeep;
     ctx.lineWidth = Math.max(2.2, 5.1 / scale);
     ctx.beginPath();
-    ctx.ellipse(neckX, neckY + 9, 11, 7, leanR * 0.6, 0, Math.PI * 2);
+    ctx.ellipse(neckX, neckY + 9, 16, 10.15, leanR * 0.6, 0, Math.PI * 2);
     ctx.stroke();
     // P1 scarf v3 (100-judge dossier): the neck-wrap collar — a gold band
     // around the neck base, drawn after the torso so it sits ON the body.
     // This is what makes the scarf read as WORN (the tail lives behind the
     // shoulder, drawn pre-torso); the knot becomes the band's tie knot.
+    // C3: the wrap grows with the knot (1.45x linear, top edge kept) — the
+    // collar band stays clear of the tie (suit draws no scarf) and the
+    // tail (escapes backward, pre-torso).
     ctx.fillStyle = PALETTE.gold;
-    roundRect(ctx, neckX - 8, neckY + 1, 16, 7.5, 3.75);
+    roundRect(ctx, neckX - 11.6, neckY + 1, 23.2, 10.9, 5.4);
     ctx.fill();
     ctx.strokeStyle = scale < 1.6 ? PALETTE.ink : PALETTE.goldDeep;
     ctx.lineWidth = Math.max(2, 5.1 / scale);
-    roundRect(ctx, neckX - 8, neckY + 1, 16, 7.5, 3.75);
+    roundRect(ctx, neckX - 11.6, neckY + 1, 23.2, 10.9, 5.4);
     ctx.stroke();
+    ctx.restore();
   }
 
   // NEAR arm — capture the hand so props ride it (v5, audit P1-3)
@@ -3943,6 +4010,11 @@ export function drawStickmanV2(
   // windows — the 1.25 default inflated the face past caricature into
   // googly (explicit close-up overrides still win).
   const faceS = r.faceScale ?? 1.0; // A6: the default figure stops inflating the head; explicit close-up overrides unchanged
+  // U5/C1 — FEED-SIZE IDENTITY BOOST: the face's identity marks (glasses
+  // wire, hair crest, mouth) starve below rig 2.2 — the marks that VANISH
+  // first get a 1.35x size boost on their own floors (positions unchanged)
+  // while hero rigs >= 2.2 keep their certified draw byte-identical.
+  const feedBoost = scale < 2.2 ? 1.35 : 1.0;
   // U1 (Part 3 upgrade — FACE REBUILD, fixes S-01): proportionate anchors
   // derived from the skull constants instead of scattered magic numbers.
   // The eye line sits at egg-center minus 10% of the egg height; the mouth
@@ -4070,7 +4142,11 @@ export function drawStickmanV2(
   // while the screen-space feature floors keep the FACE the same size the
   // viewer already recognizes (the parity rule every audit re-affirms).
   const HEAD_SHRINK = 0.52;
-  ctx.scale(faceS * HEAD_SHRINK * (1 - 0.06 * yawMag) * (1 + jawOpen * 0.04), faceS * HEAD_SHRINK * (1 - jawOpen * 0.04));
+  // M1: the head rides the landing compress — 6% squat / 6% wide at full
+  // landK (the torso+head unit squash; 1.0 multipliers at landK 0 keep the
+  // default draw byte-identical).
+  ctx.scale(faceS * HEAD_SHRINK * (1 - 0.06 * yawMag) * (1 + jawOpen * 0.04) * (1 + 0.06 * landK),
+    faceS * HEAD_SHRINK * (1 - jawOpen * 0.04) * (1 - 0.06 * landK));
   // Panel round 2: the head outline yaws ±14° about the neck; the FACE
   // rotates an additional fraction of the same term about the head's own
   // centre (+6° at full yaw) — the features lead the turn the way a real
@@ -4161,6 +4237,35 @@ export function drawStickmanV2(
   // The worker keeps his flat cap (a cap plus a tuft reads as a costume
   // error); every other variant carries the crest — one family silhouette.
   if (!worker) {
+    // C2 — CAST SILHOUETTE MARKS: the hair register is a CAST option —
+    // 'bald' draws the crown as ONE subtle gold-shine arc (the scalp's
+    // specular band) instead of tufts; 'fullHair' draws FIVE bold tufts
+    // (each larger than the default comma's spike) across the crown.
+    // Undefined keeps the shipped single comma crest byte-identical.
+    if (r.castMark === 'bald') {
+      ctx.strokeStyle = rgba(PALETTE.gold, 0.55);
+      ctx.lineWidth = Math.max(2, (4.6 / (scale * faceS * HEAD_SHRINK)) * feedBoost);
+      ctx.beginPath();
+      ctx.ellipse(0, -4, 30, 38, 0, Math.PI * 1.18, Math.PI * 1.72);
+      ctx.stroke();
+    } else if (r.castMark === 'fullHair') {
+      // five bold spikes fanned across the crown arc, ink, deterministic —
+      // a full head of hair the silhouette can name at feed scale
+      ctx.fillStyle = ink;
+      for (let hi = 0; hi < 5; hi++) {
+        const hu = (hi - 2) / 2; // -1..1 across the crown
+        const hx0 = hu * 24;
+        const hy0 = -40 - (1 - Math.abs(hu)) * 4; // base rides the crown arc
+        const htx = hx0 * 1.3 + (hu >= 0 ? 3 : -3);
+        const hty = hy0 - 15; // bold spike height
+        ctx.beginPath();
+        ctx.moveTo(hx0 - 5 * feedBoost, hy0);
+        ctx.quadraticCurveTo((hx0 + htx) / 2, (hy0 + hty) / 2, htx, hty);
+        ctx.quadraticCurveTo(hx0 + 1, hy0 - 7, hx0 + 5 * feedBoost, hy0);
+        ctx.closePath();
+        ctx.fill();
+      }
+    } else {
     // PHASE 2 (Fix 5 — THE FOLLOW-THROUGH CHAIN): the crest tip is the END
     // NODE of a 3-node verlet chain rooted at the crest base — hair
     // follow-through: the tuft lags the head's speech/walk rhythm (the
@@ -4181,6 +4286,12 @@ export function drawStickmanV2(
     // UPGRADE U2 (crown-anchored hair comma): the tuft lives ON the skull's
     // upper arc (base y −40, sweeping up-right to −52) instead of mid-face —
     // a silhouette crest, not a squiggle between the brows.
+    // U5/C1: the crest's fill size rides the feed-size boost below rig 2.2
+    // (scaled about the crown base — the attachment position is unchanged).
+    ctx.save();
+    ctx.translate(0, -40);
+    ctx.scale(feedBoost, feedBoost);
+    ctx.translate(0, 40);
     ctx.beginPath();
     ctx.moveTo(-12, -40);
     ctx.quadraticCurveTo(tn1.x * 0.7 - 2, Math.min(tn1.y, -44), Math.max(4, Math.min(tn2.x * 0.55, 14)), -52 + (tn2.y + 26) * 0.2);
@@ -4188,6 +4299,8 @@ export function drawStickmanV2(
     ctx.quadraticCurveTo(-6, -44, -12, -40);
     ctx.closePath();
     ctx.fill();
+    ctx.restore();
+    }
   }
   // 100-JUDGE PANEL / Phase 1 item 4 — CAST BY SILHOUETTE (report §6
   // Phase 1): "the worker gets a cap." A flat cap on the crown: the dome
@@ -4675,7 +4788,8 @@ export function drawStickmanV2(
     // G1: the wire floor 3.4 -> 5.1 screen px (~1.1px at the twin) — the
     // two rims + bridge now draw as WIRES at feed instead of merging into
     // one dark band across the face
-    ctx.lineWidth = Math.max(1.0, featureFloor(5.1));
+    // U5/C1: the wire floor rides the feed-size boost below rig 2.2.
+    ctx.lineWidth = Math.max(1.0, featureFloor(5.1) * feedBoost);
     ctx.lineCap = 'round';
     const gR = lensR;
     ctx.beginPath();
@@ -4722,7 +4836,8 @@ export function drawStickmanV2(
     // glasses are the variant's ONE marker — the wire floors at 9 screen px
     // (the report's C1 numbers) so a side-rig prof still reads as
     // "the glasses guy" at 320px.
-    ctx.lineWidth = Math.max(4, featureFloor(9.0));
+    // U5/C1: the marker floor rides the feed-size boost below rig 2.2.
+    ctx.lineWidth = Math.max(4, featureFloor(9.0) * feedBoost);
     ctx.lineCap = 'round';
     // lenses — centered on the eye line, oversized on purpose
     ctx.beginPath();
@@ -4761,7 +4876,8 @@ export function drawStickmanV2(
     const mouthTalk = (r.talk ?? 0) > 0.18
       ? (r.talk ?? 0)
       : (surprise > 0.55 ? Math.max(0.55, surprise) : (r.talk ?? 0)); // A1: the between-words floor drops 0.86 → 0.55 — the mouth rests in the small-open register, never the round-O
-    drawMouthV2(ctx, eyeDX, clamp01(pose.smile + regSmileK), mouthTalk, jaw2x, becker ? faceInk : PALETTE.ink, scale > 1.5, vm, feedFace ? 12 / scale : 0, lensR * 1.9, MOUTH_Y); // A6: the mouth caps at the glasses span — one feature per register. D9: the side-host band takes the 12px mouth floor. U1: the mouth draws at the chin-distance anchor
+    // U5/C1: the feed mouth floor rides the feed-size boost below rig 2.2.
+    drawMouthV2(ctx, eyeDX, clamp01(pose.smile + regSmileK), mouthTalk, jaw2x, becker ? faceInk : PALETTE.ink, scale > 1.5, vm, feedFace ? (12 / scale) * feedBoost : 0, lensR * 1.9, MOUTH_Y, feedBoost); // A6: the mouth caps at the glasses span — one feature per register. D9: the side-host band takes the 12px mouth floor. U1: the mouth draws at the chin-distance anchor. U5/C1: width floors x feedBoost
   }
   // cheek warmth — very subtle (P1-1 'becker': skipped — no interior clutter)
   // 100-JUDGE PANEL REPORT (fix A4): cheek warmth 0.16 → 0.09 — the plush

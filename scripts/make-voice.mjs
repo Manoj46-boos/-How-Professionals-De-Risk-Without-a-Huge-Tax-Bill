@@ -46,6 +46,10 @@ try {
 
 const durations = fs.existsSync(path.join(OUT_DIR, 'durations.json'))
   ? JSON.parse(fs.readFileSync(path.join(OUT_DIR, 'durations.json'), 'utf8')) : {};
+// U7: real word boundaries per line (see synthTake) — written alongside
+// durations.json so rebase-timeline can build word-true karaoke captions.
+let wordTimes = fs.existsSync(path.join(OUT_DIR, 'word-times.json'))
+  ? JSON.parse(fs.readFileSync(path.join(OUT_DIR, 'word-times.json'), 'utf8')) : {};
 
 function probeMs(file) {
   try {
@@ -73,11 +77,30 @@ async function synthTake(text, pitch, rate, file) {
   const tts = new EdgeTTS();
   for (let attempt = 1; attempt <= 3; attempt++) {
     try {
-      const r = await tts.generate(text, VOICE, { rate, pitch, volume: 0, outputFormat: 'audio-24khz-48kbitrate-mono-mp3', timeout: 90000 });
+      // Q1 FIX (Visual Review Part 2 — THE RUNAWAY STREAM): the live failure
+      // — one line's websocket stream never closed and wrote 1.25 GB in five
+      // minutes (no timeout honored on the stream, no size cap) — can kill a
+      // Kaggle session mid-render. Every take now races a hard 30 s clock and
+      // a 5 MB size cap; failures retry with the existing backoff ladder.
+      const TIMEOUT_MS = 30000;
+      const MAX_BYTES = 5 * 1024 * 1024;
+      const r = await Promise.race([
+        tts.generate(text, VOICE, { rate, pitch, volume: 0, outputFormat: 'audio-24khz-48kbitrate-mono-mp3', timeout: TIMEOUT_MS }),
+        new Promise((_, rej) => setTimeout(() => rej(new Error('take timeout (runaway stream)')), TIMEOUT_MS)),
+      ]);
       const audio = Buffer.from(r.audio);
+      if (audio.length > MAX_BYTES) throw new Error(`runaway stream: ${audio.length} bytes`);
       if (audio.length < 512) throw new Error('audio too small');
       fs.writeFileSync(file, audio);
-      return;
+      // U7: the neural engine's real word boundaries (offset in 100 ns ticks
+      // → ms = /10000), relative to THIS take's start — the caller composes
+      // multi-take offsets onto the concatenated file.
+      const words = (r.wordBoundaries || []).map((w) => ({
+        t: Math.round(w.offset / 10000),
+        d: Math.max(40, Math.round(w.duration / 10000)),
+        w: w.text,
+      }));
+      return words;
     } catch (e) {
       if (attempt === 3) throw e;
       // F-40 companion: the Edge service throttles in sliding windows —
@@ -90,12 +113,26 @@ async function synthTake(text, pitch, rate, file) {
 
 async function synth(p) {
   const file = path.join(OUT_DIR, `${p.key}.mp3`);
+  // U8 (Visual Review Part 3 — VOICE IDENTITY): the script's voStyle now
+  // maps to delivery. neutral keeps the house -4%; calm/reveal slow further
+  // (statement weight), urgent lifts rate, quote warms the pitch — the
+  // registers the script marks become audible registers.
+  const VOICE_STYLE = {
+    neutral: { rate: RATE, pitch: 0 },
+    calm: { rate: Math.max(RATE - 3, -10), pitch: 0 },
+    urgent: { rate: Math.min(RATE + 6, +2), pitch: 0 },
+    reveal: { rate: Math.max(RATE - 5, -12), pitch: 0 },
+    quote: { rate: Math.max(RATE - 2, -8), pitch: '+6Hz' },
+  };
+  const style = VOICE_STYLE[p.voStyle] || VOICE_STYLE.neutral;
+  const houseRate = style.rate;
   const m = p.text.match(EMPHASIS_RE);
   if (!m || m.index === undefined || m[0].length < 2) {
     // single take (the shipped path)
     try {
-      await synthTake(p.text, 0, RATE, file);
+      const words = await synthTake(p.text, style.pitch, houseRate, file);
       durations[p.key] = probeMs(file);
+      wordTimes[p.key] = words;
       return;
     } catch (e) {
       console.error(`make-voice: FAILED ${p.key}: ${e.message}`);
@@ -109,14 +146,27 @@ async function synth(p) {
     const tmpA = `${file}.pre.mp3`, tmpB = `${file}.num.mp3`, tmpC = `${file}.post.mp3`;
     const gap = '.'.repeat(0); // silence via anullsrc in the concat step
     const jobs = [];
-    if (pre) jobs.push(synthTake(pre, 0, RATE, tmpA));
-    jobs.push(synthTake(num, '+12Hz', Math.max(RATE - 6, -20), tmpB));
-    if (post) jobs.push(synthTake(post, 0, RATE, tmpC));
-    await Promise.all(jobs);
+    if (pre) jobs.push(synthTake(pre, style.pitch, houseRate, tmpA));
+    jobs.push(synthTake(num, '+12Hz', Math.max(houseRate - 6, -20), tmpB));
+    if (post) jobs.push(synthTake(post, style.pitch, houseRate, tmpC));
+    const takes = await Promise.all(jobs);
+    // U7: compose the per-take word boundaries onto the concatenated file
+    // (takes join with EMPHASIS_GAP_MS silence between parts).
     const parts = [];
     if (pre) parts.push(tmpA);
     parts.push(tmpB);
     if (post) parts.push(tmpC);
+    let takeIdx = 0;
+    let composed = [];
+    let cursorMs = 0;
+    const takeOrder = [pre && tmpA, tmpB, post && tmpC].filter(Boolean);
+    const takeWords = [pre && takes[takeIdx++], takes[takeIdx++], post && takes[takeIdx++]].filter(Boolean);
+    for (let ti = 0; ti < takeOrder.length; ti++) {
+      const durMs = probeMs(takeOrder[ti]);
+      for (const w of (takeWords[ti] || [])) composed.push({ t: cursorMs + w.t, d: w.d, w: w.w });
+      cursorMs += durMs + EMPHASIS_GAP_MS;
+    }
+    wordTimes[p.key] = composed;
     // concat with 45ms gaps (24kHz mono) and re-encode to one mp3
     const gapMs = EMPHASIS_GAP_MS;
     const inputs = parts.flatMap((f2) => ['-i', f2]);
@@ -141,8 +191,9 @@ async function synth(p) {
     // emphasis path failed (network etc.) — fall back to the single take
     console.error(`make-voice: emphasis failed for ${p.key} (${e.message}) — single take`);
     try {
-      await synthTake(p.text, 0, RATE, file);
+      const words = await synthTake(p.text, style.pitch, houseRate, file);
       durations[p.key] = probeMs(file);
+      wordTimes[p.key] = words;
     } catch (e2) {
       console.error(`make-voice: FAILED ${p.key}: ${e2.message}`);
     }
@@ -161,4 +212,5 @@ async function worker() {
 }
 await Promise.all(Array.from({ length: CONCURRENCY }, worker));
 fs.writeFileSync(path.join(OUT_DIR, 'durations.json'), JSON.stringify(durations, null, 1));
-console.log(`make-voice: complete — ${Object.keys(durations).length} durations in ${path.join(OUT_DIR, 'durations.json')}`);
+fs.writeFileSync(path.join(OUT_DIR, 'word-times.json'), JSON.stringify(wordTimes, null, 1));
+console.log(`make-voice: complete — ${Object.keys(durations).length} durations, ${Object.keys(wordTimes).length} word-time lines in ${OUT_DIR}`);

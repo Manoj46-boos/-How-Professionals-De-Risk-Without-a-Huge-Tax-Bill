@@ -528,6 +528,17 @@ export function drawChapterCard(
   ctx.fillStyle = rgba(soft, 1.0);
   ctx.fillRect(0, 0, W, H);
   ctx.globalAlpha = a;
+  // X2 (Visual Review Part 2 — ONE REAL CAMERA MOVE PER CHAPTER): the card
+  // held a static poster for its full duration (BEFORE frames at +0.2s and
+  // +1.7s identical). The card's CONTENT now rides a slow 5.5% push-in over
+  // the whole card — the backdrop stays full-bleed (the room tone is the
+  // frame, not the poster) while numeral, title, stage world and signpost
+  // scale together. Amplitude inside the certified 1.12 camera cap.
+  const cardPush = 1 + 0.055 * easeInOutSine(clamp01(t / Math.max(1, dur)));
+  ctx.save();
+  ctx.translate(W / 2, H / 2);
+  ctx.scale(cardPush, cardPush);
+  ctx.translate(-W / 2, -H / 2);
   // PHASE 4 (Visual Audit — FEED THUMB-STOP): the divider JOINS the stage
   // system — the flat room tone was the film's emptiest frame at the feed
   // (13.5% designed content: "a letter and a big empty field" made
@@ -783,6 +794,7 @@ export function drawChapterCard(
     drawStickmanV2(ctx, w.x, sy + 58, 1.25, t, { pose: w.pose, alpha: a, look: 0.9, scarf: true }, 3);
     ctx.restore();
   }
+  ctx.restore(); // X2: close the card-content push transform
   ctx.restore();
 }
 

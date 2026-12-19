@@ -157,7 +157,7 @@ export const PALETTE: Palette = {
   // (WCAG large-text 3:1), short for reading-size labels (4.5:1).
   // goldText is the reading-size gold: 4.8:1 on the same paper. Decorative
   // gold stays untouched.
-  goldText: '#7A5C0C',
+  goldText: '#6E5005', // A1 (Visual Review Part 2): deepened one register — gold serif sublines must hold >=4.5:1 at 320px
   // PHASE-0 (report §6, Fix 1 — THE REGISTER PASS, round 2): the first
   // pass deepened bgTop/bgBottom but the rendered frames barely moved —
   // because the FRAME's brightness is set by the PLATE BLEND, not the

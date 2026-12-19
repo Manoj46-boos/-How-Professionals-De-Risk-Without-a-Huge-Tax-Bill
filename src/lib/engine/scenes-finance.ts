@@ -524,6 +524,34 @@ export function crossChartScene(g: SceneCtx): void {
   srcChip(g);
 
   const mode = (s.mode as string) || 'build-a';
+
+  // U2 + S1 (Visual Review Part 3 — THE FIRST-FRAME HOOK LAW): restore the
+  // script's own cold-open direction ("Black. White text types on: JULY 1,
+  // 2024 — BLOOMBERG BILLIONAIRES INDEX") inside the house style — a dark
+  // emerald band with type-on ivory text over the pre-built crossing. The
+  // film's frame 0 carries the date-stamp the script asked for without
+  // leaving the Gilded Ledger canvas (benchmark: the first-3-second
+  // pattern-interrupt rule — a high-contrast mass owns frame 1).
+  if (mode === 'hook') {
+    const kp = clamp01(t / 1100);
+    {
+      // U2 law: the band owns frame 0 — alpha floors at 0.9 at t=0
+      ctx.save();
+      const bx = W / 2 - 430, by = 54, bw = 860, bh = 62;
+      ctx.globalAlpha = Math.min(1, Math.max(kp * 6, 0.9));
+      ctx.fillStyle = PALETTE.panelDark;
+      roundRect(ctx, bx, by, bw, bh, 12);
+      ctx.fill();
+      ctx.fillStyle = '#FFFFFF';
+      setFont(ctx, 30, 700, FONT_UI);
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'middle';
+      const full = 'JULY 1, 2024 — BLOOMBERG BILLIONAIRES INDEX';
+      const chars = Math.max(4, Math.round(full.length * clamp01(t / 900)));
+      ctx.fillText(full.slice(0, chars), bx + 26, by + bh / 2 + 1);
+      ctx.restore();
+    }
+  }
   const isXclr = mode.startsWith('xclr');
   const series: SeriesSpec[] = [];
   const aPts = isXclr ? XCLR_SPY : CROSS_A;
@@ -786,6 +814,8 @@ export function crossChartScene(g: SceneCtx): void {
       drawStickmanV2(ctx, cx + cw * 0.10, cy + ch + 6, 1.28, t,
         {
           pose: POSES.idle, variant: 'suit', suitTie: PALETTE.goldDisplay, scarf: false,
+          // C2: Gates is the full-haired decision-maker (cast silhouette).
+          castMark: 'fullHair',
           look: 0.7,
           // U10: the pair choreography — Gates commits his gaze to Ballmer
           gazeAt: { x: cx + cw * 0.34, y: cy + ch - 120 },
@@ -799,6 +829,8 @@ export function crossChartScene(g: SceneCtx): void {
       drawStickmanV2(ctx, cx + cw * 0.44, cy + ch + 6, 1.28, t,
         {
           pose: POSES.openPalms, variant: 'suit', suitTie: PALETTE.upVivid, scarf: false,
+          // C2: Ballmer is the bald decision-maker (gold-shine crown arc).
+          castMark: 'bald',
           // U10: Ballmer answers — eyes to Gates, then out to the held line
           gazeAt: { x: cx + cw * 0.10, y: cy + ch - 120 },
         }, 22);
@@ -857,6 +889,8 @@ export function crossChartScene(g: SceneCtx): void {
       drawStickmanV2(ctx, cx + cw * 0.66, cy + ch + 6, 1.28 * 0.94, t,
         {
           pose: { ...POSES.idle, smile: 0.55, browRaise: 0.15 }, variant: 'suit', suitTie: PALETTE.goldDisplay, scarf: false,
+          // C2: Gates — the full-haired cast silhouette (hook block too).
+          castMark: 'fullHair',
           look: 0.7,
           // C-2 (premium review): a reachable FACE state — Gates watches the
           // crossing with a grin (smile 0.55), a state the feed can read.
@@ -865,6 +899,8 @@ export function crossChartScene(g: SceneCtx): void {
       drawStickmanV2(ctx, cx + cw * 0.92, cy + ch + 6, 1.28 * 1.06, t + 850,
         {
           pose: { ...POSES.openPalms, browRaise: 0.55, smile: 0.1 }, variant: 'suit', suitTie: PALETTE.upVivid, scarf: false,
+          // C2: Ballmer — the bald cast silhouette (hook block too).
+          castMark: 'bald',
           // C-2: Ballmer runs the wide-eyed present (brows 0.55) — a second,
           // distinct face state in the same frame.
           // VFX-R3 FIX (V-14 — THE ORPHANED VERDICT): the holder's eyes
@@ -959,9 +995,11 @@ export function crossChartScene(g: SceneCtx): void {
         ctx.stroke();
       }
       drawStickmanV2(ctx, gatesX, gatesFootY + 6, 1.28, t,
-        { pose: g1, variant: 'suit', suitTie: PALETTE.goldDisplay, scarf: false, gazeAt: recoil ? verdictPt : crossPt }, 21);
+        // C2: Gates — fullHair in the cross-marked/delta blocks as well.
+        { pose: g1, variant: 'suit', suitTie: PALETTE.goldDisplay, scarf: false, castMark: 'fullHair', gazeAt: recoil ? verdictPt : crossPt }, 21);
       drawStickmanV2(ctx, ballmerX, ballmerFootY + 6, 1.28, t,
-        { pose: g2, variant: 'suit', suitTie: PALETTE.upVivid, scarf: false, gazeAt: recoil ? verdictPt : crossPt }, 22);
+        // C2: Ballmer — bald in the cross-marked/delta blocks as well.
+        { pose: g2, variant: 'suit', suitTie: PALETTE.upVivid, scarf: false, castMark: 'bald', gazeAt: recoil ? verdictPt : crossPt }, 22);
       // E2 (premium review — NAMED CAST): foot-level chips on the marked/
       // delta staging too, fading after the first 2s of the beat.
       const nameB = Math.max(castP * (1 - clamp01((t - 2000) / 500)), 0);
@@ -3227,7 +3265,7 @@ export function killCardScene(g: SceneCtx): void {
     // S12 (audit report — THE TEMPLATE FILLER): the default hazard chips
     // printed another exit's risk vocabulary on beats that shipped no
     // props. No props → no footer chips.
-    const khz: Array<[string, string]> = (s.hazards as Array<[string, string]>) || [];
+    const khz: Array<[string, string]> = ((s.hazards as Array<[string, string]>) || []).slice(0, 3); // G3 (Visual Review Part 2): 4 micro-chips crowded the slab footer — cap at 3, larger each
     // VFX-REVIEW (V-02): same true-bottom seat for the hazard chips.
     const khzLastBottom = itemY0 + (n - 1) * itemPitch + rowWrapDrop(n - 1);
     const khzY = Math.min(733, Math.max(khzLastBottom + 22, slabY + cardH - 118)), khzH = 62,
@@ -5265,6 +5303,29 @@ export function sequenceStackScene(g: SceneCtx): void {
     // height 112 keep the whole stack under 800.
     gildedCard(ctx, x, y - 6 * evP, w, 112, i === 0 && stage !== 2 ? rgba(PALETTE.gold, 0.3) : undefined);
     registerRect('sequenceStack:row' + i + 's' + stage, x, y - 6 * evP, w, 112);
+    // S2 (Visual Review Part 2 — THE SEQUENCE NEEDS FLOW): the rows read as a
+    // list, not a path. A gold connector curve + chevron runs from each row's
+    // right edge to the next row — the "sequence, not a row" idea carried by
+    // the image (benchmark: every finance idea gets a visual metaphor).
+    if (i < shown.length - 1) {
+      const ax = x + w + 16, ay = y + 56;
+      ctx.save();
+      ctx.globalAlpha = Math.min(1, lp) * 0.9;
+      ctx.strokeStyle = rgba(PALETTE.gold, 0.85);
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(ax, ay);
+      ctx.quadraticCurveTo(ax + 28, ay + 6, ax + 26, y + 124 + 48);
+      ctx.stroke();
+      ctx.fillStyle = rgba(PALETTE.gold, 0.9);
+      ctx.beginPath();
+      ctx.moveTo(ax + 18, y + 124 + 42);
+      ctx.lineTo(ax + 34, y + 124 + 58);
+      ctx.lineTo(ax + 10, y + 124 + 56);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+    }
     setFont(ctx, 42, 700, FONT_DISPLAY);
     ctx.fillStyle = evP > 0 ? PALETTE.goldDeep : shown[i][2];
     ctx.textAlign = 'left';

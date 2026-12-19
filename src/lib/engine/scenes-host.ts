@@ -3,7 +3,7 @@
  * the signature "diverging K" formation, split-number reveals, channel intro.
  */
 
-import { clamp01, easeInOutSine, easeOutCubic, easeOutQuad, hashStr, lerp, seamArrival, landPulse } from './easing';
+import { clamp01, easeInOutSine, easeOutCubic, easeOutQuad, easeInOutCubic, hashStr, lerp, seamArrival, landPulse } from './easing';
 import { PALETTE, TONE, card, chip, chipWidth, rgba, roundRect, setFont, glowBlob, paintBg, scenePlate, chapterFamily, FONT_DISPLAY, CAPTION_ZONE_TOP, TYPE_FLOOR, fitText, FONT_UI} from './theme';
 import { bokehField, drawK3D, drawK, drawIngot, softBloom, kMotifs, lightRays, slideUp, subjectHalo, microShake, impactRing, depthShift } from './effects';
 import { Stickman, POSES, blendPose, walkIn, nodPulse, accentPulse, launchPulse, walkSmear, take, heroTake } from './stickman';
@@ -76,6 +76,21 @@ export function walkPush(phase: number): number {
   if (near >= w) return 0;
   if (near <= dwell) return 1;
   return Math.pow(1 - (near - dwell) / (w - dwell), 1.6);
+}
+
+// M1 (walk-stop landing): the deterministic ARRIVAL TIMESTAMP of a walkIn
+// walk — the frame its eased distance settles (walking flips false at
+// p=0.995). walkIn clamps the passed duration to its natural-cadence law
+// before easing, so the arrival lives at 0.995 x the CLAMPED duration;
+// this replicates that clamp with the same numbers as stickman.walkIn
+// (route / stride 129x1.15xrig, clamp [500, dur, cycles*1050]) so the
+// landing squash keys the true stop frame. Pure f(args) — scrub-safe.
+export function walkArriveMs(from: number, to: number, durIn: number, rigScale: number, t0 = 0): number {
+  const route0 = Math.abs(to - from);
+  const strideNat = 129 * 1.15 * Math.max(0.1, rigScale || 1);
+  const cycles = Math.max(0.45, route0 / strideNat);
+  const dur = Math.max(500, Math.min(durIn, cycles * 1050));
+  return t0 + 0.995 * dur;
 }
 
 // v9 (report D-02): every host ground now sits ABOVE the caption zone.
@@ -392,6 +407,10 @@ export function hostSceneV2(g: SceneCtx): void {
   let hx = hxTarget;
   let pose: import('./stickman').Pose;
   let walkPhase: number | undefined;
+  // M1: the arrival timestamp of the ACTIVE walk (see walkArriveMs) — the
+  // figure's landing squash keys t - arrival at the draw. Undefined = no
+  // walk landed (the default draw is untouched).
+  let walkArrival: number | undefined;
   // E3 MARKET-STANDARD FIX (review report E3 [P0] — hb-2/hb-5/hb-8, the
   // head-through-header class): at the certified 2.65 the WALKING host's
   // head band reaches y≈46, and the exit camera's worst-case envelope
@@ -435,6 +454,9 @@ export function hostSceneV2(g: SceneCtx): void {
       pose = r.walking ? r.pose : arrive;
       if (r.walking) walkPhase = r.phase;
       walkShrinkK = r.walking ? clamp01(1 - (t - 1300) / 300) : 0;
+      // M1: key the landing squash to the walk's deterministic stop frame
+      // (group-local clock — the entrance walk starts at t=0).
+      walkArrival = walkArriveMs(walkFrom, hxTarget, 1600, HOST_SCALE, 0);
     } else {
       hx = hxTarget;
       pose = arrive;
@@ -481,6 +503,9 @@ export function hostSceneV2(g: SceneCtx): void {
         : arrive;
       if (r.walking) walkPhase = r.phase;
       walkShrinkK = r.walking ? clamp01(1 - moveT / 950) : 0;
+      // M1: the sentence walk's stop frame — sentence-local offset mapped
+      // onto the group clock the draw consumes (sentence start = t - st).
+      walkArrival = (t - st) + walkArriveMs(Math.max(fromX, 70), toX, 900, HOST_SCALE, active ? active.at : 0);
     } else {
       hx = toX;
       pose = Stickman.poseAt(t, {
@@ -493,6 +518,13 @@ export function hostSceneV2(g: SceneCtx): void {
         wordTimes: g.gWordTimes,
         pointBias: 'right', // AUDIT-3 / §1.5
       });
+      // M1: the walk window can close mid-settle (window 900/950ms vs the
+      // arrival's +260ms squash tail) — keep the arrival alive past it so
+      // the compress never pops off mid-draw. The gate mirrors the walk's
+      // own staging gates; a sentence that never walked passes undefined.
+      if (Math.abs(toX - fromX) > W * 0.015 && Math.min(fromX, toX) >= 70 && (active || st < 900)) {
+        walkArrival = (t - st) + walkArriveMs(Math.max(fromX, 70), toX, 900, HOST_SCALE, active ? active.at : 0);
+      }
     }
   }
   // U3 (visual audit B2 — THE MANNEQUIN BEAT): the scripted performance
@@ -699,7 +731,7 @@ export function hostSceneV2(g: SceneCtx): void {
     // at the 0.585 ground the 2.4× host's head topped out at 56px headroom
     // (5%); the shared 0.62 ground restores the ~9% the probe gate wants.
     ctx, hx, HOST_GROUND(H), HOST_SCALE * (1 - 0.027 * walkShrinkK), t,
-    { pose, alpha: 0.85 + 0.15 * clamp01(g.sceneT / 180), look: rpLook, scarf: true, nod: nodP, talk, smear: smr, walkPhase, squash: walkPhase !== undefined ? walkStrike(walkPhase) : 0, parallax: true, parallaxAmt: 0.55, // P2-4: hero moment — clear space, deep differential
+    { pose, alpha: 0.85 + 0.15 * clamp01(g.sceneT / 180), look: rpLook, scarf: true, nod: nodP, talk, smear: smr, walkPhase, walkArrival, squash: walkPhase !== undefined ? walkStrike(walkPhase) : 0, parallax: true, parallaxAmt: 0.55, // P2-4: hero moment — clear space, deep differential. M1: walkArrival keys the walk-stop landing squash
       // U13/U14: the hand touches what the voice narrates — on the chip or
       // the tile, per the report's contact policy.
       contact: verbRule ? undefined : (chipContact ?? tileContact),
@@ -1692,7 +1724,14 @@ export function divergeKScene(g: SceneCtx): void {
         // body braces — the ground-anchored squash compresses the figure
         // ~10px at the 2.65 rig for the 2-frame settle, then releases.
         squash: landPulse(t - 5950) * 0.08,
-        talk: gasp, jaw2x: 2, faceScale: 1.8, parallax: true,
+        talk: gasp, jaw2x: 2, parallax: true,
+        // M3 — HEAD-SCALE POP EASE: the close-up register arrived as a STEP
+        // — the face drew at the full 1.8x from its first visible frame
+        // (alpha faded, the head size did not). The head now GROWS into the
+        // close-up register over 340ms (easeInOutCubic, deterministic, same
+        // arrival clock as the alpha ramp) instead of popping ~15% larger
+        // between adjacent frames.
+        faceScale: 1 + 0.8 * easeInOutCubic(clamp01((t - 2400) / 340)),
         // PHASE 3 COMPOSITION: the cold-open shock is a subject staging —
         // it registers its frame-area occupancy (HOST_SCALE 2.65 clears
         // the 10% floor with the shock's wide pose).
@@ -1908,9 +1947,17 @@ export function divergeKScene(g: SceneCtx): void {
     let pose = settlePose;
     if (opening) {
       // the slide: close-up staging -> presenting spot over 700ms
+      // M3 — REGISTER-FLIP CONTINUITY: the slide's source stage is the
+      // close-up's ACTUAL staging (ground H*0.67, deep parallax) — the old
+      // H*0.605 source made the hand-off at t=4800 a hard step between
+      // adjacent frames (the whole figure, head first, teleported up 70px
+      // and the parallax differential dropped 0.55 -> 0.40 in one frame).
+      // Interpolating from the true close-up values makes the flip a
+      // continuous 700ms ease (the travel shortens, the end staging is
+      // unchanged).
       const tp = clamp01((t - 4800) / 700);
       hx = lerp(W * 0.30, 910, tp);
-      hy = lerp(H * 0.605, H * 0.645, tp);
+      hy = lerp(H * 0.67, H * 0.645, tp);
       hScale = lerp(HOST_SCALE, 2.72, tp);
       hFace = 1 + 0.8 * (1 - tp);
       hAlpha = 1;
@@ -1926,7 +1973,7 @@ export function divergeKScene(g: SceneCtx): void {
       // share one group tag — the registry unions the group's bboxes into
       // the ONE figure's true footprint (the far pass carries the far
       // hand/leg the rest pass never draws).
-      { pose, alpha: hAlpha, look: 0.9, talk, faceScale: hFace, parallax: hParallax, phase: 'far',
+      { pose, alpha: hAlpha, look: 0.9, talk, faceScale: hFace, parallax: hParallax, parallaxAmt: 0.55, phase: 'far',
         subject: true, figureTag: 'leanK-host', subjectGroup: 'leanK-host' }, 5);
     // (the REST pass — near leg, torso, scarf, NEAR ARM, head — draws after
     // the K, the labels and the second character; see the end of the scene)
@@ -2081,7 +2128,7 @@ export function divergeKScene(g: SceneCtx): void {
   if (hostRestPass) {
     drawStickmanV2(ctx, hostRestPass.hx, hostRestPass.hy, hostRestPass.hScale, t,
       { pose: hostRestPass.pose, alpha: hostRestPass.hAlpha, look: 0.9, talk: hostRestPass.talk,
-        faceScale: hostRestPass.hFace, parallax: hostRestPass.hParallax, phase: 'rest', kContact: true,
+        faceScale: hostRestPass.hFace, parallax: hostRestPass.hParallax, parallaxAmt: 0.55, phase: 'rest', kContact: true,
         // PHASE 3 COMPOSITION (Fix 1 — SUBJECT-OCCUPANCY FLOOR): the
         // signature scene's subject registers here (2.4-2.65 rig clears
         // the 10% frame-area floor with the gesture span) — same group as

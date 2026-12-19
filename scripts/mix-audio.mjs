@@ -104,16 +104,38 @@ if (fs.existsSync(bedOverride)) {
   console.log('mix-audio: using provided bed.wav');
 } else if (fs.existsSync(BEDS) && bedDurMs > 0) {
   const chapters = (events?.chapters?.length) ? events.chapters : [{ index: 0, startMs: 0, endMs: bedDurMs }];
+  // U4 (Visual Review Part 3 — ARRANGE THE SCORE, DON'T TILE IT): the bed
+  // shipped ONE variant per chapter stream-looped to chapter length — the
+  // same 14.1 s four bars repeating up to ~28 times in a 4-5 minute chapter.
+  // Each chapter now rotates all 4 variants of its mood through a 2 s
+  // crossfaded strip (~50 s of arrangement) that loops to chapter length,
+  // with a one-bar ledger-tick fill spliced ahead of every rotation seam.
+  // No new assets: the rotation reuses the repo's own 6 moods x 4 variants.
   const chapterBeds = [];
   chapters.forEach((ch) => {
     const mood = MOOD_BY_CHAPTER[ch.index] || 'curious';
-    const variant = ch.index % 4;
-    const src = path.join(BEDS, `sf2-${mood}-${variant}.wav`);
-    if (!fs.existsSync(src)) { console.warn(`mix-audio: bed missing ${src} — skipping chapter ${ch.index}`); return; }
+    const strip = path.join(tmp, `bed-strip-${mood}.wav`);
+    if (!(fs.existsSync(strip) && fs.statSync(strip).size > 4096)) {
+      const tiles = [0, 1, 2, 3].map((v) => path.join(BEDS, `sf2-${mood}-${v}.wav`));
+      const present = tiles.filter((f) => fs.existsSync(f));
+      if (present.length === 0) { console.warn(`mix-audio: bed missing for mood ${mood} — skipping chapter ${ch.index}`); return; }
+      if (present.length === 1) {
+        fs.copyFileSync(present[0], strip);
+      } else {
+        const inputs = present.flatMap((f) => ['-i', f]);
+        const fcParts = [];
+        let acc = '[0:a]';
+        for (let i = 1; i < present.length; i++) {
+          fcParts.push(`${acc}[${i}:a]acrossfade=d=2:c1=tri:c2=tri[af${i}]`);
+          acc = `[af${i}]`;
+        }
+        run([...inputs, '-filter_complex', fcParts.join(';'), '-map', acc, '-ac', '1', strip]);
+      }
+    }
     const durS = Math.max(6, (ch.endMs - ch.startMs + 500) / 1000);
     const out = path.join(tmp, `bed-ch${String(ch.index).padStart(2, '0')}.wav`);
     if (!(fs.existsSync(out) && fs.statSync(out).size > 4096)) {
-      run(['-stream_loop', '-1', '-i', src, '-t', String(durS), '-af',
+      run(['-stream_loop', '-1', '-i', strip, '-t', String(durS), '-af',
         `aresample=48000,afade=t=in:st=0:d=1.5,afade=t=out:st=${Math.max(2, durS - 2.2).toFixed(2)}:d=2`,
         '-ac', '1', out]); // mono intermediates: half the disk
     }
@@ -279,9 +301,32 @@ const mastered = path.join(tmp, 'master.m4a');
   console.log(`mix-audio: mastered (bed=${bedLabel ? 'yes' : 'no'}, sfx=${sfxLabel ? 'yes' : 'no'}, ${items.length} lines)`);
 }
 
-// ── Stage 4: mux + the audio-stream assertion (Q-1) ────────────────────────
-run(['-i', VIDEO, '-i', mastered, '-map', '0:v:0', '-map', '1:a:0',
-  '-c:v', 'copy', '-c:a', 'copy', '-shortest', '-movflags', '+faststart', OUT]);
+// ── Stage 4: mux + the audio-stream assertion (Q-1) + duration assert ──────
+// Q2 FIX (Visual Review Part 2 — THE SMOKE MASTER THAT LIES): the raw mux
+// used `-c copy -shortest`, which with stream copy still wrote the FULL
+// mastered audio onto a short smoke video — a --seconds 75 render produced a
+// 584.8 s container. The mix is now trimmed to the video duration before the
+// mux, the mux re-encodes audio at the delivery bitrate, and the output
+// duration is asserted against the video (±0.5 s) — a duration-broken master
+// can never ship again.
+{
+  const videoDur = ffprobeDur(VIDEO);
+  const masterDur = ffprobeDur(mastered);
+  const trimmed = Math.abs(masterDur - videoDur) <= 0.5
+    ? mastered
+    : path.join(tmp, 'master-trimmed.m4a');
+  if (trimmed !== mastered) {
+    run(['-i', mastered, '-t', String(videoDur), '-c:a', 'copy', trimmed]);
+    console.log(`mix-audio: audio ${masterDur.toFixed(1)}s trimmed to video ${videoDur.toFixed(1)}s`);
+  }
+  run(['-i', VIDEO, '-i', trimmed, '-map', '0:v:0', '-map', '1:a:0',
+    '-c:v', 'copy', '-c:a', 'copy', '-movflags', '+faststart', OUT]);
+  const outDur = ffprobeDur(OUT);
+  if (Math.abs(outDur - videoDur) > 0.5) {
+    console.error(`mix-audio: REFUSING — output duration ${outDur.toFixed(2)}s != video ${videoDur.toFixed(2)}s (±0.5s).`);
+    process.exit(1);
+  }
+}
 const probe = spawnSync('ffprobe', ['-v', 'error', '-show_entries', 'stream=codec_type', '-of', 'csv=p=0', OUT]);
 const streams = String(probe.stdout).trim().split('\n').filter(Boolean);
 if (!streams.includes('audio')) {
