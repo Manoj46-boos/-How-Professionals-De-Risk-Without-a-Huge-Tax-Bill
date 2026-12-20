@@ -141,6 +141,11 @@ export function bokehField(
   t: number,
   opts: { intensity?: number; seed?: number; gold?: number } = {}
 ): void {
+  // F14 (fix loop — declare-or-disappear): the bokeh field RETIRED. At its
+  // certified alpha it registered as transcode noise the eye tried to
+  // resolve (the film's own watermark law: a layer either declares or
+  // disappears). Depth stays owned by the plate gradient + depthShift.
+  return;
   const { intensity = 1, seed = 3 } = opts;
   // PHASE 3 (Fix 3): the `gold` param is accepted for call-site
   // compatibility but RETIRED — the gold bokeh lived in the sub-gate far

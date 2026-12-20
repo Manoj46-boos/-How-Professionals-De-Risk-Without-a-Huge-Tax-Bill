@@ -17,7 +17,7 @@
  */
 export function eventDue(groupT: number, groupDur: number, seed: number): number {
   if (groupDur < 4000) return 0;
-  const PERIOD = 3800;
+  const PERIOD = 2900;
   const jitter = seed % 300;
   const phase = (groupT + seed * 900) % PERIOD;
   if (phase <= jitter || phase >= jitter + 500) return 0;

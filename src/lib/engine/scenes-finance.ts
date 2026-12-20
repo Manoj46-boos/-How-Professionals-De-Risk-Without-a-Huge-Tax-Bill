@@ -42,8 +42,15 @@ function room(g: SceneCtx, tone: 'up' | 'down' | 'gold' | 'neutral' | undefined 
   const wy = g.H * 0.655;
   const ctx = g.ctx;
   ctx.save();
+  // F-04 (fix loop — THE GROUND TAKES A VALUE STEP): the ground plane below
+  // the stage line drops one register — sparse data scenes gain the
+  // mid-tone mass the engine's own RMS-40 value bar needs, and the set
+  // reads as a floor, not a wash (the film's own wall/baseboard grammar,
+  // given weight).
+  ctx.fillStyle = rgba(PALETTE.shadow, 0.10);
+  ctx.fillRect(0, wy, g.W, g.H - wy);
   // the baseboard: a 10px deeper band seating the wall/floor junction
-  ctx.fillStyle = rgba(PALETTE.shadow, 0.05);
+  ctx.fillStyle = rgba(PALETTE.shadow, 0.08);
   ctx.fillRect(0, wy - 10, g.W, 10);
   ctx.strokeStyle = rgba(PALETTE.shadow, 0.13);
   ctx.lineWidth = 2.5;
@@ -67,7 +74,11 @@ function room(g: SceneCtx, tone: 'up' | 'down' | 'gold' | 'neutral' | undefined 
   const roomPropIdx = [0, 1, 2, 3, 4, 5, 6, 7, 8].includes(matIdx)
     ? [0, 1, 2, 0, 1, 5, 6, 7, 8][matIdx]
     : 1;
-  chapterRoomProp(g.ctx, g.W, g.H, roomPropIdx, g.t);
+  // F-03/U-05 (fix loop — declare-or-disappear): the 200x86 desk mat RETIRED.
+  // It plated exitTiles' Exit 6 caption, floated unexplained on empty frames,
+  // and was never registered with the collision guard. The margin's
+  // information job belongs to the room rail + the src chip.
+  void roomPropIdx;
 }
 
 /** C6 RE-SPEC — the chapter's OWN silhouette as background wall art
@@ -534,26 +545,23 @@ export function crossChartScene(g: SceneCtx): void {
   // pattern-interrupt rule — a high-contrast mass owns frame 1).
   if (mode === 'hook') {
     const kp = clamp01(t / 1100);
-    {
-      // U2 law: the band owns frame 0 — alpha floors at 0.9 at t=0
-      ctx.save();
-      // F11.2/F16.3 (panel round 1): the dark source strap duplicated the chart
-      // title directly beneath it on the hook beat — it stands down there.
-      if (mode === 'hook') { ctx.restore(); return; }
-      const bx = W / 2 - 430, by = 54, bw = 860, bh = 62;
-      ctx.globalAlpha = Math.min(1, Math.max(kp * 6, 0.9));
-      ctx.fillStyle = PALETTE.panelDark;
-      roundRect(ctx, bx, by, bw, bh, 12);
-      ctx.fill();
-      ctx.fillStyle = '#FFFFFF';
-      setFont(ctx, 30, 700, FONT_UI);
-      ctx.textAlign = 'left';
-      ctx.textBaseline = 'middle';
-      const full = 'JULY 1, 2024 — BLOOMBERG BILLIONAIRES INDEX';
-      const chars = Math.max(4, Math.round(full.length * clamp01(t / 900)));
-      ctx.fillText(full.slice(0, chars), bx + 26, by + bh / 2 + 1);
-      ctx.restore();
-    }
+    // THE HOOK OWNS FRAME 0: the script's own cold-open direction — a dark
+    // emerald band with type-on ivory text OVER the pre-built crossing.
+    // (The early `return` that used to live here emptied the film's first
+    // beat: nothing below this block ever drew. Caught by tools/hook-gate.mjs.)
+    ctx.save();
+    ctx.globalAlpha = Math.min(1, Math.max(kp * 6, 0.9));
+    ctx.fillStyle = PALETTE.panelDark;
+    roundRect(ctx, W / 2 - 430, 54, 860, 62, 12);
+    ctx.fill();
+    ctx.fillStyle = '#FFFFFF';
+    setFont(ctx, 30, 700, FONT_UI);
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'middle';
+    const full = 'JULY 1, 2024 — BLOOMBERG BILLIONAIRES INDEX';
+    const chars = Math.max(4, Math.round(full.length * clamp01(t / 900)));
+    ctx.fillText(full.slice(0, chars), W / 2 - 430 + 26, 54 + 31 + 1);
+    ctx.restore();
   }
   const isXclr = mode.startsWith('xclr');
   const series: SeriesSpec[] = [];
@@ -2217,6 +2225,17 @@ export function taxStackScene(g: SceneCtx): void {
       ctx.fillText(labelTxt, bx + bw, y - 12);
       registerText(`taxStack:row${i}#label`, bx + bw - Math.min(ctx.measureText(labelTxt).width, 700), y - 42, Math.min(ctx.measureText(labelTxt).width, 700), 40);
       ctx.textAlign = 'left';
+    }
+    // F-09 (fix loop — THE NUMBER LIVES WITH THE WEIGHT): once a row has
+    // landed, its dollar value prints INSIDE its own slab (second line,
+    // clear of the label) — weight and number merge in one object; the
+    // side ledger keeps the running total.
+    if (bp >= 1 && hgt >= 110) {
+      const dollars = ['$2.00M', '$380K', '$1.33M'][i];
+      setFont(ctx, 34, 700, FONT_DISPLAY);
+      ctx.fillStyle = rgba(PALETTE.white, 0.92);
+      ctx.textAlign = 'left';
+      ctx.fillText(dollars, bx + 240, y + hgt / 2 + 58);
     }
     ctx.restore();
     acc += hgt + 16;
@@ -4515,7 +4534,9 @@ export function flowCharityScene(g: SceneCtx): void {
       ctx.strokeStyle = rgba(PALETTE.ink, 0.55);
       ctx.lineWidth = 2.5;
       ctx.stroke();
-      setFont(ctx, 24, 700);
+      // B-03 iterate (independent review): 24px sat under the 26px reading
+      // floor and turned the readability gate red. Raised to the floor.
+      setFont(ctx, 26, 700);
       ctx.fillStyle = PALETTE.goldInk;
       ctx.textAlign = 'center';
       ctx.fillText('CHARITY', rx2, ry2 + 52);

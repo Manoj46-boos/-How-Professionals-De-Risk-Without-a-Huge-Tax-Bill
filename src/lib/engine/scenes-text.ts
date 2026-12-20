@@ -72,6 +72,7 @@ export function bigTextScene(g: SceneCtx): void {
     const shake = microShake(t, 340, HERO.shakePx);
     if (shake.dx !== 0 || shake.dy !== 0) ctx.translate(shake.dx, shake.dy);
   }
+  let anchorX = W / 2; // B-02: the statement's horizontal anchor (re-anchors at the 6s seam)
   // D-2/T-1 (premium review — THE 13-SECOND DEAD HOLD): the statement
   // slammed once and then held a still frame for up to 13 s (co-truth,
   // 0:51-1:04; measured visual-change p90 6.0 s against the 3-5 s
@@ -82,9 +83,16 @@ export function bigTextScene(g: SceneCtx): void {
   // after the underline's first sweep).
   {
     const push = 1 + 0.02 * clamp01(t / 12000);
-    ctx.translate(W / 2, H / 2);
+    // B-02 (fix loop — STATEMENT RE-ANCHOR): a 13s typographic hold
+    // re-anchors ONCE at the sentence seam (6s): the whole statement
+    // composition eases from the centred slam to the editorial left
+    // column — a real, large-mass composition change mid-hold (the
+    // report's sub-cut-at-a-seam principle applied to statement beats).
+    const anchorP = easeInOutCubic(clamp01(((g.beatT ?? 0) - 6000) / 700));
+    anchorX = (W / 2) * (1 - anchorP) + (W * 0.385) * anchorP;
+    ctx.translate(anchorX, H / 2);
     ctx.scale(push, push);
-    ctx.translate(-W / 2, -H / 2);
+    ctx.translate(-anchorX, -H / 2);
   }
   const lines = (s.lines as string[]) || [];
   // PHASE-0 VISUAL AUDIT (Fix 1 — CAPTION NO LONGER REPEATS THE STATEMENT):
@@ -209,7 +217,7 @@ export function bigTextScene(g: SceneCtx): void {
       // 0.30H (cap top ~0.21H); line 2 to 0.49H; underline 0.62H; host
       // 0.672H. Top gap ~0.21H < 20% bar. A statement beat starts high and
       // heavy — the top-heavy stack is also the correct editorial read.
-      ctx.translate(W / 2, H * 0.30 + i * 190);
+      ctx.translate(anchorX, H * 0.30 + i * 190); // B-02: rides the re-anchor
       ctx.scale(scale, scale);
       if (i === 0) {
         setFont(ctx, size, 700, FONT_DISPLAY);
@@ -311,8 +319,24 @@ export function bigTextScene(g: SceneCtx): void {
     const reSweep = Math.min(clockSweep, accentSweep);
     const w = 560 * Math.min(easeOutCubic(up2), reSweep);
     ctx.beginPath();
-    ctx.moveTo(W / 2 - 280, H * 0.585);
-    ctx.lineTo(W / 2 - 280 + w, H * 0.585);
+    ctx.moveTo(anchorX - 280, H * 0.585);
+    ctx.lineTo(anchorX - 280 + w, H * 0.585);
+    ctx.stroke();
+    // B-02 (fix loop — NO DEAD WINDOW ON STATEMENT BEATS): the re-sweep
+    // grew-and-held, leaving a ~3s still gap between wipes (measured dead
+    // window 51-54s at 0.23 mean diff). A gold carriage now TRAVELS the
+    // track continuously over the film's 2.9s event period — the
+    // statement frame advances every single window; the wipe restart
+    // still lands word-synced via lastAccent above.
+    const P2 = 2900;
+    const sinceA2 = lastAccent >= 0 ? g.beatT - lastAccent : -1;
+    const ph2 = (sinceA2 >= 0 && sinceA2 < P2) ? sinceA2 : (t % P2);
+    const carriage = easeInOutSine(clamp01(ph2 / P2)) * (560 - 220);
+    ctx.strokeStyle = PALETTE.goldDeep;
+    ctx.lineWidth = 11;
+    ctx.beginPath();
+    ctx.moveTo(anchorX - 280 + carriage, H * 0.585);
+    ctx.lineTo(anchorX - 280 + Math.min(560, carriage + 220), H * 0.585);
     ctx.stroke();
     ctx.restore();
     }

@@ -206,7 +206,7 @@ export const AMP = {
    *  40px entry register the module's own feed floors need to feel — the
    *  settle returns to the operator band (40 -> 70px: ~23px at the 320px
    *  gate, an unmistakable entrance, still 1.3x the ambient drift). */
-  whipPx: 70,
+  whipPx: 100,
   /** Hard-cut scale punch on scene changes.
    *  E2 MARKET-STANDARD FIX (review report E2 [P1]): 3% is under the cut
    *  perception floor at feed scale; the punch lands at 5% — weight

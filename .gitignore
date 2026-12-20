@@ -111,3 +111,5 @@ harness-frames/
 evidence/
 film-out/
 .render-check-build/
+
+.qa-build/

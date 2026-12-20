@@ -202,7 +202,11 @@ export function heroNumber(
   ctx.globalAlpha = opts.alpha;
   setFont(ctx, opts.size ?? 200, 700, FONT_DISPLAY);
   ctx.textAlign = opts.align ?? 'right';
-  ctx.fillStyle = opts.tone === 'up' ? PALETTE.upVivid : opts.tone === 'down' ? PALETTE.down : PALETTE.goldDeep;
+  // F-02/U-04 (fix loop): the gold series stroke routes to goldText
+  // (#6E5005, 5.32:1 on the paper) — goldDeep (3.39:1) kept washing out of
+  // the cold-open comparison at feed scale; bright golds stay for display
+  // numerals on dark or filled surfaces only.
+  ctx.fillStyle = opts.tone === 'up' ? PALETTE.upVivid : opts.tone === 'down' ? PALETTE.down : PALETTE.goldText;
   ctx.fillText(opts.text, opts.x, opts.y);
   if (opts.sub) {
     setFont(ctx, 30, 600);
@@ -535,7 +539,11 @@ export function lineChart(ctx: CanvasRenderingContext2D, opts: LineChartOpts): v
     // v10 (panel COLOR-3): vivid stroke ink — one step brighter than the
     // text-safe tone, so the LINE survives the transcode on a phone while
     // every label keeps its AA contrast.
-    const strokeCol = tone.vivid ?? tone.main;
+    // F-02 iterate (independent review): the gold SERIES stroke routes to
+    // goldText — TONE('gold')'s vivid/main (#C9A227) measures 1.58:1 on the
+    // paper, under the 3:1 data-ink bar. (The earlier patch landed on a
+    // different drawer's value text; this is the line's real stroke site.)
+    const strokeCol = s.tone === 'gold' ? PALETTE.goldText : (tone.vivid ?? tone.main);
     const pts = seriesPxAll[si];
     // P1-4 (report §12.4): reveal by cumulative ARC LENGTH, not point count.
     // The old floor(pts.length * reveal) drew a fixed number of points per

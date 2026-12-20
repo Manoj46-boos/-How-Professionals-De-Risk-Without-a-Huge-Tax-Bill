@@ -1529,21 +1529,26 @@ export function groundShadowV2(
   // evidence), not as a shadow. The shadow strength now rides the rig:
   // full weight at hero scale, a whisper at side rigs.
   const shK = clamp(scale / 1.9, 0.62, 1);
-  const cast = ctx.createRadialGradient(-26 * dir + skewX, 9, 2, -26 * dir + skewX, 9, 92);
+  // F15 (fix loop — THE SET LIGHT MOVES): the cast offsets multiply the
+  // chapter's key-light vector (composition.frameContext.lightDir); the
+  // shadow now answers the room, not a fixed decal direction.
+  const fcLd = (typeof frameContext === 'function') ? frameContext() : null;
+  const ld = fcLd && fcLd.lightDir !== undefined ? fcLd.lightDir : 1;
+  const cast = ctx.createRadialGradient(-26 * dir * ld + skewX, 9, 2, -26 * dir * ld + skewX, 9, 92);
   cast.addColorStop(0, rgba(PALETTE.shadow, 0.15 * shK));
   cast.addColorStop(0.6, rgba(PALETTE.shadow, 0.06 * shK));
   cast.addColorStop(1, rgba(PALETTE.shadow, 0));
   ctx.fillStyle = cast;
   ctx.beginPath();
-  ctx.ellipse(-22 * dir + skewX, 9, 86, 15, -0.1, 0, Math.PI * 2);
+  ctx.ellipse(-22 * dir * ld + skewX, 9, 86, 15, -0.1, 0, Math.PI * 2);
   ctx.fill();
-  const g = ctx.createRadialGradient(-4 * dir + skewX, 4, 2, -4 * dir + skewX, 4, 62);
+  const g = ctx.createRadialGradient(-4 * dir * ld + skewX, 4, 2, -4 * dir * ld + skewX, 4, 62);
   g.addColorStop(0, rgba(PALETTE.shadow, 0.45 * shK));
   g.addColorStop(0.55, rgba(PALETTE.shadow, 0.14 * shK));
   g.addColorStop(1, rgba(PALETTE.shadow, 0));
   ctx.fillStyle = g;
   ctx.beginPath();
-  ctx.ellipse(-4 * dir + skewX, 4, 60, 12, 0, 0, Math.PI * 2);
+  ctx.ellipse(-4 * dir * ld + skewX, 4, 60, 12, 0, 0, Math.PI * 2);
   ctx.fill();
   // the crisp contact line — a thin, darker ellipse arc at the sole plane
   // (the K's contact-AO grammar: the shadow DARKENS where the object
@@ -1551,7 +1556,7 @@ export function groundShadowV2(
   ctx.strokeStyle = rgba(PALETTE.shadow, 0.30 * shK);
   ctx.lineWidth = 1.8;
   ctx.beginPath();
-  ctx.ellipse(-4 * dir + skewX, 4.6, 27, 2.6, 0, 0, Math.PI * 2);
+  ctx.ellipse(-4 * dir * ld + skewX, 4.6, 27, 2.6, 0, 0, Math.PI * 2);
   ctx.stroke();
   ctx.restore();
 }
@@ -2008,6 +2013,24 @@ export function drawStickmanV2(
     const minX = envHalf, maxX = Wc - envHalf;
     if (cx < minX) cx = minX;
     else if (cx > maxX) cx = maxX;
+    // B-01 (owner bug — THE STICK-MAN ON THE TEXT): a static figure whose
+    // envelope overlaps a registered reading column shifts to the nearest
+    // clear X — a re-stage, never a teleport (same grammar as the edge
+    // clamp above). Walking figures skip this: entrances deliberately
+    // cross columns on their way to the mark.
+    const envW = 140 * scale, envH = 266 * scale;
+    let ex = cx - envW / 2, ey = groundY - 254 * scale;
+    for (const ko of keepout.keepOutRects()) {
+      const ox = Math.min(ex + envW, ko.x + ko.w) - Math.max(ex, ko.x);
+      const oy = Math.min(ey + envH, ko.y + ko.h) - Math.max(ey, ko.y);
+      if (ox > 12 && oy > 12) {
+        const leftClear = ko.x - envW / 2 - 8;
+        const rightClear = ko.x + ko.w + envW / 2 + 8;
+        const goLeft = Math.abs(cx - leftClear) <= Math.abs(rightClear - cx);
+        cx = goLeft ? Math.max(minX, leftClear) : Math.min(maxX, rightClear);
+        ex = cx - envW / 2;
+      }
+    }
   }
   // F-38 / U6 (premium visual review — THE INVISIBLE CAST): register the
   // figure envelope for EVERY draw — the old registration lived in the

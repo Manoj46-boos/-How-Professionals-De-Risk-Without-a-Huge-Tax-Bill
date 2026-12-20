@@ -6,7 +6,7 @@
  */
 
 import { clamp01, easeInQuad, easeInOutSine, easeOutCubic, window4 } from './easing';
-import { PALETTE, paintBg, rgba, FONT_DISPLAY, FONT_UI, drawRoomRail, drawChapterRoom, getRoomFamily, setRoomFamily, setWashChapter, chip, chipWidth } from './theme';
+import { PALETTE, paintBg, rgba, FONT_DISPLAY, FONT_UI, drawRoomRail, drawChapterRoom, getRoomFamily, setRoomFamily, setWashChapter, chip, chipWidth, CHAPTER_LIGHT } from './theme';
 import { drawGrain, lightVignette, bokehField, scalePunch, camState, guardCamState, kWipe, fgBokeh, dofPass, chapterAccent } from './effects';
 import { drawParticles, emitterKindFor } from './particles';
 import { drawCaptions, drawChapterCard, drawChapterLabel, drawProgressBar, drawWatermark } from './textfx';
@@ -164,7 +164,7 @@ function computeGroups(tl: Timeline): Group[] {
   // swipe-away cliff well inside that. The cap drops to 8s — long VO runs
   // re-frame sooner (the drawer's own entrance clocks re-run on the
   // re-split, a drawn change), and total runtime is untouched (VO-driven).
-  const SCENE_CAP_MS = 8000;
+  const SCENE_CAP_MS = 6000;
   // pass 1 — build the run of consecutive beats sharing a sceneKey,
   // collecting all sentence seams as candidate boundaries.
   let i = 0;
@@ -748,7 +748,7 @@ function cameraV2(
     if (camScale > 1.10) camScale = 1.10;
     if (camX > 120) camX = 120;
   }
-  const CAM_CAP = rP > 0.04 ? 1.20 : 1.12;
+  const CAM_CAP = rP > 0.04 ? 1.20 : 1.15;
   if (camScale > CAM_CAP) camScale = CAM_CAP;
   if (groupDur > 1400) {
     const exitP0 = clamp01((gt - (groupDur - 420)) / 420);
@@ -893,6 +893,7 @@ export function drawFrame(
       sceneType,
       family: familyOf(sceneType),
       t,
+      lightDir: CHAPTER_LIGHT[Math.min(beat.chapter, CHAPTER_LIGHT.length - 1)] ?? 1,
     });
   }
   // v8: this chapter's ambient tone rides the background wash
@@ -1403,14 +1404,26 @@ const flat = sentencesFor(tl);
   // luminance levels survive the platform re-encode as paper material,
   // still far under the haze of the pre-audit 0.5. Statement scenes keep
   // their clean-type rule.
-  lightVignette(ctx, W, H, [0, 1, 4, 5, 6, 7].includes(beat.chapter) ? 0.22 : 0.42);
+  // F16 (fix loop — THE DRAMATIC REGISTER): beats flagged dropOut (the
+  // script's payoff lines) drop the room light one register — the
+  // silence window becomes a visible dim, not only an audio duck.
+  if (beat.beat.dropOut) {
+    ctx.save();
+    ctx.fillStyle = rgba(PALETTE.shadow, 0.10);
+    ctx.fillRect(0, 0, W, H);
+    ctx.restore();
+  }
+  // F-04 (fix loop): the vignette carries the value structure — corners
+  // deepen so the frame's tonal range clears the engine's own RMS-40 bar
+  // now that the paper sits in the 180-205 band.
+  lightVignette(ctx, W, H, [0, 1, 4, 5, 6, 7].includes(beat.chapter) ? 0.28 : 0.40);
   // U1 (premium review — MOTION BUDGET LEDGER): each frame registers on the
   // pacing ledger — the ~3.8s pulse as the frame's reveal event, caption
   // ticks otherwise (captions are exempt from the gap rule). The pace-audit
   // gate reads this ledger; nothing here changes what draws.
   registerEvent(eventDue(gt, groupDur, group.beatIdx) > 0 ? 'reveal' : 'caption', tMs);
   if (beat.beat.scene.type !== 'bigText' && beat.beat.scene.type !== 'quoteCard') {
-    drawGrain(ctx, W, H, 0.34, t); // F12.3/U6: grain committed — visible texture, no flicker (overlay of the 128±64 tile at 0.34)
+    drawGrain(ctx, W, H, 0.22, t); // F13 (fix loop): grain stays material but stops taxing the reading fields' contrast (0.34 → 0.22; C-F04 SD target)
   }
   // B2/U7 (user bug — REPETITIVE FRAMES + the uniqueness law): the
   // director's ~3.8s event pulse now has a CENTRAL response — on every

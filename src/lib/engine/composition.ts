@@ -112,10 +112,12 @@ export interface FrameContext {
   sceneType: string;
   family: FrameFamily;
   t: number;
+  /** F15: this chapter's key-light direction (-1 light from right .. 1 from left). */
+  lightDir: number;
 }
 
 let FRAME_CTX: FrameContext = {
-  W: 1920, H: 1080, sceneKey: '?', sceneType: '?', family: 'data', t: 0,
+  W: 1920, H: 1080, sceneKey: '?', sceneType: '?', family: 'data', t: 0, lightDir: 1,
 };
 
 export function setFrameContext(ctx: FrameContext): void {

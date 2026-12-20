@@ -15,6 +15,11 @@ import { frameContext } from './composition';
 // EVERY scene inherits the fundSplit-grade depth system.
 import { drawStageWorld } from './stage';
 
+// F15 (fix loop — THE SET LIGHT MOVES): one key-light direction per
+// chapter. Figure cast shadows answer it (stickman-v2.groundShadowV2), so
+// the world's light is a set property, not a fixed decal direction.
+export const CHAPTER_LIGHT: number[] = [1, -0.8, 1, -0.8, 1, -0.8, 1, -0.8, 1];
+
 export interface Palette {
   /** U-S9: the kill card's dark dramatic register (tokenized). */
   panelDark: string;
@@ -111,8 +116,8 @@ export const PALETTE: Palette = {
   // cast the R5 note describes — stacked with the gold key light the whole
   // film graded sepia. Both cool one step: the ground reads warm paper,
   // the emerald/oxblood data inks keep their own hues.
-  bgTop: '#E2D9C4', // U2 (review Part 3 — COMMIT THE GRADE): bgTop one step darker/warmer so the value ladder starts deeper and survives transcode
-  bgBottom: '#CCC2A9', // U2: ground gradient one step deeper (same hue family — no brown)
+  bgTop: '#DBD0B3', // B2/F04 (fix loop — grade pass 2): one further step deeper so the value ladder clears the engine's own RMS-40 bar on the evidence frames
+  bgBottom: '#BDB193', // B2/F04 (fix loop): ground follows the paper down (same hue family — no brown)
   // D1 MARKET-STANDARD FIX (review report D1 [P0] — THE FILM FAILS ITS OWN
   // PUBLISHED CONTRAST GATE): the measured baseline on the evidence frames
   // is frame SD 30.1-45.0 outside the dark register (the engine's own bar:
@@ -841,8 +846,15 @@ export function scenePlate(
     // the figures. One register down across the stack (this band 0.20/0.28
     // → 0.13/0.18; the vignette 0.42 → 0.34) — the ground still reads as a
     // floor at the 320px gate, but the lower third stops drying into mud.
-    fg.addColorStop(0.45, rgba(PALETTE.ink, 0.13));
-    fg.addColorStop(1, rgba(PALETTE.ink, 0.18));
+    // F-04 (fix loop): the band takes ONE register back up from the U-08
+    // mud-fix retreat (0.13/0.18 -> 0.16/0.22) — still well under the
+    // convicted 0.20/0.28, but the ground now reads as a plane on sparse
+    // data scenes (the engine's own RMS-40 value bar).
+    // F-04 iterate 2 (independent review): sparse data frames (dotGrid,
+    // barsCompare) stayed under the RMS-40 bar — one more register on the
+    // ground plane (still under the convicted 0.20/0.28 mud stack).
+    fg.addColorStop(0.45, rgba(PALETTE.ink, 0.18));
+    fg.addColorStop(1, rgba(PALETTE.ink, 0.25));
     ctx.fillStyle = fg;
     ctx.fillRect(0, bandTop, W, H - bandTop);
   }

@@ -539,6 +539,20 @@ export function drawChapterCard(
   ctx.translate(W / 2, H / 2);
   ctx.scale(cardPush, cardPush);
   ctx.translate(-W / 2, -H / 2);
+  // F-18/U-08b (fix loop — TWO OWNED TRANSITIONS): the divider alternates
+  // grammar by index parity — even chapters fade in place under the
+  // centre push; odd chapters RISE into the room (26px ease-out lift).
+  // Two owned moves; one repeated signature never becomes wallpaper.
+  if (index % 2 === 1) {
+    ctx.translate(0, (1 - easeOutCubic(clamp01(t / 520))) * 26);
+    // F-18 iterate (independent review): the alternation must survive a
+    // threshold sweep — odd cards also anchor their push at the GROUND
+    // line (the room rises around the figure's feet) instead of the
+    // frame centre.
+    ctx.translate(W / 2, H * 0.62);
+    ctx.scale(1 / cardPush, 1 / cardPush);
+    ctx.translate(-W / 2, -H * 0.62);
+  }
   // PHASE 4 (Visual Audit — FEED THUMB-STOP): the divider JOINS the stage
   // system — the flat room tone was the film's emptiest frame at the feed
   // (13.5% designed content: "a letter and a big empty field" made
