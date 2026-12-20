@@ -196,7 +196,7 @@ export const POSES: Record<string, Pose> = {
   // the raised fist the comment describes; the default open mitten read as a
   // bare arm tip at feed scale, verified 906.5s). The fist joins the
   // gesture-tier hand mass in stickman-v2 (+1.3x at rigs >= 1.3).
-  thumbsUp: { ...base(), lean: -3, headTilt: -4, lAU: -18, lAL: -14, rAU: 85, rAL: 116, browRaise: 0.5, smile: 0.75, rHand: 'fist' },
+  thumbsUp: { ...base(), lean: -3, headTilt: -4, lAU: -18, lAL: -14, rAU: 60, rAL: 124, browRaise: 0.5, smile: 0.75, rHand: 'fist' }, // U5: fist beside the shoulder, elbow folded (was 85/116)
   // ── U3 (visual audit — SCRIPTED PERFORMANCE POSES): the two gesture keys
   // the performance sequencer needed that the set lacked. Angles follow the
   // table's convention (absolute, from the down axis, + toward screen-right).
@@ -225,7 +225,7 @@ export const POSES: Record<string, Pose> = {
   // P1 hands (100-judge dossier): the contact gestures grip — the near hand
   // takes the FIST glyph (a closed hand on the K's stem / at the point),
   // not the open fan. Contact scenes get contact hands.
-  heroPoint: { ...base(), lean: 9, headTilt: -5, lAU: -58, lAL: 118, rAU: 96, rAL: 118, browRaise: 0.4, smile: 0.45, rHand: 'fist' },
+  heroPoint: { ...base(), lean: 9, headTilt: -5, lAU: -58, lAL: 118, rAU: 64, rAL: 126, browRaise: 0.4, smile: 0.45, rHand: 'fist' }, // U5: elbow bent, hand at shoulder-out height (was the 96/118 flagpole)
   // heroExplain: the teacher — near palm open low ("this number"), far arm
   // relaxed, head tilted into the audience.
   heroExplain: { ...base(), lean: -5, headTilt: 6, lAU: -64, lAL: -84, rAU: 16, rAL: 10, browRaise: 0.3, smile: 0.4 },
@@ -276,7 +276,7 @@ export const POSES: Record<string, Pose> = {
   // the far dilates to 1.3, and the slouch drops the full 8px: the
   // silhouette emotion must survive compression, and these are the terms
   // that do.
-  wry: { ...base(), lean: 5, headTilt: 7, lAU: -16, lAL: -12, rAU: 38, rAL: 96, lLU: -8, rLU: 9, rLL: 5, browRaise: 0.62, browAngle: -10, smile: 0.45, pelvisTilt: 3.2, shoulderTilt: -2.6, eyeL: 0.3, eyeR: 1.3, shoulderDrop: 8 },
+  wry: { ...base(), lean: 5, headTilt: 7, lAU: -16, lAL: -12, rAU: 28, rAL: 76, lLU: -8, rLU: 9, rLL: 5, browRaise: 0.62, browAngle: -10, smile: 0.45, pelvisTilt: 3.2, shoulderTilt: -2.6, eyeL: 0.3, eyeR: 1.3, shoulderDrop: 8 }, // U5: hand clears the face (was forearm-across-mouth)
   // ── 100-JUDGE PANEL / Phase 2 item 3 — A SIT-AND-RISE FOR THE MOOD
   // CHAPTERS (report §6 Phase 2, p.14): "One new pose pair (sitBack on
   // the stat card edge) with the ground-contact math the walk already

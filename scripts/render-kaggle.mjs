@@ -82,6 +82,19 @@ globalThis.OffscreenCanvas = class { constructor(w, h) { return createCanvas(w, 
 const { SCRIPT, FIRST_UPLOAD_CUT } = require(path.join(BUILD, 'script-data.js'));
 const { splitSentences } = require(path.join(BUILD, 'easing.js'));
 const { buildTimeline } = require(path.join(BUILD, 'timeline.js'));
+// U1: the 3D hero-layer frame cache (node-canvas loader + preload; the
+// frames come from blender_stickman_3d.py runs — missing frames fall back
+// to the shipped 2D scene, so the render never blocks on the 3D layer)
+const { setShot3dLoader, preloadShot3d, validateShot3dCoverage, pendingShot3d } = require(path.join(BUILD, 'shot3d.js'));
+try {
+  const { loadImage } = require('canvas');
+  setShot3dLoader((p) => loadImage(p));
+  const n3d = preloadShot3d();
+  const t3d = Date.now();
+  while (pendingShot3d() > 0 && Date.now() - t3d < 30000) await new Promise((r) => setTimeout(r, 60));
+  const cov3d = validateShot3dCoverage();
+  console.log(`shot3d: ${n3d} plate frames preloaded; coverage ${cov3d.ok ? 'OK' : 'FALLBACK: ' + cov3d.issues.join('; ')}`);
+} catch (e3d) { console.log(`shot3d: loader unavailable (${e3d.message}) — 2D only`); }
 
 // 3) the timeline — U1/F-48: built + rebased by the SHARED module
 //    (scripts/rebase-timeline.mjs) so render-chunk's frame math matches this
@@ -103,7 +116,9 @@ const AUDIO_DIR = arg('audio-dir', 'audio');
 // audio dir (the estimator timeline builds fine); the gate still stops any
 // render/mix that would ship a silent master.
 const PLAN_ONLY = process.argv.includes('--plan-only');
-const audioDirOk = !!AUDIO_DIR && fs.existsSync(path.join(REPO, AUDIO_DIR));
+// absolute --audio-dir paths resolve as given (relative paths stay
+// repo-relative) — the Kaggle recipe mounts /kaggle/working/audio
+const audioDirOk = !!AUDIO_DIR && fs.existsSync(path.isAbsolute(AUDIO_DIR) ? AUDIO_DIR : path.join(REPO, AUDIO_DIR));
 if (PLAN_ONLY || audioDirOk) {
   // fall through — plan-only needs no audio; a real render needs the gate below
 } else {

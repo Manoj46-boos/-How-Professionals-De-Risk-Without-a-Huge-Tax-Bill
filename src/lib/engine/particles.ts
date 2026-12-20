@@ -59,6 +59,9 @@ const SCENE_KIND: Record<string, EmitterKind> = {
   barsCompare: 'gold',
   gasPump: 'cold',
   splitNumbers: 'gold',
+  poolFund: 'gold', // F12.2 (panel round 1): the money rooms carry their motes
+  planConveyor: 'dust',
+  exitTiles: 'gold',
 };
 
 export function emitterKindFor(sceneType: string): EmitterKind {
@@ -108,7 +111,7 @@ function particle(
     // U9 (Frame Quality Review): 0.34 speckled serif numerals and source
     // tags — atmosphere must stay UNDER reading content. The register caps
     // at 0.16 (visible as weather, silent over type).
-    return { x, y, r: (2.2 + h3 * 3.0) * (0.5 + depth * 0.5), alpha: 0.16 * fade * (0.4 + depth * 0.6), color: '#E8963B' };
+    return { x, y, r: (3.6 + h3 * 3.4) * (0.6 + depth * 0.4), alpha: 0.5 * Math.max(fade, 0.5) * (0.4 + depth * 0.6), color: '#E8963B' };
   }
   if (kind === 'gold') {
     // GOLD MOTES over the money scenes: rise off the content, sparkle
@@ -126,7 +129,7 @@ function particle(
     return {
       x, y,
       r: (band === 0 ? 2.4 : band === 1 ? 1.8 : 1.2) * (0.7 + h3 * 0.6),
-      alpha: 0.16 * fade * sparkle * (0.35 + depth * 0.65),
+      alpha: 0.5 * Math.max(fade, 0.5) * sparkle * (0.35 + depth * 0.65),
       color: isGold ? PALETTE.goldDisplay : '#D9C79A',
     };
   }
@@ -142,7 +145,7 @@ function particle(
     const y = (ph * (H + 80) - 40) + camY;
     const x = (h2 * W + Math.sin(t / 3400 + i * 1.9) * 34 * depth - camX + W) % W;
     const fade = Math.sin(ph * Math.PI);
-    return { x, y, r: (2.4 + h3 * 3.0) * (0.5 + depth * 0.5), alpha: 0.26 * fade * (0.4 + depth * 0.6), color: '#9FB4C4' };
+    return { x, y, r: (3.8 + h3 * 3.4) * (0.6 + depth * 0.4), alpha: 0.55 * Math.max(fade, 0.5) * (0.4 + depth * 0.6), color: '#9FB4C4' };
   }
   if (kind === 'dust') {
     // DUST in the walk scenes: kicked at foot level, arcs with fake
@@ -158,7 +161,7 @@ function particle(
     const x = baseX + side * p * (30 + h3 * 46) + Math.sin(p * Math.PI) * 8 - camX;
     const y = H * (0.9 + 0.02) - p * p * (26 + h3 * 30) + camY;
     const fade = Math.sin(p * Math.PI);
-    return { x, y, r: (1.8 + h3 * 1.6) * (0.5 + depth * 0.5), alpha: 0.22 * fade, color: '#B7AE9C' };
+    return { x, y, r: (2.8 + h3 * 2.6) * (0.6 + depth * 0.4), alpha: 0.5 * Math.max(fade, 0.5), color: '#B7AE9C' };
   }
   return null;
 }

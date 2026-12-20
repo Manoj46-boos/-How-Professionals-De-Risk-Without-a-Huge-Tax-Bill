@@ -20,7 +20,8 @@
     "voice:ab": "node tools/voice-ab-prep.mjs",
     "render:cut": "node scripts/render-kaggle.mjs --cut first --out film-cut.mp4",
     "render:full": "node scripts/render-kaggle.mjs --cut full --out film.mp4",
-    "feedgate": "node tools/feed-gate-check.mjs"
+    "feedgate": "node tools/feed-gate-check.mjs",
+    "gate:shot3d": "node tools/gate-shot3d.mjs"
   },
   "dependencies": {
     "@andresaya/edge-tts": "^1.9.1",

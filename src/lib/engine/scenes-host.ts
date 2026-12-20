@@ -903,6 +903,16 @@ export function hostSceneV2(g: SceneCtx): void {
     ctx.fillStyle = PALETTE.inkSoft;
     ctx.textAlign = 'left';
     ctx.fillText(kick, hx2 + 24, 202);
+    // F10.4 (review — THE ORPHAN LABEL): the chip previously floated with no
+    // referent ("at this level" over nothing). A short gold leader rule
+    // anchors the chip to the headline block below — the label visibly
+    // belongs to the serif line it names.
+    ctx.strokeStyle = rgba(PALETTE.gold, 0.75);
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(hx2 + 30, 220);
+    ctx.lineTo(hx2 + 30, 252);
+    ctx.stroke();
     ctx.restore();
   }
   } // S3: the kicker chip block — omitted entirely when the beat ships no kicker
@@ -949,7 +959,11 @@ export function hostSceneV2(g: SceneCtx): void {
   // visible by ~300ms, full by ~800ms, while the host is still mid-walk —
   // the After-Skool/Sprouts grammar (figure and line arrive together).
   const typeGate = 1;
-  const hp = clamp01((t - 140) / 650) * typeGate;
+  // F2.3 (review — THE NEAR-BLANK SEAM): the headline's 650ms fade left the
+  // first ~400ms of every walk-in beat as a bare room (frame-verified at
+  // 425.2s). The type-on completes in 420ms and starts at 80ms — the serif
+  // is readable by the seam's second frame, while the host is still walking.
+  const hp = clamp01((t - 80) / 420) * typeGate;
   if (hp > 0) {
     // PHASE-0 (panel report §7-D2 — the caption-vs-headline dedup): the
     // moment this serif headline is on screen it is DECLARED, and the

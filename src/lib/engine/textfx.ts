@@ -472,7 +472,7 @@ export function drawCaptions(
 const CHAPTER_FACTS: Record<number, string[]> = {
   1: ['$3.7M OUT THE DOOR', '20% + 3.8% + 13.3%', '$10M POSITION'],
   2: ['2/3 UNDERPERFORM', '40% LOSE 70%+', '6 EXITS'],
-  3: ['COOLING-OFF 90–120D', 'MNPI CERTIFICATION', 'FORM 4 CHECKBOX'],
+  3: ['COOLING-OFF', 'MNPI CERTIFICATION', 'FORM 4'], // panel round 1: measured pitch, no chip-over-chip
   4: ['7-YEAR LOCK-UP', '20% ILLIQUID', '§721 CARRIES BASIS'],
   5: ['WASH 31 DAYS', 'IRA: NO GAINS', 'FEE DRAG'],
   6: ['§1259 WHIPSAW', 'NO SAFE HARBOR', 'OTC COUNTERPARTY'],

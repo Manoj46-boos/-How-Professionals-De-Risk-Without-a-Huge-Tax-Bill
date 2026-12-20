@@ -9,6 +9,7 @@
 // harness enables it — every plated-through defect (D-01, D-02, the R7
 // family) was content a guard like this would have caught at render time.
 import { registerRect, registerFixed, declareHostContact } from './collision';
+import { frameContext } from './composition';
 // PHASE 4 (Visual Audit — FEED THUMB-STOP): the per-family stage world
 // (floor plane, architecture band, desk edge) paints inside paintBg so
 // EVERY scene inherits the fundSplit-grade depth system.
@@ -110,7 +111,8 @@ export const PALETTE: Palette = {
   // cast the R5 note describes — stacked with the gold key light the whole
   // film graded sepia. Both cool one step: the ground reads warm paper,
   // the emerald/oxblood data inks keep their own hues.
-  bgTop: '#F0EBE0',
+  bgTop: '#E2D9C4', // U2 (review Part 3 — COMMIT THE GRADE): bgTop one step darker/warmer so the value ladder starts deeper and survives transcode
+  bgBottom: '#CCC2A9', // U2: ground gradient one step deeper (same hue family — no brown)
   // D1 MARKET-STANDARD FIX (review report D1 [P0] — THE FILM FAILS ITS OWN
   // PUBLISHED CONTRAST GATE): the measured baseline on the evidence frames
   // is frame SD 30.1-45.0 outside the dark register (the engine's own bar:
@@ -121,7 +123,6 @@ export const PALETTE: Palette = {
   // and the soft plates deepen ~8-10 lum, and the plate multiply rises
   // 0.32 -> 0.40. bgTop HOLDS — the light frames' mean anchor — so the
   // spread grows from both directions without falling out of the band.
-  bgBottom: '#DAD3C1', // R5: was #D3BE8B — the ground stops going brown; S2: yellow cast pulled back again
   bgSoft: '#DCCCAC', // S2: less yellow, same depth
   ink: '#141B16',
   inkSoft: '#2F3831',
@@ -884,7 +885,7 @@ export function scenePlate(
       // the upper-left (the same light direction the gold rooms already
       // use, quarter strength) + sparse plank ticks on the stage floor.
       // No rectangles, no wireframes — light and material only.
-      glowBlob(ctx, W * 0.105, H * 0.11, W * 0.09, tone === 'up' ? PALETTE.up : PALETTE.down, 0.12);
+      glowBlob(ctx, W * 0.105, H * 0.11, W * 0.09, tone === 'up' ? PALETTE.up : PALETTE.down, 0.22); // F13.2: lamp pool committed — one visible luminance step
       // THE DESK EDGE — one ink hairline + leg tick, bottom-right: the desk
       // the presenter works at, at the frame's margin, under every card.
       const dy2 = H * 0.905;
@@ -911,7 +912,7 @@ export function scenePlate(
       // glyph row at feed scale — retired. The gold room keeps its light
       // (the lamp glow) and its floor material; the top band is clean.
       // THE LAMP GLOW (the light prop) — the shelf lamp's warm pool
-      glowBlob(ctx, W * 0.105, H * 0.11, W * 0.09, PALETTE.gold, 0.21); // F-34
+      glowBlob(ctx, W * 0.105, H * 0.11, W * 0.09, PALETTE.gold, 0.30); // F-34 + F13.2
       // THE FLOOR MATERIAL — sparse plank ticks over the floor band: the
       // data room's boarded floor (the studio keeps its clean gradient).
       ctx.save();
@@ -928,7 +929,7 @@ export function scenePlate(
       ctx.restore();
     } else {
       // neutral statement rooms — the window light only (clean stage)
-      glowBlob(ctx, W * 0.885, H * 0.155, W * 0.11, PALETTE.gold, 0.17); // F-34
+      glowBlob(ctx, W * 0.885, H * 0.155, W * 0.11, PALETTE.gold, 0.26); // F-34 + F13.2
     }
   }
   } // P8: end of the landscape-only furniture wrapper (portrait rooms are
@@ -969,7 +970,8 @@ export function drawRoomRail(
   W: number,
   H: number,
   family: string,
-  channelName?: string
+  channelName?: string,
+  opts?: { suppressChips?: boolean }
 ): void {
   ctx.save();
   ctx.lineCap = 'round';
@@ -1026,7 +1028,12 @@ export function drawRoomRail(
       // four 20px chips measured ~3px of type at the 320px feed — noise, not
       // text, on every market-family frame. Three data-true chips survive at
       // LABEL_FLOOR (34px): the stake, the tail risk, the promise.
-      const tags: [string, string][] = [
+      // F11.2/F16.3: when the frame's own headline states the claim (the
+      // hook's 'Ballmer vs Gates — the same decision, $100B apart'), the
+      // three stat chips stand down and the tape keeps only its structure —
+      // four competing text systems in the hook's first 3 seconds was the
+      // retention-window conviction (the report's F16.3).
+      const tags: [string, string][] = opts?.suppressChips ? [] : [
         ['2/3 UNDERPERFORM', PALETTE.up], ['−70% TAIL RISK', PALETTE.down], ['6 EXITS', PALETTE.goldDeep],
       ];
       let tx = W * 0.17;
@@ -1387,29 +1394,44 @@ export function paintBg(
   // blanket was the sum of base + wash + plate; the base lifted, so the
   // washes drop (up 0.13→0.08, gold 0.14→0.09, neutral 0.12→0.08) and the
   // rooms read as ivory paper with a direction, not yellowed documents.
+  // U2 (review Part 3 — COMMIT THE GRADE): the washes step up one audible
+  // register from the R5 pull-back — rooms read as graded sets, not white
+  // paper with a hint. Values chosen against the transcode band: a flat-area
+  // crop must still show ≥4 luminance levels after grain (F12.3) without
+  // banding (F15.1).
   const strength =
     chapterTone === 'neutral'
-      ? 0.08
+      ? 0.105
       : chapterTone === 'gold'
-        ? 0.09
+        ? 0.115
         // C2: the coral room wash is retired — 'down' rides the sage
-        // register at a warmth drift (0.06, from 0.095); coral itself is
-        // demoted to content accents (two-register system, see scenePlate).
+        // register at a warmth drift; coral itself is demoted to content
+        // accents (two-register system, see scenePlate).
         : chapterTone === 'down'
-          ? 0.05
-          : 0.08;
+          ? 0.07
+          : 0.105;
   glowBlob(ctx, W * 0.82, H * 0.16 + driftY(t), W * 0.5, wash, strength + 0.012 * pulse);
   glowBlob(ctx, W * 0.1, H * 0.9, W * 0.42, wash, strength * 0.73 + 0.010 * (1 - pulse));
-  // B15 (MINT MONOTONY — THE KEY LIGHT): the room gains light DIRECTION —
-  // one soft warm gradient from the upper-left (the same key the figure's
-  // one-light shadow already answers), fading out by mid-frame. A uniform
-  // wash lit from nowhere; a keyed room reads as a place.
+  // B15 (MINT MONOTONY — THE KEY LIGHT): one soft warm gradient from the
+  // upper-left; U2 raises it a step so the direction reads at feed scale.
   {
     const key = ctx.createLinearGradient(0, 0, W * 0.55, H * 0.8);
-    key.addColorStop(0, rgba(PALETTE.gold, 0.085));
+    key.addColorStop(0, rgba(PALETTE.gold, 0.125));
     key.addColorStop(1, rgba(PALETTE.gold, 0));
     ctx.fillStyle = key;
     ctx.fillRect(-96, -96, W + 192, H + 192);
+  }
+  // F15.2/F15.3 (review Part 2 — STATEMENT WHITES STACK): the statement
+  // family (bigText / stampCard / quoteCard) previously sat on the same
+  // near-white field as the data rooms, so white-on-white stacked. The
+  // statement family now carries its own committed dark mass: a soft ink
+  // wash band behind the headline zone — the value ladder's top step.
+  if (frameContext().family === 'statement') {
+    const band = ctx.createLinearGradient(0, 0, 0, H * 0.62);
+    band.addColorStop(0, rgba(PALETTE.inkSoft, 0.14));
+    band.addColorStop(1, rgba(PALETTE.inkSoft, 0));
+    ctx.fillStyle = band;
+    ctx.fillRect(-96, -96, W + 192, H * 0.62 + 96);
   }
   // PHASE 4 (FEED THUMB-STOP): the stage world — the flat field becomes
   // THE DATA DESK (floor plane + architecture band + desk edge). Painted

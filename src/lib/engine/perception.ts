@@ -76,7 +76,7 @@ export const AMP = {
    *  whole-body glide of ±53 screen px at the hero rig (feet included),
    *  which reads as slow skating on a planted figure. 8 keeps the settle
    *  alive (~21px total travel at rig 2.4) while the feet stay honest. */
-  weightShift: 8,
+  weightShift: 13, // U8 (review Part 3): ±13px — the idle weight shift clears the phone's static-perception floor
   /** Shoulder counter-rotation, deg.
    *  AUDIT-ROUND-3: 7.0 -> 4.5 — a counter-line, not a shrug.
    *  PHASE 3 (hold-life re-raise): 4.5 -> 6.0 — the counter-line rides

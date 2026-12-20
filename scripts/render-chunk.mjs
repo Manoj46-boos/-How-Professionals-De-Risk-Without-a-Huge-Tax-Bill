@@ -40,6 +40,16 @@ const { SCRIPT, FIRST_UPLOAD_CUT } = require(path.join(BUILD, 'script-data.js'))
 const { splitSentences } = require(path.join(BUILD, 'easing.js'));
 const { buildTimeline } = require(path.join(BUILD, 'timeline.js'));
 const { drawFrame } = require(path.join(BUILD, 'director.js'));
+// U1: the 3D hero-layer frame cache (same contract as render-kaggle.mjs)
+const { setShot3dLoader, preloadShot3d } = require(path.join(BUILD, 'shot3d.js'));
+try {
+  const { loadImage } = require('canvas');
+  setShot3dLoader((p) => loadImage(p));
+  const n3d = preloadShot3d();
+  const t3d = Date.now();
+  while (pendingShot3d() > 0 && Date.now() - t3d < 30000) await new Promise((r) => setTimeout(r, 60));
+  console.log(`shot3d: ${n3d} plate frames preloaded`);
+} catch (e3d) { console.log(`shot3d: loader unavailable — 2D only`); }
 
 // U1/F-48: identical timeline construction + rebase as render-kaggle.mjs —
 // one shared module so chunk frame math can never diverge from the meta.

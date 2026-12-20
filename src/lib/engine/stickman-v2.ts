@@ -2729,7 +2729,9 @@ export function drawStickmanV2(
       ctx.translate(neckX, neckY);
       ctx.rotate(scarfSwing);
       ctx.translate(-neckX, -neckY);
-      scarfTail(ctx, neckX - 3, neckY + 12, wave0 * 0.5, r.panelDark ? scarfColFor(true) : (r.scarfTone ?? PALETTE.gold), r.panelDark ? '#D8CFA8' : '#A8851B',
+      // U8/F12.1: scarf flick amplitude 10-14 -> 22 local px so cloth reads
+      // at every staging (Part 3 U8).
+      scarfTail(ctx, neckX - 3, neckY + 12, wave0 * 0.85, r.panelDark ? scarfColFor(true) : (r.scarfTone ?? PALETTE.gold), r.panelDark ? '#D8CFA8' : '#A8851B',
         t, seed, r.walkPhase !== undefined ? 3.2 : 1, 1 + talkEnv0 * 1.4, Math.max(3.5, 4.5 / scale));
       ctx.restore();
     }

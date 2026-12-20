@@ -1738,8 +1738,12 @@ export function endScreenScene(g: SceneCtx): void {
       ctx.save();
       ctx.globalAlpha = ap2;
       const mx = 1462, my = 648, mw = 432, mh = 74;
-      // one 5% attention pulse at the 9s seam, same clock as the under-card CTA
-      const pulse2 = 1 + 0.05 * (1 - easeOutCubic(clamp01((t - 9000) / 700)));
+      // F10.3 (review — DEAD END SCREEN): the chip's pulse was one-shot at
+      // the 9s seam; between pops the chip sat still. A continuous 2.6s
+      // breath (±2.2%) rides under the 9s pop — the end screen's CTA is
+      // alive for the whole hold (the chip's bounce chevron already runs).
+      const breath2 = 1 + 0.022 * Math.sin(t / 2600);
+      const pulse2 = breath2 * (1 + 0.05 * (1 - easeOutCubic(clamp01((t - 9000) / 700))));
       const mxs = mx - (mw * pulse2 - mw) / 2, mys = my - (mh * pulse2 - mh) / 2;
       ctx.fillStyle = rgba(PALETTE.shadow, 0.16);
       roundRect(ctx, mxs - 6, mys + 12, mw * pulse2, mh * pulse2, 37);

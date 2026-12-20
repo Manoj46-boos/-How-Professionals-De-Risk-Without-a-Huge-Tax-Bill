@@ -13,8 +13,10 @@ import { drawCaptions, drawChapterCard, drawChapterLabel, drawProgressBar, drawW
 import { Timeline, beatAt } from './timeline';
 import { registerEvent } from './motion-budget';
 import { SceneCtx, SceneDrawer, REACTIONS, reactionAt, resetHeadlineDedup } from './scene-context';
-import { collisionGuard, collisionGuard as guardRef, resetGuard, setGuardOverlay, setGuardCamera, collectViolations, setReactionLive } from './collision';
+import { collisionGuard, collisionGuard as guardRef, resetGuard, setGuardOverlay, setGuardCamera, collectViolations, setReactionLive, guardRects } from './collision';
+import { roundRect } from './theme';
 import { AMP, HERO } from './perception';
+import { shot3dAt, shot3dFrameFile, shot3dPlate } from './shot3d';
 import { expressionForLine } from './expressions-v3';
 // PHASE 1 (100-Judge audit Table 6): per-frame registry resets for the
 // scale law + the prop ledger (the harness asserts them per evidence frame).
@@ -1085,6 +1087,26 @@ const flat = sentencesFor(tl);
     }
     paintBg(ctx, 1920, 1080, gt, chapterTone);
   }
+  // U1 (review Part 3 — THE 3D HERO LAYER): when this beat's window maps to
+  // a rendered 3D shot AND its frames are in the warm cache, the plate draws
+  // OVER the 2D scene (which still ran underneath and registered its rects
+  // for the guard) — captions, grain, vignette and progress composite on
+  // top. Cold cache / browser path / missing frames -> lookup null -> the
+  // shipped 2D scene stands. The hybrid is strictly additive.
+  {
+    const e3d = shot3dAt(beat.beat.scene.sceneKey || '', bt);
+    if (e3d) {
+      const f3d = shot3dFrameFile(e3d, bt);
+      const plate = f3d ? shot3dPlate(f3d) : null;
+      if (plate) {
+        ctx.save();
+        ctx.imageSmoothingEnabled = true;
+        ctx.imageSmoothingQuality = 'high';
+        ctx.drawImage(plate as CanvasImageSource, 0, 0, 1920, 1080);
+        ctx.restore();
+      }
+    }
+  }
   // 100-JUDGE PANEL / Phase 3 item 1 — THE EMITTER PARTICLE LAYER (report
   // §6 Phase 3, p.17): world atmosphere between the scene drawer and the
   // fgBokeh lens plane — heat shimmer over the datacenter, gold motes over
@@ -1125,7 +1147,15 @@ const flat = sentencesFor(tl);
   // it horizontally clear of the channel lockup; see theme.drawRoomRail.
   {
     const rf = getRoomFamily();
-    if (rf) drawRoomRail(ctx, 1920, 1080, rf, opts.channelName);
+    // F11.2/F16.3: the market ticker's stat chips stand down where the
+    // frame's headline already states them (token rule — a chip's numeral
+    // appearing in the headline means the claim is carried once, in serif).
+    const headTxt = String((beat.beat.scene as { headline?: string }).headline ?? '');
+        // F16.3: AND on the film's opening beat — the first-3-seconds window
+    // where four competing text systems was the retention conviction.
+    const isHookBeat = beat.chapter === 0 && beat.beatIndex === 0 && t < 6000;
+    const suppressChips = ['2/3', '70%', '6 EXITS', '$3.7M'].some((tok) => headTxt.includes(tok)) || isHookBeat;
+    if (rf) drawRoomRail(ctx, 1920, 1080, rf, opts.channelName, { suppressChips });
     // P2 U12 (ONE DESIGNED ROOM PER CHAPTER FAMILY): the wall object, the
     // horizon prop and the desk surface — the fundSplit grade — land right
     // after the rail, same screen-space call site, same fixed relationship
@@ -1380,8 +1410,36 @@ const flat = sentencesFor(tl);
   // gate reads this ledger; nothing here changes what draws.
   registerEvent(eventDue(gt, groupDur, group.beatIdx) > 0 ? 'reveal' : 'caption', tMs);
   if (beat.beat.scene.type !== 'bigText' && beat.beat.scene.type !== 'quoteCard') {
-    drawGrain(ctx, W, H, 0.16, t);
+    drawGrain(ctx, W, H, 0.34, t); // F12.3/U6: grain committed — visible texture, no flicker (overlay of the 128±64 tile at 0.34)
   }
+  // B2/U7 (user bug — REPETITIVE FRAMES + the uniqueness law): the
+  // director's ~3.8s event pulse now has a CENTRAL response — on every
+  // pulse the frame's HERO content mass (the largest registered content
+  // rect >= 12% of frame area) takes one gold accent outline that grows
+  // and fades over the pulse. Scenes that already own a pulse handler
+  // (taxStack, sequenceStack, srcCite, exitTiles, killCard, decisionTable)
+  // stand down so the event never doubles. This guarantees a visible
+  // change at least every ~3.8s on every scene the film stages.
+  {
+    const pulse = g.eventPulse ?? 0;
+    const ownPulse = ['taxStack', 'sequenceStack', 'srcCite', 'exitTiles', 'killCard', 'decisionTable']
+      .includes(beat.beat.scene.type);
+    if (pulse > 0 && !ownPulse) {
+      const rects = guardRects().filter((r) => r.cls !== 'host' && r.w * r.h > 0.12 * 1920 * 1080);
+      if (rects.length) {
+        const hero = rects.reduce((a, b) => (b.w * b.h > a.w * a.h ? b : a));
+        const pp = easeOutCubic(pulse);
+        ctx.save();
+        ctx.globalAlpha = 0.8 * (1 - pp);
+        ctx.strokeStyle = PALETTE.gold;
+        ctx.lineWidth = 4 + 7 * pp;
+        roundRect(ctx, hero.x - 14 - 12 * pp, hero.y - 14 - 12 * pp, hero.w + 28 + 24 * pp, hero.h + 28 + 24 * pp, 22);
+        ctx.stroke();
+        ctx.restore();
+      }
+    }
+  }
+
   drawCaptions(ctx, W, H, t, tl.captionLines, {
     mode: opts.captions,
     maxRows: isOneRowScene ? 1 : 2,
